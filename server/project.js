@@ -147,7 +147,7 @@ function write(root, value, previous) {
   renameSync(temp, file)
   return text
 }
-export async function projectMode(app, db, root) {
+export async function projectMode(app, db, root, updateState) {
   if (!root) return null
   const info = await discover(root)
   let shared = load(root)
@@ -182,6 +182,7 @@ export async function projectMode(app, db, root) {
       id: process.env.FOUNDRY_INSTANCE,
       version: currentVersion,
       latest: releases.state().latest,
+      update: updateState?.(req.actor),
     }),
   )
   app.post('/api/project/runner', (req, res) => {

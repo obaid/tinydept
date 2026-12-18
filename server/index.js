@@ -1,10 +1,11 @@
+import { dashboardUpdates } from './updates.js'
 import { releases } from './releases.js'
 import { partialCost } from './usage.js'
 import { projectTools, reviewConfig, projectAccess } from './factory-mcp.js'
 import { referenceRoutes } from './references.js'
 import { previewRoutes } from './preview-routes.js'
 import { closePreviews } from './preview.js'
-import { watchMerges } from './merge-watch.js'
+import { watchMerges, checkingMerge } from './merge-watch.js'
 import { addBlockers, waitForMerge, removeBlocker, resolveBlockers, park } from './blockers.js'
 import { pending, answer, ask, finishDiscussion } from './inbox.js'
 import { projectMode } from './project.js'
@@ -179,6 +180,24 @@ app.use(
     },
   }),
 )
+const updateState = dashboardUpdates(
+  app,
+  () => {
+    if (!project || !factories.length) return 'Finish project setup first.'
+    for (const f of factories) {
+      for (const r of f.runs) {
+        if (active(r.id) || r.status === 'Running' || r.asking || r.shipping || publishing.has(r.id))
+          return 'Wait for run #' + r.number + ' to finish its current work.'
+        if (checkingMerge(r)) return 'Wait for the merge check to finish.'
+      }
+      if (services.busy(f) || githubPolls.busy()) return 'Wait for the automation sync to finish.'
+    }
+    if (previewBusy()) return 'Stop open previews and wait for captures to finish.'
+    if (cancelSignIns.busy()) return 'Finish the current CLI sign-in first.'
+    return null
+  },
+  () => shutdown('update'),
+)
 app.post('/api/hooks/:id', (req, res) => {
   for (const f of factories) {
     const a = f.automations.find(
@@ -219,7 +238,7 @@ app.post('/api/hooks/:id', (req, res) => {
   }
   res.sendStatus(403)
 })
-export const project = await projectMode(app, db, process.env.FOUNDRY_PROJECT)
+export const project = await projectMode(app, db, process.env.FOUNDRY_PROJECT, updateState)
 const timer = setInterval(tick, 1000)
 if (project) {
   db.projectTools = (f, r, step) => projectTools(f, enqueue, save, r, step)
@@ -250,7 +269,7 @@ app.param('rid', (req, res, next, id) => {
   req.r = requireItem(req.f.runs.find((r) => r.id === id))
   next()
 })
-previewRoutes(app, save)
+const previewBusy = previewRoutes(app, save)
 function scoped(req) {
   const workspaces = workspaceList(db, req.actor)
   const list = factories.filter((f) => visible(req.actor, f.workspace))
@@ -321,7 +340,7 @@ app.get('/api/factories', async (req, res) => {
   releases.check()
   const { list, workspaces, workspace } = scoped(req)
   res.json({
-    release: releases.state(),
+    release: { ...releases.state(), update: updateState(req.actor) },
     referenceUploads: true,
     runners: workspace ? await runnerStatus(false, workerProfile(workspace)) : {},
     actor: req.actor,
@@ -880,15 +899,20 @@ if (process.argv.includes('--dev')) {
 export const server = app.listen(port, '127.0.0.1', () =>
   console.log('Foundry running at http://127.0.0.1:' + port),
 )
-function shutdown() {
+let closing = false
+function shutdown(reason) {
+  if (closing) return
+  closing = true
   closePreviews()
   cancelSignIns()
   clearInterval(timer)
   services.stop()
   githubPolls.stop()
   for (const factory of factories) for (const r of factory.runs) if (active(r.id)) stop(r, true)
-  server.close()
+  server.close(() => {
+    if (reason === 'update') process.exit(75)
+  })
   setTimeout(() => process.exit(1), 10000).unref()
 }
-process.once('SIGTERM', shutdown)
-process.once('SIGINT', shutdown)
+process.on('SIGTERM', shutdown)
+process.on('SIGINT', shutdown)

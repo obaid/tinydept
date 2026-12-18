@@ -123,7 +123,7 @@ export function Select({ value, onChange, children, label, icon: Icon }) {
     </span>
   )
 }
-export function Modal({ children, title, wide, drawer, tools }) {
+export function Modal({ children, title, wide, drawer, tools, locked = false }) {
   const { close, toast } = useApp()
   const ref = useRef()
   useEffect(() => {
@@ -136,9 +136,9 @@ export function Modal({ children, title, wide, drawer, tools }) {
       aria-label={title}
       className={drawer ? 'drawer' : wide ? 'wide' : ''}
       ref={ref}
-      onCancel={close}
+      onCancel={locked ? (e) => e.preventDefault() : close}
       onClick={(e) => {
-        if (e.target === ref.current) {
+        if (!locked && e.target === ref.current) {
           let b = e.target.getBoundingClientRect()
           if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom)
             close()
@@ -148,7 +148,7 @@ export function Modal({ children, title, wide, drawer, tools }) {
       <header>
         <h2>{title}</h2>
         {tools}
-        <button aria-label="Close" className="icon" onClick={close}>
+        <button aria-label="Close" className="icon" onClick={close} disabled={locked}>
           <X />
         </button>
       </header>

@@ -6,6 +6,7 @@ import { removeBlocker } from './blockers.js'
 const exec = promisify(execFile)
 const due = new WeakMap()
 const busy = new WeakSet()
+export const checkingMerge = (r) => busy.has(r)
 
 // Resolve all merge edges together so the pinned base contains every prerequisite.
 // Don't move a local branch or invalidate a pending human PR review while polling.

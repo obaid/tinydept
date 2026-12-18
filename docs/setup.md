@@ -22,17 +22,22 @@ The launcher finds the Git root, prints the dashboard address and opens it. If y
 
 ## Upgrade an existing project
 
-If you used `npx dev-factory`, keep your `.factory/` directory. Both launchers reuse the same configuration, history and local connections. Wait until active work finishes and stop the dashboard with Ctrl+C. Start `npx @obaidahmed/foundry@0.2.4` in the same folder. If you leave an older instance running, the launcher will reopen that instance.
+If you used `npx dev-factory`, keep your `.factory/` directory. Both launchers reuse the same configuration, history and local connections. Wait until active work finishes and stop the dashboard with Ctrl+C. Start `npx @obaidahmed/foundry@0.2.5` in the same folder. If you leave an older instance running, the launcher will reopen that instance.
 
 For a global installation, use `npm install -g @obaidahmed/foundry`, then run `foundry` from your project. Always include the scope when using npx.
 
 ## Check for updates
 
-Select the version beside **Foundry** in the sidebar to see which version is running. On a phone, open the navigation menu first. When npm has a newer release, select **Update available** in the top bar to copy the command for that version.
+On local project dashboards starting with 0.2.5, you can update without leaving the browser.
 
-1. Let active tasks finish. Leave your `.factory/` folder in place.
-2. Press Ctrl+C in the terminal running the dashboard.
-3. Run the copied command in the same project folder. Refresh the dashboard and check the version beside the logo.
+1. Select **Update available** in the top bar, or select the version beside **Foundry** in the sidebar and choose **Check now**.
+2. Save any drafts. Let active agents finish and stop open previews. Runs waiting for answers or approval can stay paused.
+3. Select **Update and restart**. Leave the original terminal open. Foundry installs the displayed version from public npm in a temporary folder and checks the package before restarting. If work starts during the download, Foundry keeps it running. Click again once the factory is idle.
+4. The same page reloads on the same port. Check the version beside the logo. Settings, runs and approvals stay in `.factory/`.
+
+If installation fails, the existing dashboard stays online. If the new server fails to start, the launcher tries to start the previous version again. Check the terminal for details. To upgrade manually, or if your dashboard predates the button, wait for active work to finish, press Ctrl+C in the original terminal and run `npx @obaidahmed/foundry@latest` from the project folder.
+
+The update applies to the running dashboard. It leaves global installations, project dependencies and pinned MCP commands alone. Use `@latest` the next time you launch from a terminal. On a shared server, ask the server owner to update it.
 
 If you run the launcher again while the dashboard is open, it reuses the existing server. The terminal shows the running version and the launcher version. Servers from before 0.2.3 cannot report their exact version. Use `npx @obaidahmed/foundry@latest` after stopping the older server.
 
@@ -60,14 +65,14 @@ Already working in another terminal? You can ask Claude Code or Codex to check w
 
 Finish setup with `npx @obaidahmed/foundry` and keep that terminal running. Use the same release for the dashboard and the MCP command. In **Settings → Project MCP server**, keep **Suggest** for Inbox approvals or choose **Observe** for read-only access. Foundry's own stage agents get their tools automatically. For other sessions, configure each client once from the repository root. Initializing a factory leaves your client configuration alone.
 
-**Already connected?** Existing `npx dev-factory mcp` entries still work. To upgrade, edit the existing `factory` entry in `.mcp.json` or `.codex/config.toml`. Keep the command as `npx` and set its arguments to `["--yes", "@obaidahmed/foundry@0.2.4", "mcp"]`. Restart the client and check the tools below. A version pin keeps using that release until you change it.
+**Already connected?** Existing `npx dev-factory mcp` entries still work. To upgrade, edit the existing `factory` entry in `.mcp.json` or `.codex/config.toml`. Keep the command as `npx` and set its arguments to `["--yes", "@obaidahmed/foundry@0.2.5", "mcp"]`. Restart the client and check the tools below. A version pin keeps using that release until you change it.
 
 ### Claude Code
 
 From the project root, run this once to add the server to the project's `.mcp.json` file.
 
 ```sh
-claude mcp add --transport stdio --scope project factory -- npx --yes @obaidahmed/foundry@0.2.4 mcp
+claude mcp add --transport stdio --scope project factory -- npx --yes @obaidahmed/foundry@0.2.5 mcp
 claude mcp get factory
 ```
 
@@ -80,7 +85,7 @@ Add the following table to `.codex/config.toml` under the repository root. Creat
 ```toml
 [mcp_servers.factory]
 command = "npx"
-args = ["--yes", "@obaidahmed/foundry@0.2.4", "mcp"]
+args = ["--yes", "@obaidahmed/foundry@0.2.5", "mcp"]
 ```
 
 Start Codex in this repository. Project configuration applies only to trusted projects. Review the repository and the command before trusting them. Run `codex mcp get factory` from the same folder to check the entry.
@@ -101,7 +106,7 @@ Look in **Inbox → Approvals** for a proposal from **External MCP client**. Rev
 
 - If the dashboard restarts, reconnect the server or restart the client. If the tools are missing, check that the dashboard is running, access is enabled and your session loaded the project configuration. Run `npx @obaidahmed/foundry status` from the same directory to verify the target.
 - Linked worktrees can reach the main checkout's factory when the client configuration is available there. Run the client inside the worktree so the launcher can find the project. A separate clone needs its own running dashboard.
-- The examples pin the MCP launcher to 0.2.4. Update the pin deliberately when upgrading. Share reviewed `.mcp.json` and `.codex/config.toml` entries if the team wants the same setup. Keep secrets and `.factory/.local/` private. Each teammate connects to their own local history.
+- The examples pin the MCP launcher to 0.2.5. Update the pin deliberately when upgrading. Share reviewed `.mcp.json` and `.codex/config.toml` entries if the team wants the same setup. Keep secrets and `.factory/.local/` private. Each teammate connects to their own local history.
 
 See [reviewing follow-ups](review.md) for approval rules and limits.
 

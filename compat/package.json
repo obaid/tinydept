@@ -1,6 +1,6 @@
 {
   "name": "dev-factory",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "description": "Compatibility launcher for @obaidahmed/foundry, the local software factory.",
   "license": "UNLICENSED",
   "type": "module",
@@ -19,8 +19,10 @@
   "bin": {
     "dev-factory": "dev-factory.js"
   },
-  "files": ["dev-factory.js"],
+  "files": [
+    "dev-factory.js"
+  ],
   "dependencies": {
-    "@obaidahmed/foundry": "0.2.4"
+    "@obaidahmed/foundry": "0.2.5"
   }
 }

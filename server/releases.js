@@ -75,8 +75,12 @@ export function reopenMessage(address, identity) {
   else if (semver.lt(running, target))
     lines.push('An older instance is running. Foundry v' + target + ' is available.')
   else return lines.join('\n')
+  lines.push('Reopening the existing dashboard without restarting it.')
+  if (identity.update && stable(latest) && known && semver.gt(latest, running)) {
+    lines.push('To upgrade, select Update available → Update and restart in the dashboard.')
+    return lines.join('\n')
+  }
   lines.push(
-    'Reopening the existing dashboard without restarting it.',
     'To switch versions, wait for active work to finish, then press Ctrl+C in the original terminal.',
     'From this project, run: npx @obaidahmed/foundry@' + target,
   )

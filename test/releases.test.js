@@ -77,3 +77,13 @@ test('reopening distinguishes legacy, older, current and newer servers and uses 
   assert.match(msg('99.9.0', '99.10.0'), /npx @obaidahmed\/foundry@99\.10\.0/)
   assert.doesNotMatch(msg('bad\nversion', '99.0.0;bad'), /bad/)
 })
+
+test('supported local dashboards offer an in-app restart when a release is available', () => {
+  const message = reopenMessage('http://127.0.0.1:4173', {
+    version: '0.2.5',
+    latest: '99.10.0',
+    update: {},
+  })
+  assert.match(message, /Update and restart/)
+  assert.doesNotMatch(message, /Ctrl\+C/)
+})

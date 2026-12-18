@@ -265,6 +265,8 @@ async function verifySetup(custom) {
         assert.ok(await badge.evaluate((el) => el.scrollWidth <= el.clientWidth && el.clientHeight < 32))
         await badge.click()
         await page.getByText('Running v' + version, { exact: true }).waitFor()
+        assert.ok(await button('Update and restart').isEnabled())
+        await page.getByText('Update from the terminal').click()
         await button('Copy update command').click()
         assert.equal(
           await page.evaluate(() => navigator.clipboard.readText()),
@@ -273,6 +275,8 @@ async function verifySetup(custom) {
         await button('Close').click()
         await page.setViewportSize({ width: 375, height: 812 })
         await button('Update available · v99.10.0').click()
+        await button('Update and restart').waitFor()
+        await page.getByText('Update from the terminal').click()
         await page.getByText('Ctrl+C', { exact: true }).waitFor()
         assert.ok(await page.locator('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth))
         await button('Close').click()

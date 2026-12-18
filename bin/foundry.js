@@ -234,8 +234,8 @@ Keep the dashboard running for run, status, logs and mcp. Ctrl+C stops the serve
   const id = randomUUID()
   process.env.FOUNDRY_INSTANCE = id
   console.log('\nFoundry v' + currentVersion + ' · ' + basename(root) + '\n' + root)
-  const { server, project } = await import('../server/index.js')
-  const ready = () => {
+  const { supervise } = await import('../server/launcher.js')
+  supervise({ pkg, version: currentVersion }, (project) => {
     writeFileSync(file, JSON.stringify({ port, id, pid: process.pid }), { mode: 0o600 })
     process.on('exit', () => {
       try {
@@ -252,9 +252,7 @@ Keep the dashboard running for run, status, logs and mcp. Ctrl+C stops the serve
     )
     console.log('Project files · .factory/   Stop · Ctrl+C')
     if (!opts['no-open']) show('http://127.0.0.1:' + port + '/')
-  }
-  if (server.listening) ready()
-  else server.once('listening', ready)
+  })
 }
 main().catch((e) => {
   console.error('Foundry · ' + e.message)

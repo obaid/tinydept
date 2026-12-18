@@ -152,9 +152,11 @@ test('scoped access, member revocation, MCP approval, immutable stage history an
     await start()
     const local = session()
     assert.equal((await local('factories')).list.length, 0)
+    await local('releases/update', { version: '99.10.0' }, 'POST', 403)
     await local('secure', { token: key })
     await local('factories', null, 'GET', 401)
     let owner = await login(key)
+    await owner('releases/update', { version: '99.10.0' }, 'POST', 403)
     const secret = (await owner('factories', { template: 'standard', repo, name: 'Personal' })).id
     const w = await owner('workspaces', { name: 'Support' })
     teamId = w.id

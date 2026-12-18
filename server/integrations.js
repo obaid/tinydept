@@ -426,6 +426,7 @@ export function integrations({
   }
   return {
     tick,
+    busy: (f) => f.automations.some((a) => active.has(a)) || f.runs.some((r) => writing.has(r)),
     connect,
     options,
     inspect,

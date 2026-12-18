@@ -67,4 +67,5 @@ export function previewRoutes(app, save) {
       pending.delete(r.id)
     }
   })
+  return () => pending.size > 0 || [...sessions.values()].some((session) => !session.closed)
 }

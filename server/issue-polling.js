@@ -220,6 +220,7 @@ export function issuePoller({
   }
   return {
     poll,
+    busy: () => active.size > 0,
     tick(f, a) {
       if (current(f, a) && a.next <= Date.now()) void poll(f, a)
     },

@@ -1,6 +1,6 @@
 {
   "name": "@obaidahmed/foundry",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "description": "Run a software factory in your Git project with Claude Code or Codex, isolated worktrees, approvals and a local dashboard.",
   "license": "UNLICENSED",
   "keywords": [
@@ -29,7 +29,7 @@
     "start": "node server/index.js",
     "test": "node --test test/*.test.js",
     "test:integrations": "npm run build && node test/integrations-browser.mjs",
-    "test:browser": "npm run build && node test/setup-browser.mjs && node test/browser.mjs && node test/ship-browser.mjs && node test/polling-browser.mjs && node test/guide.mjs",
+    "test:browser": "npm run build && node test/setup-browser.mjs && node test/update-browser.mjs && node test/browser.mjs && node test/ship-browser.mjs && node test/polling-browser.mjs && node test/guide.mjs",
     "key": "node server/key.js",
     "test:live": "node test/live.mjs",
     "worker:build": "docker build -t foundry-worker:1 worker",

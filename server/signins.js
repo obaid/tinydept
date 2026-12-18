@@ -158,7 +158,9 @@ export function signInRoutes(app) {
     flow.child.stdin.write(code + '\n')
     res.sendStatus(204)
   })
-  return () => {
+  const stop = () => {
     for (const f of flows.values()) cancel(f)
   }
+  stop.busy = () => [...flows.values()].some((flow) => !flow.done)
+  return stop
 }
