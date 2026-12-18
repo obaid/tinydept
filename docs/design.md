@@ -10,7 +10,7 @@ Start with a change your team shipped recently. Write down who clarified it, wha
 | Fix a well-understood bug | Implement → Verify → Ship | Review the patch and regression evidence before publishing. |
 | Change a user journey | Triage → Spec → Implement → Verify and Accessibility → Ship | Agree on behavior, then review the experience and the code. |
 
-In **Blueprint**, choose **Add stage** or open an existing stage. **Agents** lets you edit the assigned worker, instructions, provider and model. Name the stage for the job and the agent for the person you want to address in the Inbox. You can change who does the job without changing the process.
+In **Blueprint**, choose **Add agent** or open an existing stage. **Agents** lets you edit the assigned worker, instructions, provider and model. Name the stage for the job and the agent for the person you want to address in the Inbox. You can change who does the job without changing the process.
 
 ## Give each agent a clear handoff
 
@@ -47,6 +47,10 @@ In **Skills**, connect an approved server, select **Discover tools**, choose the
 
 For a folder-based project, review the shared YAML in Git. To share a **live queue** with teammates, use a team server and workspace membership. A team name in Skills is only a label. On a team server, an admin can save a loop in **Blueprint → Workspace loops** and make it the default for new factories. Existing factories keep their own settings.
 
-Change one thing at a time. If reviews keep finding missing tests, add a regression-test requirement to the builder's instructions. Compare a few similar runs before and after. **Scorers** grade results against a rubric. **Benchmarks** replay a completed task from its original revision with a different primary agent configuration. Replays use quota, skip approvals and cannot publish. Judge the actual patches as well as the scores.
+Change one thing at a time. If reviews keep finding missing tests, add a regression-test requirement to the builder's instructions. Compare a few similar runs before and after.
 
-Only automate intake once you trust the manual loop. In **Automations**, try a narrowly scoped trigger. Check who can submit work, how often it runs and whose account will pay for the usage.
+- **Metrics** includes runs created in the selected period. Select **Success rate** to see the completed and failed counts. Queued, blocked, paused and cancelled runs stay out of that percentage. A completed run can still have a low quality score.
+- **Scorers** grade future runs after the final stage. Choose **New scorer**, describe what deserves a high score and set a passing threshold. For a keyboard fix, ask the scorer to check where focus lands and whether a test covers it. A failing score is advisory.
+- **Benchmarks** replay a completed pipeline task from its original Git revision in a separate checkout. Choose **New benchmark**, select a task and optionally change the primary agent’s CLI or model. The replay uses the current blueprint and scorers. Improvement reviews and previous replays are excluded. Replays consume quota and skip approvals. They cannot publish. Compare the patches alongside the scores.
+
+Only automate intake once you trust the manual loop. In **Automations**, try a narrowly scoped trigger. [Set up and test a trigger](automations.md). Check who can submit work, how often it runs and whose account will pay for the usage.

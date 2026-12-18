@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { parse } from 'yaml'
 import { z } from 'zod'
+import { blueprints, configuredAgents } from '../src/blueprints.js'
 export const stages = ['Triage', 'Spec', 'Implement', 'Review', 'Ship']
 export const agentNames = ['Scout', 'Quill', 'Patch', 'Lens', 'Comet']
 const instructions = [
@@ -177,6 +178,7 @@ export const config = z.preprocess(
         )
         .max(10),
       inputPrice: z.number().min(0).max(10000),
+      cachedInputPrice: z.number().min(0).max(10000).optional(),
       outputPrice: z.number().min(0).max(10000),
       context: z.string().max(10000),
     })
@@ -219,8 +221,11 @@ export const builtins = [
   { id: 'loop', name: 'Factory loop' },
   { id: 'standard', name: 'Code change' },
   { id: 'minimal', name: 'Build your own' },
+  ...blueprints.map(({ id, name }) => ({ id, name })),
 ]
 export function defaults(cli = 'codex', template = 'loop') {
+  const blueprint = blueprints.find((b) => b.id === template)
+  if (blueprint) return { ...defaults(cli, 'minimal'), agents: configuredAgents(blueprint.agents, cli) }
   if (template === 'loop') {
     const c = structuredClone(starter)
     for (const a of c.agents) a.cli = cli
@@ -285,6 +290,8 @@ export function defaults(cli = 'codex', template = 'loop') {
 export const automation = z.object({
   name: nonempty.max(60),
   kind: z.enum(['Webhook', 'Schedule', 'GitHub', 'Linear', 'Slack']),
+  githubLabels: z.array(nonempty.max(100).regex(/^[^\r\n]+$/)).min(1).max(50).optional(),
+  pollMinutes: z.union([z.literal(1), z.literal(5), z.literal(15), z.literal(60)]).optional(),
   scope: z.string().trim().max(200).optional(),
   secretRef: z
     .string()

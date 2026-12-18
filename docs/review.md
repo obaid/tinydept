@@ -6,6 +6,7 @@ Use **Runs** to see everything in progress. Use **Inbox** when you want to know 
 
 | You see | Next action | What happens |
 | --- | --- | --- |
+| A follow-up proposed by an agent | **Approve follow-up** or **Decline** | Queues a separate run or closes the proposal. The original run keeps its own status. |
 | A question you understand | **Send answers** | Saves your decisions and reruns the current stage or parallel group with them. |
 | An assumption you want to challenge | **Ask agent** | Starts a read-only conversation. The original decision stays open. |
 | A spec or patch that needs work | Write feedback and select **Request changes** | Returns to the most recent editing group, or repeats the current group if no editing stage has run. |
@@ -13,6 +14,32 @@ Use **Runs** to see everything in progress. Use **Inbox** when you want to know 
 | A ticket waiting on another | **Review blocking run** | Opens the prerequisite so you can see what it needs. |
 
 **Ask agent** uses the selected agent’s account and consumes a runner slot. In a parallel review, choose the person you want to ask. The conversation is visible to workspace members. Put your final decision in the answer or review action so subsequent agents can act on it.
+
+## Ask an agent to find the next task
+
+In a project started with `npx dev-factory`, choose **New run → Advanced options → Review for improvements only**. Give the agent a narrow area to inspect.
+
+> Look at keyboard navigation on the feedback board. Check existing runs for duplicates. Propose one small improvement with a file reference and a keyboard test.
+
+The first enabled read-only agent reviews committed files in its own worktree. If every agent normally edits files, the first one runs with editing disabled. This one-stage review uses the project MCP server and skips external connectors, skills and scoring. It can conclude there is nothing to change.
+
+Open **Inbox → Approvals** and select **Follow-up approval**. Check the source run, the evidence and the exact task. An agent may have inferred a problem from code without reproducing it. Verify any claims that matter before approving. **Approve follow-up** queues the saved pipeline in a separate worktree. **Decline** cancels the proposal. Neither action answers questions or approves work on the original run. A completion dependency waits for success. It doesn't bring the other run’s patch into the new checkout.
+
+### Set project access
+
+In **Settings → Project MCP server**, choose **Suggest** for human review (the default), **Observe** for read-only access or **Off** to disable these tools. **Autonomous** lets new manual runs queue work directly with `factory_create_run`, which can consume your plan allowance. Review-only runs, external clients, proposals with dependencies and `factory_propose_improvement` always require approval. The setting stays in local state. A project can receive five follow-ups in 24 hours, including declined proposals. Each run can create one follow-up, and that follow-up cannot create another.
+
+Follow the [project setup guide](setup.md) to connect other Claude Code and Codex sessions. A local MCP client can launch `npx dev-factory mcp` over stdio from the project folder or a linked worktree while the dashboard is running. Restart the client if you restart the dashboard. Connect only clients you trust with project history. The server exposes run titles, stage and tool events and blueprint structure. It provides no tools to approve, publish or change settings.
+
+## Read a run’s usage
+
+Open **Runs**, choose the run and expand **Usage breakdown**. Each row represents a CLI call. A retry, a scorer and a reply to **Ask agent** each use their own call. Parallel stages contribute separately. Work submitted by a follow-up has its own run total.
+
+- **Claude estimate** uses the USD estimate returned by Claude Code. This is the model cost equivalent. Check your account for actual subscription charges or remaining allowance.
+- **Factory rates** uses the rates saved with the run when the CLI supplies token counts without a price. For Codex, open **Settings → Cost estimates** and enter USD per million input and output tokens for the models you use. You can set a separate cached input rate. A blank cached rate uses the input rate.
+- **Unpriced** means there was no usable estimate. **Partial est.** includes only priced calls. A stopped CLI can exit before reporting usage. Earlier runs keep the totals originally recorded.
+
+Input already includes cached tokens. Reasoning tokens are part of output when reported. Adding those categories a second time would overstate usage. Only calls made by this run count here. Conversations in other terminals have their own usage, even if they connect to the same factory.
 
 ## Challenge assumptions early
 

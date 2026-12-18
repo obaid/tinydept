@@ -64,20 +64,30 @@ try {
     await page.evaluate(() => navigator.clipboard.readText()),
     /click Vote\nexact Withdraw vote/,
   )
+  await page.getByRole('searchbox').fill('poll GitHub issues')
+  await nav.getByRole('link', { name: /Automations.*Poll GitHub issues/i }).click()
+  await page.locator('#poll-github-issues').waitFor()
+  const external = page.getByRole('link', { name: /GitHub’s webhook setup/ })
+  assert.equal(await external.getAttribute('target'), '_blank')
+  assert.equal(await external.getAttribute('rel'), 'noopener noreferrer')
   for (const file of chapters) {
     const md = readFileSync(join('docs', file), 'utf8')
     const url = base + '/docs' + (file === 'README.md' ? '' : '/' + file.slice(0, -3))
-    for (const [, link] of md.matchAll(/\]\(([^)]+)\)/g))
-      assert.ok(chapters.includes(link), file + ' has broken link ' + link)
+    const links = [...md.matchAll(/\]\(([^)]+)\)/g)].map(([, link]) => link)
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 860 })
       await page.goto(url)
       await page.locator('article h1').waitFor()
+      for (const link of links) {
+        const found = link.startsWith('#')
+          ? await page.evaluate((id) => !!document.getElementById(id), link.slice(1))
+          : link.startsWith('https://')
+            ? ['docs.github.com', 'linear.app', 'docs.slack.dev'].includes(new URL(link).hostname)
+            : chapters.includes(link)
+        assert.ok(found, file + ' has broken link ' + link)
+      }
       assert.equal(await page.locator('article h1').innerText(), md.split('\n')[0].slice(2))
-      assert.equal(
-        await page.locator('article section .md a').count(),
-        [...md.matchAll(/\]\(([^)]+)\)/g)].length,
-      )
+      assert.equal(await page.locator('article section .md a').count(), links.length)
       assert.ok(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         file + ' overflow at ' + width,

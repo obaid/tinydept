@@ -272,6 +272,7 @@ function request(r) {
         body: r.shipError || r.error || 'This run failed.',
       }
     default: {
+      if (r.intake && r.proposal) return { icon: Clock, label: 'Follow-up approval', action: 'Open run' }
       if (needsPr(r)) {
         const label = 'PR #' + r.pr.split('/').at(-1)
         return {
@@ -380,6 +381,60 @@ function BlockingRuns({ run }) {
   )
 }
 
+function Proposal({ run, detail }) {
+  const { f, open, perform, busy, root } = useApp()
+  const p = run.proposal
+  const decide = (action) =>
+    perform(
+      () => api(f.id + '/runs/' + run.id, { action, expected: run.updated }),
+      null,
+      action === 'approve'
+        ? 'Follow-up approved. Track run #' + run.number + ' in Runs.'
+        : 'Follow-up declined.',
+    )
+  const ready = detail?.id === run.id && detail.updated === run.updated
+  return (
+    <>
+      <section className="proposalBody">
+        <div className="askMeta">
+          <AgentAvatar name={p.agent} size={30} />
+          <b>{p.agent}</b>
+          {p.stage && <span>{p.stage}</span>}
+          {p.parentId && (
+            <button className="link" onClick={() => open('Run', p.parentId)}>
+              Run #{p.parentNumber} <ArrowUpRight />
+            </button>
+          )}
+          <Time at={run.created} />
+        </div>
+        <h3>Why this matters</h3>
+        <Markdown>{p.reason}</Markdown>
+        <h3>Proposed task</h3>
+        {ready ? (
+          <div className="proposalTask">{detail.prompt.slice(run.title.length).trim()}</div>
+        ) : (
+          <p role="status">{detail === null ? 'Task unavailable.' : 'Loading task…'}</p>
+        )}
+        {p.dependsOn && <p>Waits for run #{p.dependsOn} to complete. Its changes are not copied.</p>}
+      </section>
+      <footer className="askFooter">
+        <span>Approval queues {run.stage} in a new worktree. Your review gates still apply.</span>
+        {root.actor.role !== 'viewer' && (
+          <div className="actions wrap">
+            <button className="btn" disabled={busy || !ready} onClick={() => decide('cancel')}>
+              Decline
+            </button>
+            <button className="btn primary" disabled={busy || !ready} onClick={() => decide('approve')}>
+              <CheckCircle />
+              Approve follow-up
+            </button>
+          </div>
+        )}
+      </footer>
+    </>
+  )
+}
+
 function Thread({ run }) {
   const { open } = useApp()
   const { icon: Icon, label, action, body, tone } = request(run)
@@ -404,6 +459,7 @@ function Thread({ run }) {
           {action} <ArrowUpRight />
         </button>
       </div>
+      {run.proposal && run.intake && run.status === 'Waiting' && <Proposal run={run} detail={detail} />}
       {run.status === 'Blocked' && run.blockers?.length > 0 && <BlockingRuns run={run} />}
       <Preview
         key={run.id}

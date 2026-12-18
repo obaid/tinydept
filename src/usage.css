@@ -1,0 +1,42 @@
+.runUsage {
+  margin-top: 14px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.runUsage dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+.runUsage dd {
+  margin: 4px 0 0;
+  font-weight: 550;
+}
+.runUsage p,
+.usageCall small,
+.runUsage dt {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.runUsage p {
+  margin: 10px 0;
+}
+.usageCall {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-top: 1px solid var(--edge);
+}
+.usageCall > div:last-child {
+  text-align: right;
+  flex-shrink: 0;
+}
+.usageCall small {
+  display: block;
+}
+.usageCall strong {
+  font-weight: 540;
+}

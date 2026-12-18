@@ -57,7 +57,7 @@ export async function dockerProbe(id, cli, args) {
     )
   } catch (e) {
     if (e.code === 1 && /Not logged in|"loggedIn":\s*false/i.test(e.stdout + ' ' + e.stderr)) return e
-    throw Error('Docker worker unavailable. Start Docker and run npm run worker:build.')
+    throw Error('Docker worker unavailable. Start Docker and run npx dev-factory build-worker.')
   }
 }
 export function stdioWorker(endpoint, secret) {

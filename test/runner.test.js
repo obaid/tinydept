@@ -181,6 +181,40 @@ test('GitHub intake rejects tampering, deduplicates signed deliveries and requir
   assert.equal((await until(path, 'Waiting')).step, 1)
   await api(path, { action: 'cancel' })
 })
+test('signed GitHub delivery only admits matching opened or newly labeled open issues once', async () => {
+  const automation = await api(fid + '/automations', {
+    name: 'Selected issues',
+    kind: 'GitHub',
+    secretRef: 'FOUNDRY_HOOK_TEST',
+    scope: 'org/main',
+    githubLabels: ['factory', 'Help Wanted'],
+    prompt: '',
+    hours: 1,
+    enabled: true,
+  })
+  const send = (action, labels, status, name, state = 'open') => {
+    const b = {
+      repository: { full_name: 'org/main' },
+      action,
+      label: { name },
+      issue: { number: 73, title: 'Filter issues', state, labels: labels.map((name) => ({ name })) },
+    }
+    return api('hooks/' + automation.id, b, 'POST', status, {
+      'x-github-event': 'issues',
+      'x-hub-signature-256':
+        'sha256=' + createHmac('sha256', 'secret').update(JSON.stringify(b)).digest('hex'),
+    })
+  }
+  await send('opened', ['factory-test'], 204)
+  await send('labeled', ['factory', 'other'], 204, 'other')
+  await send('labeled', ['factory'], 204, 'factory', 'closed')
+  await send('unlabeled', ['factory'], 204, 'help wanted')
+  const { id } = await send('labeled', ['help wanted'], 200, 'help wanted')
+  assert.equal((await send('opened', ['FACTORY'], 200)).id, id)
+  const path = fid + '/runs/' + id
+  assert.equal((await api(path)).status, 'Waiting')
+  await api(path, { action: 'cancel' })
+})
 test('Slack and Linear verify payloads, timestamps and scopes', () => {
   process.env.FOUNDRY_HOOK_TEST = 'secret'
   for (const kind of ['Slack', 'Linear']) {
@@ -243,6 +277,19 @@ test('CLI selection, mixed pipeline, scoped environment, error reporting and pro
     ['claude', 'codex', 'claude', 'claude', 'claude'],
   )
   assert.equal(done.history[2].tokens, 535)
+  assert.equal(done.history[2].cost, 0.0123)
+  assert.equal(done.history[1].cost, null)
+  assert.ok(done.costPartial)
+  assert.equal(done.usage.length, 5 + done.scores.length)
+  assert.equal(done.usage.at(-1).kind, 'Scorer')
+  assert.equal(done.usage.find((c) => c.cli === 'codex').source, 'unpriced')
+  assert.equal(
+    done.cost,
+    done.usage.reduce((n, c) => n + (c.cost || 0), 0),
+  )
+  const summary = (await api(id)).runs[0]
+  assert.equal(summary.usage, undefined)
+  assert.equal(summary.costPartial, true)
   assert.equal(done.history[2].model, 'claude-fixture')
   assert.equal(done.scores[0].score, 94)
   assert.equal(done.scores[0].account, 'Claude Max')
@@ -323,6 +370,8 @@ test('parallel editors overlap, join before approval, preserve attribution and r
     [0, 1],
   )
   assert.equal(r.tokens, 1300)
+  assert.equal(r.usage.length, 2)
+  assert.deepEqual(r.usage.map((c) => c.step).sort(), [0, 1])
   assert.ok(r.history.every((h) => h.tokens === 650 && h.cost === 0.0005))
   assert.equal(r.cost, 0.001)
   const [one, two] = r.history.map((h) => JSON.parse(h.text))
@@ -519,6 +568,8 @@ test('read-only discussion preserves decisions, rejects stale posts, and survive
   const r = await done()
   assert.match(r.discussion[0].reply, /Safer change/)
   assert.equal(r.tokens, original.tokens + 70)
+  assert.equal(r.usage.at(-1).kind, 'Discussion')
+  assert.equal(r.usage.at(-1).tokens, 70)
   assert.equal(r.updated, original.updated)
   assert.deepEqual(r.questions, original.questions)
   assert.deepEqual(r.history, original.history)

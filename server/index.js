@@ -1,3 +1,5 @@
+import { partialCost } from './usage.js'
+import { projectTools, reviewConfig, projectAccess } from './factory-mcp.js'
 import { referenceRoutes } from './references.js'
 import { previewRoutes } from './preview-routes.js'
 import { closePreviews } from './preview.js'
@@ -10,9 +12,8 @@ import { feedbackPlan, measure } from './feedback.js'
 import { beforeShip } from '../src/delivery.js'
 import { changePr, event } from './github.js'
 import { signInRoutes } from './signins.js'
-import { group, groups, revise } from './stages.js'
+import { group, groups, loopPreview, revise } from './stages.js'
 import express from 'express'
-import { join } from 'node:path'
 import { randomUUID, randomBytes } from 'node:crypto'
 import { storage } from './storage.js'
 import { workspaceRoutes, visible, workspaceList } from './workspaces.js'
@@ -21,6 +22,7 @@ import { runnerStatus, workerProfile } from './cli.js'
 import { z } from 'zod'
 import { protect } from './auth.js'
 import { eventFor } from './hooks.js'
+import { issuePoller, polling, pollSettings, repositoryLabels } from './issue-polling.js'
 import {
   primary,
   config,
@@ -54,6 +56,12 @@ function enqueue(f, input, source = 'Manual', trial) {
     throw Error('Queue full')
   const { prompt, skipSpec } = task.parse(input)
   const c = structuredClone(f.config)
+  const reviewOnly = source === 'Manual' && input.reviewOnly === true
+  if (reviewOnly) {
+    if (!project || ['off', 'observe'].includes(f.projectAccess))
+      throw Error('Enable project suggestions in Settings first.')
+    reviewConfig(c)
+  }
   // A one-run override applies to every enabled stage and judge. Model IDs
   // are provider-specific, so never carry them over to a different CLI.
   if (source === 'Manual' && input.cli !== undefined) {
@@ -78,6 +86,9 @@ function enqueue(f, input, source = 'Manual', trial) {
     prompt,
     skipSpec,
     status: 'Queued',
+    reviewOnly: reviewOnly || undefined,
+    autonomous:
+      (project && f.projectAccess === 'autonomous' && source === 'Manual' && !reviewOnly) || undefined,
     inboxVersion: 1,
     scopeVersion: 1,
     config: c,
@@ -107,9 +118,11 @@ function enqueue(f, input, source = 'Manual', trial) {
   f.runs.unshift(r)
   return r
 }
+const githubPolls = issuePoller({ enqueue, save })
 function tick() {
   for (const f of factories) {
-    for (const a of f.automations)
+    for (const a of f.automations) {
+      if (project && polling(a)) githubPolls.tick(f, a)
       if (a.kind === 'Schedule' && a.enabled && a.next <= Date.now()) {
         if (f.config.mcp.some((b) => !db.resources.get(b.serverId)?.approved)) continue
         if (f.runs.filter((r) => ['Queued', 'Blocked'].includes(r.status)).length >= 50) continue
@@ -117,6 +130,7 @@ function tick() {
         a.next = Date.now() + a.hours * 3600000
         save(f, r)
       }
+    }
     for (const r of f.runs)
       if (r.status === 'Blocked') {
         if (resolveBlockers(f, r)) save(f, r)
@@ -141,7 +155,6 @@ function tick() {
     for (const r of ready.slice(0, Math.max(slots, 0))) run(f, r, () => save(f, r), db)
   }
 }
-const timer = setInterval(tick, 1000)
 app.use((req, res, next) => {
   res.set('X-Content-Type-Options', 'nosniff')
   res.set('Referrer-Policy', 'no-referrer')
@@ -163,13 +176,19 @@ app.use(
 )
 app.post('/api/hooks/:id', (req, res) => {
   for (const f of factories) {
-    const a = f.automations.find((a) => a.id === req.params.id && a.enabled && a.kind !== 'Schedule')
+    const a = f.automations.find(
+      (a) => a.id === req.params.id && a.enabled && !polling(a) && a.kind !== 'Schedule',
+    )
     if (!a) continue
     const e = eventFor(a, req)
     if (!e) break
     if (e.challenge) return res.json({ challenge: e.challenge })
     if (e.prompt === undefined) return res.sendStatus(204)
-    const existing = e.id && f.runs.find((r) => r.delivery === a.id + '/' + e.id)
+    const existing =
+      e.id &&
+      f.runs.find(
+        (r) => r.delivery === a.id + '/' + e.id || (e.githubIssue && r.githubIssue === e.githubIssue),
+      )
     if (existing) return res.json({ id: existing.id })
     if (f.runs.filter((r) => r.intake && r.status === 'Waiting').length >= 50) return res.sendStatus(429)
     const r = enqueue(
@@ -177,6 +196,7 @@ app.post('/api/hooks/:id', (req, res) => {
       { prompt: [a.prompt, nonempty.parse(e.prompt)].filter(Boolean).join('\n') },
       a.kind,
     )
+    if (e.githubIssue) r.githubIssue = e.githubIssue
     if (e.id) r.delivery = a.id + '/' + e.id
     if (a.kind !== 'Webhook') {
       r.intake = true
@@ -188,7 +208,21 @@ app.post('/api/hooks/:id', (req, res) => {
   res.sendStatus(403)
 })
 export const project = await projectMode(app, db, process.env.FOUNDRY_PROJECT)
+const timer = setInterval(tick, 1000)
 if (project) {
+  db.projectTools = (f, r, step) => projectTools(f, enqueue, save, r, step)
+  app.post('/api/project/mcp', (req, res) => {
+    if (
+      !req.actor.local ||
+      !process.env.FOUNDRY_INSTANCE ||
+      req.body.instance !== process.env.FOUNDRY_INSTANCE
+    )
+      return res.sendStatus(403)
+    const tools = db.projectTools(requireItem(factories[0]))
+    if (req.body.list === true) return res.json({ tools: tools.list() })
+    if (Buffer.byteLength(req.rawBody) > 8192) throw Error('Tool input too large.')
+    res.json(tools.call(req.body.name, req.body.args))
+  })
   app.post(['/api/factories', '/api/workspaces'], (req, res) =>
     res.status(400).json({ error: 'Start dev-factory in another folder for a separate project.' }),
   )
@@ -217,16 +251,16 @@ app.get('/api/runners', async (req, res) => {
   const { workspace } = scoped(req)
   res.json(workspace ? await runnerStatus(true, workerProfile(workspace)) : {})
 })
-function loopPreview({ id, name, config }) {
-  const plan = groups({ config })
-  return {
-    id,
-    name,
-    groups: plan.map((g) => g.map((i) => config.agents[i].stage)),
-    gates: plan.filter((g) => g.some((i) => config.agents[i].gate)).length,
+const starters = builtins.map((t) => {
+  const config = defaults(undefined, t.id)
+  const preview = loopPreview({ ...t, config })
+  if (t.id === 'minimal') {
+    const { stage, name, instructions, gate } = config.agents[0]
+    preview.firstStage = { stage, name, instructions, gate }
+    preview.multiAgent = true
   }
-}
-const starters = builtins.map((t) => loopPreview({ ...t, config: defaults(undefined, t.id) }))
+  return preview
+})
 function savedLoops(workspace) {
   return db.all('loop').filter((t) => t.workspace === workspace)
 }
@@ -325,12 +359,14 @@ app.get('/api/:fid', (req, res) => {
         actions,
         publishFolder,
         discussion,
+        usage,
         ...r
       }) => {
         const agents = group({ config, ...r }).map((i) => config.agents[i])
         const agentNames = agents.map((a) => a.name)
         return {
           ...r,
+          costPartial: partialCost({ ...r, usage }),
           turns: discussion?.length || 0,
           questions: pending({ ...r, history, config }).map((q) => ({
             ...q,
@@ -355,16 +391,34 @@ app.put('/api/:fid/config', (req, res) => {
   const name = nonempty.max(42).parse(req.body.name)
   if ((f.version || 0) !== (req.body.version || 0))
     throw Error('Configuration changed. Reopen the editor to get the latest changes.')
+  const access = projectAccess.optional().parse(req.body.projectAccess)
+  if (access !== undefined && (!req.actor.owner || !project))
+    throw Error('Only project owners can set agent access.')
   project?.update(f, name, next, req.body.deliveryMode)
+  if (access !== undefined) f.projectAccess = access
   f.version = (f.version || 0) + 1
   f.config = next
   f.name = name
   save(f)
   res.json({ ok: true })
 })
+app.get('/api/:fid/github-labels', async (req, res) => {
+  if (!project || !req.actor.owner) return res.sendStatus(403)
+  res.json(await repositoryLabels(req.f.github))
+})
 app.post('/api/:fid/automations', (req, res) => {
   const f = req.f
   const a = automation.parse(req.body)
+  const current = req.body.id ? requireItem(f.automations.find((b) => b.id === req.body.id)) : null
+  if (a.pollMinutes && !polling(a)) throw Error('Only GitHub supports polling.')
+  if (a.githubLabels) {
+    if (a.kind !== 'GitHub') throw Error('Only GitHub automations support issue labels.')
+    const names = a.githubLabels.map((name) => name.toLowerCase())
+    if (new Set(names).size !== names.length) throw Error('Choose each label only once.')
+  }
+  if ((polling(a) || polling(current)) && !req.actor.owner)
+    throw Error('Only the runner owner can manage GitHub polling.')
+  if (polling(a)) delete a.secretRef
   if (
     !req.actor.owner &&
     a.secretRef &&
@@ -372,27 +426,34 @@ app.post('/api/:fid/automations', (req, res) => {
   )
     throw Error('Use a workspace-specific signing secret.')
   if (a.kind === 'Schedule') nonempty.parse(a.prompt)
-  if (!['Webhook', 'Schedule'].includes(a.kind)) {
+  if (!polling(a) && !['Webhook', 'Schedule'].includes(a.kind)) {
     if (!a.scope || !a.secretRef || !process.env[a.secretRef])
       throw Error('Set the scope and the signing secret environment variable, then restart the server.')
   }
-  const current = req.body.id ? requireItem(f.automations.find((b) => b.id === req.body.id)) : null
   const entry = {
     ...a,
     id: current?.id || randomUUID(),
     secret: current?.secret || randomBytes(32).toString('hex'),
-    next: Date.now() + a.hours * 3600000,
+    ...(polling(a) ? pollSettings(f, a, current, project) : { next: Date.now() + a.hours * 3600000 }),
   }
-  if (current) Object.assign(current, entry)
+  // Replacing the entry also invalidates in-flight polls from the previous settings.
+  if (current) f.automations[f.automations.indexOf(current)] = entry
   else f.automations.push(entry)
   save(f)
   res.json({ ...entry, secret: undefined })
+})
+app.post('/api/:fid/automations/:aid/check', async (req, res) => {
+  if (!project || !req.actor.owner) return res.sendStatus(403)
+  const a = requireItem(req.f.automations.find((a) => a.id === req.params.aid && polling(a)))
+  res.json(await githubPolls.poll(req.f, a))
 })
 app.post('/api/:fid/automations/:aid/token', (req, res) => {
   const a = requireItem(req.f.automations.find((a) => a.kind === 'Webhook' && a.id === req.params.aid))
   res.json({ secret: a.secret })
 })
 app.delete('/api/:fid/automations/:aid', (req, res) => {
+  if (!req.actor.owner && req.f.automations.some((a) => a.id === req.params.aid && polling(a)))
+    return res.sendStatus(403)
   req.f.automations = req.f.automations.filter((a) => a.id !== req.params.aid)
   save(req.f)
   res.json({ ok: true })
@@ -423,8 +484,11 @@ app.post('/api/:fid/runs', (req, res) => {
   if (previous) return res.json({ id: previous.id })
   const trial = req.body.benchmark ? benchmark.parse(req.body.benchmark) : null
   const original = trial && requireItem(f.runs.find((r) => r.id === trial.runId))
-  if (original && (original.status !== 'Completed' || original.benchmark || !original.base))
-    throw Error('Select a completed original run.')
+  if (
+    original &&
+    (original.status !== 'Completed' || original.benchmark || original.reviewOnly || !original.base)
+  )
+    throw Error('Select a completed original pipeline run.')
   if (original) trial.base = original.base
   const r = enqueue(
     f,
@@ -470,7 +534,12 @@ app.get('/api/:fid/activity', (req, res) => {
 app.get('/api/:fid/runs/:rid', async (req, res) => {
   const r = req.r
   const available = r.pr && (await feedbackPlan(home, req.f, r).catch(() => null))
-  res.json({ ...r, questions: pending(r), ...(available ? { hasProductionChecks: true } : {}) })
+  res.json({
+    ...r,
+    costPartial: partialCost(r),
+    questions: pending(r),
+    ...(available ? { hasProductionChecks: true } : {}),
+  })
 })
 app.get('/api/:fid/runs/:rid/patch', async (req, res) => {
   if (!req.r.hasPatch) throw Error('No patch available')
@@ -483,6 +552,8 @@ app.post('/api/:fid/runs/:rid', async (req, res) => {
   const { action, feedback } = req.body
   if (req.body.expected != null && req.body.expected !== r.updated)
     throw Error('Run changed. Reopen it before continuing.')
+  if (r.proposal && r.intake && req.body.expected !== r.updated)
+    throw Error('Review the current follow-up before deciding.')
   if (action === 'stop-asking') {
     if (!r.asking || req.body.expected !== r.updated || req.body.turn !== r.discussion.length)
       throw Error('This follow-up is no longer active.')
@@ -617,6 +688,23 @@ app.post('/api/:fid/runs/:rid', async (req, res) => {
         delete r.blockers
       }
     } else if (action === 'approve' && r.status === 'Waiting') {
+      if (r.intake && req.body.shipDraft) throw Error('Approve intake separately from publishing.')
+      if (r.intake && f.runs.filter((item) => ['Queued', 'Blocked'].includes(item.status)).length >= 50)
+        throw Error('Queue full')
+      if (r.intake && r.proposal?.dependsOn) {
+        const target = f.runs.find((item) => item.number === r.proposal.dependsOn)
+        if (target?.status !== 'Completed') {
+          const queued = { ...r, status: 'Queued', intake: false, activity: [...(r.activity || [])] }
+          addBlockers(
+            f,
+            queued,
+            [{ run: r.proposal.dependsOn, reason: 'Dependency approved with the follow-up.' }],
+            req.actor.name,
+          )
+          r.blockers = queued.blockers
+          r.activity = queued.activity
+        }
+      }
       if (req.body.shipDraft === true) {
         if (
           !req.actor.owner ||
@@ -644,6 +732,7 @@ app.post('/api/:fid/runs/:rid', async (req, res) => {
       if (r.intake) {
         r.intake = false
         r.status = 'Queued'
+        park(r)
       } else {
         move(r)
         if (r.status === 'Completed')
@@ -695,7 +784,8 @@ if (process.argv.includes('--dev')) {
 } else {
   const dist = fileURLToPath(new URL('../dist/', import.meta.url))
   app.use(express.static(dist))
-  app.get('/{*path}', (req, res) => res.sendFile(join(dist, 'index.html')))
+  // Keep the hidden ~/.npm/_npx prefix outside Express's dotfile check.
+  app.get('/{*path}', (req, res) => res.sendFile('index.html', { root: dist }))
 }
 export const server = app.listen(port, '127.0.0.1', () =>
   console.log('Foundry running at http://127.0.0.1:' + port),
@@ -704,6 +794,7 @@ function shutdown() {
   closePreviews()
   cancelSignIns()
   clearInterval(timer)
+  githubPolls.stop()
   for (const factory of factories) for (const r of factory.runs) if (active(r.id)) stop(r, true)
   server.close()
   setTimeout(() => process.exit(1), 10000).unref()

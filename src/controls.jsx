@@ -1,3 +1,5 @@
+import Usage from './Usage'
+import { GitHubLabels, LabelSummary } from './GitHubLabels'
 import { TaskInput, RunReferences, withReferences } from './References'
 import { Preview, CheckFields, defaultCheck } from './Preview'
 import { Discussion, Exchange } from './Discussion'
@@ -30,6 +32,8 @@ import {
   Code,
   Copy,
   GitBranch,
+  GithubLogo,
+  ArrowsClockwise,
   DiceFive,
 } from '@phosphor-icons/react'
 import {
@@ -51,6 +55,8 @@ import {
 import { Workspaces, NewWorkspace, EnableSignIn } from './Workspaces'
 import { Team, Activity, Proof } from './Team'
 import { Pipeline } from './Overview'
+import { rememberBuilder } from './BuildGuide'
+import BlueprintLibrary from './BlueprintLibrary'
 import { Machine, shades } from './Machines'
 
 const primary = (c) => c.agents.find((a) => a.enabled && a.write) || c.agents.find((a) => a.enabled)
@@ -75,12 +81,12 @@ function CliSelect({ value, set, label = 'Coding CLI', blueprint }) {
 function useConfig(live = false) {
   const { f, perform, close } = useApp()
   const [version, setVersion] = useState(f.version || 0)
-  return (config, name = f.name, after = close, deliveryMode) =>
+  return (config, name = f.name, after = close, deliveryMode, projectAccess) =>
     perform(
       () =>
         api(
           f.id + '/config',
-          { config, name, deliveryMode, version: live ? f.version || 0 : version },
+          { config, name, deliveryMode, projectAccess, version: live ? f.version || 0 : version },
           'PUT',
         ),
       () => {
@@ -92,12 +98,18 @@ function useConfig(live = false) {
 }
 function Settings() {
   const { f, open, root } = useApp()
+  const [access, setAccess] = useState(f.projectAccess || 'suggest')
   const [delivery, setDelivery] = useState(f.deliveryMode)
   const [name, N] = useState(f.name),
     [c, S] = useState(f.config)
   const save = useConfig()
   return (
-    <Form submit={() => root.actor.role === 'admin' && save(c, name, undefined, delivery)}>
+    <Form
+      submit={() =>
+        root.actor.role === 'admin' &&
+        save(c, name, undefined, delivery, root.project && root.actor.owner ? access : undefined)
+      }
+    >
       <section className="panel pad">
         <div className="between">
           <h2>Factory settings</h2>
@@ -156,6 +168,47 @@ function Settings() {
           run can still work in parallel.
         </p>
       </section>
+      {root.project && root.actor.owner && (
+        <section className="panel pad">
+          <h2>Project MCP server</h2>
+          <label>
+            Agent access
+            <Select label="Agent access" value={access} onChange={setAccess}>
+              <option value="off">Off</option>
+              <option value="observe">Observe · Read runs and stage activity</option>
+              <option value="suggest">Suggest · Require Inbox approval</option>
+              <option value="autonomous">Autonomous · Allow automatic follow-ups</option>
+            </Select>
+          </label>
+          {access === 'autonomous' && (
+            <p className="warning">
+              New manually started runs can queue a follow-up without asking. This can use your
+              subscription. Review-only runs and external clients still need approval.
+            </p>
+          )}
+          {access !== 'off' && (
+            <p>
+              Agents can read this project’s blueprint, run titles and recent stage events. To connect an
+              external MCP client, run <code>npx dev-factory mcp</code> in this folder while the
+              dashboard is open.{' '}
+              <a
+                className="link"
+                href="/docs/setup#connect-claude-code-or-codex-to-this-factory"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Claude Code and Codex setup <ArrowUpRight />
+              </a>
+            </p>
+          )}
+          {['suggest', 'autonomous'].includes(access) && (
+            <p>
+              One follow-up per run, up to five per project in 24 hours. Follow-ups cannot create more
+              runs. This setting stays on this machine.
+            </p>
+          )}
+        </section>
+      )}
       <section className="panel pad">
         <h2>Run previews</h2>
         <p>
@@ -221,7 +274,10 @@ function Settings() {
       </section>
       <section className="panel pad">
         <h2>Cost estimates</h2>
-        <p>Set blended USD rates per million tokens. Zero for both leaves costs unpriced.</p>
+        <p>
+          Claude Code supplies its own USD estimate. For Codex and calls without an estimate, set rates
+          per million tokens for new runs. Leave all rates at zero to show tokens only.
+        </p>
         <div className="columns">
           {['inputPrice', 'outputPrice'].map((key, i) => (
             <label key={key}>
@@ -238,6 +294,24 @@ function Settings() {
             </label>
           ))}
         </div>
+        <label>
+          Cached input rate (optional)
+          <input
+            type="number"
+            min="0"
+            max="10000"
+            step="any"
+            placeholder="Use input rate"
+            value={c.cachedInputPrice ?? ''}
+            onChange={(e) =>
+              S({ ...c, cachedInputPrice: e.target.value === '' ? undefined : +e.target.value })
+            }
+          />
+        </label>
+        <p>
+          Cache writes use the input rate. These estimates don’t measure your remaining subscription
+          quota.
+        </p>
       </section>
       {root.actor.role === 'admin' && (
         <footer>
@@ -292,7 +366,7 @@ function Definition() {
   )
 }
 function Agents({ blueprint }) {
-  const { f, open, busy, root } = useApp()
+  const { f, open, busy, root, building } = useApp()
   const save = useConfig(true)
   const admin = root.actor.role === 'admin'
   const agents = f.config.agents
@@ -308,7 +382,12 @@ function Agents({ blueprint }) {
       <section className="panel">
         <div className="between wrap">
           <h2>{blueprint ? 'Stage configuration' : 'Factory agents'}</h2>
-          <div className="actions loopButtons">
+          <div className="actions loopButtons wrap">
+            {admin && (
+              <button className="btn" onClick={() => open('Blueprint library')}>
+                Blueprint library
+              </button>
+            )}
             {blueprint && admin && (
               <button className="btn" onClick={() => open('Workspace loops')}>
                 Workspace loops
@@ -318,14 +397,14 @@ function Agents({ blueprint }) {
               <Code />
               Definition
             </button>
-            {admin && (
+            {admin && !(building && blueprint) && (
               <button
                 disabled={agents.length >= 24}
-                className="btn"
+                className="btn primary"
                 onClick={() => open('Agent', agents.length)}
               >
                 <Plus />
-                Add stage
+                Add agent
               </button>
             )}
           </div>
@@ -396,7 +475,13 @@ function Agents({ blueprint }) {
           </div>
         ))}
       </section>
-      {blueprint && (
+      {blueprint && building && (
+        <p>
+          Select a stage to edit its instructions, permissions and approval settings. Attach reusable
+          instructions and MCP tools from Skills.
+        </p>
+      )}
+      {blueprint && !building && agents.length > 1 && (
         <p>
           Select a stage to run it alongside the previous one. Up to four stages can share a starting
           point. The next group waits for all results and any required approval. Reordering swaps the
@@ -406,7 +491,7 @@ function Agents({ blueprint }) {
     </>
   )
 }
-function EditAgent({ i }) {
+function EditAgent({ i, preset }) {
   const { f, root, go, busy } = useApp()
   const { agents } = f.config
   const old = agents[i]
@@ -421,6 +506,7 @@ function EditAgent({ i }) {
       write: false,
       optional: false,
       gate: false,
+      ...preset,
     },
   )
   const save = useConfig()
@@ -455,8 +541,22 @@ function EditAgent({ i }) {
     save(c)
   }
   return (
-    <Modal title={old ? old.stage + ' stage' : 'Add stage'}>
+    <Modal title={old ? old.stage + ' stage' : 'Add agent'}>
       <Form submit={() => admin && commit()}>
+        {!old && !preset && (
+          <p>
+            Each agent owns one stage. Name its job and describe what it should do. It runs after the
+            previous stage unless you enable parallel execution.
+          </p>
+        )}
+        {preset && (
+          <p>
+            Review this suggested stage before creating it.{' '}
+            {a.write ? 'This agent can edit files in the run worktree.' : 'This agent is read-only.'}{' '}
+            {a.gate && 'The run will pause for your approval. '}
+            You can change these permissions below.
+          </p>
+        )}
         <fieldset disabled={!admin} className="stageFields">
           <div className="between wrap agentPreview">
             <div className="flex">
@@ -598,15 +698,30 @@ function EditAgent({ i }) {
             )}
           </div>
         )}
-        {admin && <Submit>{old ? 'Save changes' : 'Create stage'}</Submit>}
+        {admin && <Submit>{old ? 'Save changes' : 'Create agent'}</Submit>}
       </Form>
     </Modal>
   )
 }
 function Automation({ value }) {
-  const { f, perform, close, open, notify } = useApp()
+  const { f, root, perform, close, open, notify } = useApp()
+  const local = root.project && root.actor.owner
   const [a, S] = useState(value || { kind: 'Webhook', name: '', hours: 24, prompt: '', enabled: true })
   const path = f.id + '/automations'
+  const poll = a.kind === 'GitHub' && !!a.pollMinutes
+  const trigger = poll ? 'poll' : a.kind
+  function changeTrigger(kind) {
+    const usePoll = kind === 'poll'
+    S({
+      ...a,
+      kind: usePoll ? 'GitHub' : kind,
+      pollMinutes: usePoll ? 1 : undefined,
+      githubLabels: usePoll || kind === 'GitHub' ? a.githubLabels : undefined,
+      name: usePoll && !a.name ? 'New GitHub issues' : a.name,
+      scope: usePoll ? f.github : undefined,
+      secretRef: undefined,
+    })
+  }
   const provider = !['Webhook', 'Schedule'].includes(a.kind)
   const scope = { GitHub: 'Repository (owner/name)', Linear: 'Team ID', Slack: 'Channel ID' }[a.kind]
   const command = (secret) =>
@@ -623,7 +738,8 @@ function Automation({ value }) {
         submit={() =>
           perform(
             () => api(path, a),
-            (r) => (r.kind !== 'Schedule' && !value ? open('Edit automation', r) : close()),
+            (r) =>
+              r.kind !== 'Schedule' && !r.pollMinutes && !value ? open('Edit automation', r) : close(),
             'Automation saved',
           )
         }
@@ -634,19 +750,55 @@ function Automation({ value }) {
         </label>
         <label>
           Trigger
-          <Select
-            label="Trigger"
-            value={a.kind}
-            onChange={(kind) => S({ ...a, kind, scope: undefined, secretRef: undefined })}
-          >
+          <Select label="Trigger" value={trigger} onChange={changeTrigger}>
             <option>Webhook</option>
             <option>Schedule</option>
-            <option>GitHub</option>
+            {(local || poll) && <option value="poll">GitHub issues · Local polling</option>}
+            <option value="GitHub">GitHub · Signed webhook</option>
             <option>Linear</option>
             <option>Slack</option>
           </Select>
         </label>
-        {provider ? (
+        {poll ? (
+          <>
+            <div className="pollRepo">
+              <div className="flex">
+                <GithubLogo size={19} />
+                <b>{f.github || 'No GitHub repository detected'}</b>
+              </div>
+              {f.github ? (
+                <p>
+                  Uses your local GitHub CLI sign-in. Matching issues go to Inbox for approval. Pull
+                  requests are skipped.
+                </p>
+              ) : (
+                <p>Set a GitHub origin remote and restart the factory to enable polling.</p>
+              )}
+              {f.github && a.scope !== f.github && (
+                <button className="btn" type="button" onClick={() => S({ ...a, scope: f.github })}>
+                  Use current repository
+                </button>
+              )}
+            </div>
+            <label>
+              Check for issues
+              <Select
+                label="Check for issues"
+                value={a.pollMinutes}
+                onChange={(v) => S({ ...a, pollMinutes: Number(v) })}
+              >
+                <option value="1">Every minute</option>
+                <option value="5">Every 5 minutes</option>
+                <option value="15">Every 15 minutes</option>
+                <option value="60">Every hour</option>
+              </Select>
+            </label>
+            <p>
+              Checks run while the factory is open. Pausing skips issues and labels added during the
+              pause.
+            </p>
+          </>
+        ) : provider ? (
           <>
             <p>
               New {a.kind === 'Slack' ? 'app mentions' : 'issues'} require approval before starting.
@@ -693,8 +845,19 @@ function Automation({ value }) {
             Keep the token private.
           </p>
         )}
+        {a.kind === 'GitHub' && (
+          <GitHubLabels
+            projectId={local && f.github && a.scope === f.github ? f.id : undefined}
+            labels={a.githubLabels}
+            set={(githubLabels) => S({ ...a, githubLabels })}
+          />
+        )}
         <label>
-          {a.kind === 'Schedule' ? 'Task' : 'Instructions before incoming prompt'}
+          {a.kind === 'Schedule'
+            ? 'Task'
+            : poll
+              ? 'Additional instructions for each issue (optional)'
+              : 'Instructions before incoming prompt'}
           <textarea
             required={a.kind === 'Schedule'}
             value={a.prompt}
@@ -735,42 +898,108 @@ function Automation({ value }) {
             Delete automation
           </button>
         )}
-        <Submit />
+        <Submit
+          disabled={
+            a.githubLabels?.length === 0 || (poll && (!local || !f.github || f.github !== a.scope))
+          }
+        />
       </Form>
     </Modal>
   )
 }
 function Automations() {
-  const { f, open } = useApp()
+  const { f, root, open, busy, perform, notify } = useApp()
+  const [checking, setChecking] = useState(null)
+  async function check(a) {
+    setChecking(a.id)
+    await perform(
+      () => api(f.id + '/automations/' + a.id + '/check', {}),
+      ({ received, error, stopped }) => {
+        if (error) notify(error, true)
+        else if (stopped) notify('Settings changed. Check again.')
+        else
+          notify(
+            received
+              ? received + (received === 1 ? ' issue sent' : ' issues sent') + ' to Inbox'
+              : 'Checked GitHub · No new issues',
+          )
+      },
+    )
+    setChecking(null)
+  }
   return (
     <section className="panel">
       <div className="between">
         <h2>Run triggers</h2>
+        <a className="link" href="/docs/automations" target="_blank" rel="noopener">
+          Setup guide <ArrowUpRight size={15} />
+        </a>
       </div>
-      {f.automations.map((a) => (
-        <button className="row" key={a.id} onClick={() => open('Edit automation', a)}>
-          {a.kind === 'Schedule' ? <Clock /> : <Lightning />}
-          <div className="grow">
-            <b>{a.name}</b>
-            <p>
-              {a.kind === 'Webhook'
-                ? 'Authenticated webhook'
-                : a.kind !== 'Schedule'
-                  ? a.kind + ' · ' + a.scope
-                  : 'Every ' +
-                    a.hours +
-                    'h' +
-                    (a.enabled ? ' · Next ' + new Date(a.next).toLocaleString() : '')}
-            </p>
+      {f.automations.map((a) =>
+        a.pollMinutes ? (
+          <div key={a.id} className="pollRow">
+            <button className="row" onClick={() => open('Edit automation', a)}>
+              <GithubLogo />
+              <div className="grow">
+                <b>{a.name}</b>
+                <p>
+                  {a.scope} ·{' '}
+                  {a.pollMinutes === 1
+                    ? 'Every minute'
+                    : a.pollMinutes === 60
+                      ? 'Hourly'
+                      : 'Every ' + a.pollMinutes + ' minutes'}
+                </p>
+                <LabelSummary automation={a} />
+                {a.enabled && (
+                  <p title={a.checked ? new Date(a.checked).toLocaleString() : undefined}>
+                    {a.checked
+                      ? 'Last checked ' + ago(a.checked)
+                      : a.pollError
+                        ? 'No successful checks'
+                        : 'Waiting for first check'}
+                  </p>
+                )}
+                {a.enabled && a.pollError && <p className="pollError">{a.pollError}</p>}
+              </div>
+              <small>
+                {!a.enabled ? 'Paused' : a.pollError ? 'Retrying' : a.checked ? 'Connected' : 'Enabled'}
+              </small>
+              <CaretRight />
+            </button>
+            {a.enabled && root.actor.owner && (
+              <button type="button" className="btn" disabled={busy} onClick={() => check(a)}>
+                <ArrowsClockwise />
+                {checking === a.id ? 'Checking…' : 'Check now'}
+              </button>
+            )}
           </div>
-          <small>{a.enabled ? 'Enabled' : 'Paused'}</small>
-          <CaretRight />
-        </button>
-      ))}
+        ) : (
+          <button className="row" key={a.id} onClick={() => open('Edit automation', a)}>
+            {a.kind === 'Schedule' ? <Clock /> : <Lightning />}
+            <div className="grow">
+              <b>{a.name}</b>
+              <p>
+                {a.kind === 'Webhook'
+                  ? 'Authenticated webhook'
+                  : a.kind !== 'Schedule'
+                    ? a.kind + ' · ' + a.scope
+                    : 'Every ' +
+                      a.hours +
+                      'h' +
+                      (a.enabled ? ' · Next ' + new Date(a.next).toLocaleString() : '')}
+              </p>
+              {a.kind === 'GitHub' && <LabelSummary automation={a} />}
+            </div>
+            <small>{a.enabled ? 'Enabled' : 'Paused'}</small>
+            <CaretRight />
+          </button>
+        ),
+      )}
       {!f.automations.length && (
         <Empty>
           <Lightning size={32} />
-          Start runs on a schedule or from a webhook.
+          Add GitHub issues, a schedule or a webhook.
           <button className="btn" onClick={() => open('New automation')}>
             <Plus />
             Add a trigger
@@ -839,7 +1068,7 @@ function Scorer({ i }) {
           </label>
         </div>
         <Toggle value={s.enabled} set={(enabled) => S({ ...s, enabled })}>
-          Score implementations at Ship
+          Score after the final stage
         </Toggle>
         {i != null && (
           <button
@@ -892,7 +1121,12 @@ function Scorers() {
             </button>
           )
         })}
-        {!f.config.scorers.length && <Empty>Create a rubric to grade implementations.</Empty>}
+        {!f.config.scorers.length && (
+          <Empty>
+            Add a rubric to grade future runs after the final stage. Scores are advisory and won’t block
+            shipping.
+          </Empty>
+        )}
       </section>
       <section className="panel">
         <div className="between">
@@ -928,7 +1162,9 @@ function Grade({ s }) {
 }
 function Benchmark() {
   const { f, perform, open } = useApp()
-  const candidates = f.runs.filter((r) => r.status === 'Completed' && !r.benchmark)
+  const candidates = f.runs.filter(
+    (r) => r.status === 'Completed' && !r.benchmark && !r.reviewOnly && r.base,
+  )
   const [runId, R] = useState(candidates[0]?.id),
     [cli, C] = useState(primary(f.config).cli || 'codex'),
     [model, M] = useState(primary(f.config).model)
@@ -973,7 +1209,7 @@ function Benchmark() {
           <Submit>Run benchmark</Submit>
         </Form>
       ) : (
-        <Empty>Complete a run before creating a benchmark.</Empty>
+        <Empty>Complete a pipeline run first. Improvement reviews can’t be replayed.</Empty>
       )}
     </Modal>
   )
@@ -1054,7 +1290,10 @@ function NewFactory() {
         submit={() =>
           perform(
             () => api('factories', { name, repo, cli: saved ? undefined : cli, workspace, template }),
-            (r) => change(r.id),
+            (r) => {
+              if (template === 'minimal') rememberBuilder(r.id, cli)
+              change(r.id, '', template === 'minimal' ? 'Blueprint' : 'Overview')
+            },
           )
         }
       >
@@ -1187,6 +1426,7 @@ function NewRun({ value }) {
   const [files, setFiles] = useState([])
   const [blockers, setBlockers] = useState([])
   const [drafting, setDrafting] = useState(false)
+  const [reviewOnly, review] = useState(false)
   const [batch, B] = useState(false)
   const [prompt, P] = useState(value || ''),
     [skipSpec, S] = useState(false),
@@ -1196,16 +1436,24 @@ function NewRun({ value }) {
     .split(/\r?\n/)
     .map((s) => s.trim())
     .filter(Boolean)
-  const plan = [
-    ...f.config.agents.filter((a, i) => a.enabled && !(a.optional && skipSpec)),
-    ...f.config.scorers.filter((s) => s.enabled),
-  ]
+  const reviewer =
+    f.config.agents.find((a) => a.enabled && !a.write) || f.config.agents.find((a) => a.enabled)
+  const plan = reviewOnly
+    ? [reviewer]
+    : [
+        ...f.config.agents.filter((a, i) => a.enabled && !(a.optional && skipSpec)),
+        ...f.config.scorers.filter((s) => s.enabled),
+      ]
   const configured = [...new Set(plan.map((a) => a.cli || 'codex'))]
   const override = !batch && (configured.length !== 1 || configured[0] !== cli) ? cli : ''
   const missing = (override ? [override] : configured).filter((key) => !root.runners[key].ready)
   const activeOptions = batch
     ? ['Batch']
-    : [override && cliName(override), skipSpec && 'Skipping optional stages'].filter(Boolean)
+    : [
+        reviewOnly && 'Review only',
+        override && cliName(override),
+        skipSpec && 'Skipping optional stages',
+      ].filter(Boolean)
   const [connecting, setConnecting] = useState(false)
   if (connecting)
     return (
@@ -1227,7 +1475,7 @@ function NewRun({ value }) {
                 withReferences(
                   batch
                     ? { tasks, requestId, blockers }
-                    : { prompt, skipSpec, requestId, blockers, cli: override || undefined },
+                    : { prompt, reviewOnly, skipSpec, requestId, blockers, cli: override || undefined },
                   files,
                 ),
               ),
@@ -1279,6 +1527,7 @@ function NewRun({ value }) {
               value={batch}
               set={(v) => {
                 B(v)
+                review(false)
                 C('')
                 S(false)
               }}
@@ -1293,8 +1542,28 @@ function NewRun({ value }) {
                   : 'Up to ' + f.config.maxConcurrentRuns + ' tasks can run at once.'}
               </p>
             )}
+            {!batch && root.project && !['observe', 'off'].includes(f.projectAccess) && (
+              <>
+                <Toggle
+                  value={reviewOnly}
+                  set={(v) => {
+                    review(v)
+                    S(false)
+                    C('')
+                  }}
+                >
+                  Review for improvements only
+                </Toggle>
+                {reviewOnly && (
+                  <p>
+                    {reviewer.name} will inspect committed files in a read-only stage and can propose one
+                    follow-up for your Inbox. No implementation runs until you approve.
+                  </p>
+                )}
+              </>
+            )}
             <RunProvider configured={configured} plan={plan} value={override} set={C} batch={batch} />
-            {!batch && f.config.agents.some((a) => a.enabled && a.optional) && (
+            {!batch && !reviewOnly && f.config.agents.some((a) => a.enabled && a.optional) && (
               <Toggle value={skipSpec} set={S}>
                 Skip optional stages
               </Toggle>
@@ -1500,12 +1769,49 @@ export function Run({ id, full = false }) {
           </span>
         </div>
         <h2 className="runTitle">{r.title}</h2>
+        {r.proposal && (
+          <div className="entry">
+            <div className="between wrap">
+              <strong>Proposed by {r.proposal.agent}</strong>
+              {r.proposal.parentId && (
+                <button className="link" onClick={() => open('Run', r.proposal.parentId)}>
+                  Run #{r.proposal.parentNumber} <ArrowUpRight />
+                </button>
+              )}
+            </div>
+            <Markdown>{r.proposal.reason}</Markdown>
+            {r.proposal.dependsOn && r.intake && (
+              <p>Wait for run #{r.proposal.dependsOn} to complete.</p>
+            )}
+            <small>
+              {r.proposal.tool} ·{' '}
+              {r.proposal.autonomous
+                ? 'Automatically queued'
+                : r.status === 'Cancelled' && r.intake
+                  ? 'Declined'
+                  : r.intake
+                    ? 'Awaiting approval'
+                    : 'Approved'}
+            </small>
+          </div>
+        )}
+        {f.runs
+          .filter((child) => child.proposal?.parentId === r.id)
+          .map((child) => (
+            <button className="link" key={child.id} onClick={() => open('Run', child.id)}>
+              Follow-up #{child.number} · {child.title} <ArrowUpRight />
+            </button>
+          ))}
         {!full && <Dependencies run={r} refresh={refresh} />}
         {r.pr && finished && r.hasPatch && f.github && r.branch && !r.benchmark && (
           <Shipping run={r} path={path} refresh={() => setSequence((v) => v + 1)} />
         )}
 
-        {r.prompt !== r.title && <Markdown>{r.prompt}</Markdown>}
+        {r.proposal && r.intake ? (
+          <div className="proposalTask">{r.prompt.slice(r.title.length).trim()}</div>
+        ) : (
+          r.prompt !== r.title && <Markdown>{r.prompt}</Markdown>
+        )}
 
         <RunReferences run={r} path={path} />
         <div className="stats">
@@ -1516,12 +1822,14 @@ export function Run({ id, full = false }) {
             Duration<b>{duration(r)}</b>
           </div>
           <div>
-            Cost<b>{money(r.cost)}</b>
+            {r.costPartial ? 'Partial est.' : 'Est. cost'}
+            <b>{r.cost == null && r.tokens > 0 ? 'Unpriced' : money(r.cost)}</b>
           </div>
           <div>
             Tokens<b>{r.tokens?.toLocaleString() || '—'}</b>
           </div>
         </div>
+        <Usage run={r} />
         <div className="route runAgents">
           {steps.map((i) => (
             <span className="flex" key={i}>
@@ -1670,7 +1978,7 @@ export function Run({ id, full = false }) {
                       </>
                     )}
                     {duration({ elapsed: h.duration })}
-                    {h.cost != null ? ' · ' + money(h.cost) : ''}
+                    {h.cost != null ? ' · Est. ' + money(h.cost) : ''}
                     {h.tokens ? ' · ' + h.tokens.toLocaleString() + ' tokens' : ''}
                   </div>
                 )}
@@ -1762,7 +2070,9 @@ export function Run({ id, full = false }) {
             !r.benchmark && <Shipping run={r} path={path} refresh={() => setSequence((v) => v + 1)} />}
           {r.intake ? (
             <p className="warning">
-              External request. Check the instructions before allowing agents to access your repository.
+              {r.proposal
+                ? 'Review the proposed task before starting a separate run.'
+                : 'External request. Check the instructions before allowing agents to access your repository.'}
             </p>
           ) : (
             (waiting || retry) && (
@@ -1803,7 +2113,7 @@ export function Run({ id, full = false }) {
                   disabled={busy || !!r.asking}
                   onClick={() => action('cancel')}
                 >
-                  Cancel run
+                  {r.intake && r.proposal ? 'Decline' : 'Cancel run'}
                 </button>
               )}
               {!r.intake && (waiting || retry) && (
@@ -1822,7 +2132,11 @@ export function Run({ id, full = false }) {
                   onClick={() => action('approve')}
                 >
                   <Check />
-                  {preferDraft ? 'Approve without PR' : 'Approve'}
+                  {r.intake && r.proposal
+                    ? 'Approve follow-up'
+                    : preferDraft
+                      ? 'Approve without PR'
+                      : 'Approve'}
                 </button>
               )}
               {!preferDraft && draftButton}
@@ -1878,7 +2192,7 @@ function RunnerDialog() {
         </div>
       )}
       <footer>
-        {root.actor.role === 'admin' && (
+        {root.actor.role === 'admin' && !root.project && (
           <button className="btn" onClick={() => open('New factory')}>
             New factory
           </button>
@@ -1891,6 +2205,10 @@ function RunnerDialog() {
       </footer>
     </Modal>
   )
+}
+function Library() {
+  const save = useConfig()
+  return <BlueprintLibrary save={save} />
 }
 export function Popup() {
   const {
@@ -1910,9 +2228,11 @@ export function Popup() {
     case 'Run':
       return <Run key={value} id={value} />
     case 'Agent':
-      return <EditAgent i={value} />
+      return <EditAgent i={value?.index ?? value} preset={value?.preset} />
     case 'Workspace loops':
       return <Loops />
+    case 'Blueprint library':
+      return <Library />
     case 'Factory definition':
       return <Definition />
     case 'New automation':

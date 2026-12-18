@@ -4,7 +4,7 @@ Start with the run’s status and most recent event. Open the full run, read **C
 
 ## The dashboard won't open
 
-From the project root, run `npx --offline dev-factory doctor`. If the command isn't available, follow the [private installation steps](setup.md). Start the dashboard with `npx --offline dev-factory --no-open` and visit the printed address. Each project can have its own port. Confirm the repository name before creating a run.
+From the project root, run `npx dev-factory doctor`. If the command isn't available, follow the [setup instructions](setup.md). Start the dashboard with `npx dev-factory --no-open` and visit the printed address. Each project can have its own port. Confirm the repository name before creating a run.
 
 ## Create run is disabled
 
@@ -42,9 +42,9 @@ Look for the GitHub link. **Completed** means the factory finished its stages. F
 Keep the dashboard running. In a second terminal in the same project, substitute your run number for `3`.
 
 ```sh
-npx --offline dev-factory status
-npx --offline dev-factory logs 3 --follow
-npx --offline dev-factory worktrees
+npx dev-factory status
+npx dev-factory logs 3 --follow
+npx dev-factory worktrees
 ```
 
 Press Ctrl+C in the log terminal to stop following. Share the run link, failing stage, error and reproduction steps with a teammate who has access. Remove private data from screenshots and logs.

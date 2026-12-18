@@ -30,6 +30,17 @@ if(prompt.includes('Task: visual fixture') && prompt.includes('Current stage: Ve
  const image=result.result?.content?.[0]
  if(image?.type!=='image'||!image.data.startsWith('iVBOR'))process.exit(26)
 }
+if(prompt.includes('Task: MCP review fixture')){
+  if(!prompt.includes('Current stage: Improvement review.') || !process.argv.includes('read-only'))process.exit(28)
+  const url=JSON.parse(process.argv.find(a=>a.startsWith('mcp_servers.foundry.url=')).split('=')[1])
+  const {Client}=await import('@modelcontextprotocol/sdk/client/index.js')
+  const {StreamableHTTPClientTransport}=await import('@modelcontextprotocol/sdk/client/streamableHttp.js')
+  const client=new Client({name:'reviewer',version:'1'})
+  await client.connect(new StreamableHTTPClientTransport(new URL(url)))
+  const reply=await client.callTool({name:'factory_propose_improvement',arguments:{title:'Preserve focus',task:'Keep focus on the selected request after filtering.',reason:'The selected row is replaced.'}})
+  await client.close()
+  if(reply.isError||!JSON.parse(reply.content[0].text).needsApproval)process.exit(29)
+}
 if(prompt.includes('Task: voting child') && prompt.includes('Current stage: Triage.')&&!prompt.includes('exact Vote'))process.exit(27)
 const write=process.argv.includes('workspace-write')
 if(write!==/Current stage: (Implement|Draft|Polish)\./.test(prompt))process.exit(9)

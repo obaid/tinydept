@@ -16,6 +16,8 @@ import { parse, stringify } from 'yaml'
 import { z } from 'zod'
 import { config, cli, defaults, builtins, nonempty } from './schema.js'
 import { inspect } from './runner.js'
+import { loopPreview } from './stages.js'
+import { blueprints, configuredAgents } from '../src/blueprints.js'
 const exec = promisify(execFile)
 const repoFile = (root) => join(root, '.factory', 'factory.yaml')
 const safe = (path, kind) => {
@@ -167,7 +169,7 @@ export async function projectMode(app, db, root) {
     ...info,
     configured: !!db.factories.length,
     shared: shared && {
-      name: shared.value.name,
+      ...loopPreview(shared.value),
       delivery: shared.value.delivery,
       stages: shared.value.config.agents.filter((a) => a.enabled).map((a) => a.stage),
       providers: [...new Set(shared.value.config.agents.map((a) => a.cli))],
@@ -213,7 +215,42 @@ export async function projectMode(app, db, root) {
       if (!value) {
         const template = z.enum(builtins.map((t) => t.id)).parse(body.template)
         const c = defaults(cli.parse(body.cli), template)
-        if (body.reviewCli)
+        const editable = template === 'minimal' || blueprints.some((b) => b.id === template)
+        if (editable && body.agents !== undefined) {
+          const agents = z
+            .array(
+              z
+                .object({
+                  stage: nonempty.max(48),
+                  name: nonempty.max(50),
+                  instructions: nonempty.max(8000),
+                  gate: z.boolean(),
+                  write: z.boolean(),
+                  reviewer: z.boolean(),
+                })
+                .strict(),
+            )
+            .min(1)
+            .max(24)
+            .parse(body.agents)
+          c.agents = configuredAgents(
+            agents,
+            body.cli,
+            body.reviewCli ? cli.parse(body.reviewCli) : undefined,
+          )
+        } else if (template === 'minimal' && body.firstStage) {
+          const first = z
+            .object({
+              stage: nonempty.max(48),
+              name: nonempty.max(50),
+              instructions: nonempty.max(8000),
+              gate: z.boolean(),
+            })
+            .strict()
+            .parse(body.firstStage)
+          Object.assign(c.agents[0], first)
+        }
+        if (!editable && body.reviewCli)
           for (const a of c.agents)
             if (['Verify', 'Review', 'Accessibility'].includes(a.stage))
               a.cli = cli.parse(body.reviewCli)
@@ -234,7 +271,7 @@ export async function projectMode(app, db, root) {
             stages: c.agents.filter((a) => a.write).map((a) => a.stage),
           })
         }
-        if (template !== 'minimal') {
+        if (!editable) {
           c.agents[1].gate = z.boolean().parse(body.spec)
           c.agents[3].gate = z.boolean().parse(body.review)
         }

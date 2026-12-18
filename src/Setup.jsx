@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import {
   ArrowRight,
   Check,
@@ -8,41 +8,107 @@ import {
   TerminalWindow,
   Stack,
   ArrowLeft,
-  GitFork,
+  Pause,
+  Play,
+  SpeakerHigh,
+  SpeakerSlash,
+  ArrowUpRight,
+  Power,
   Plugs,
   ShieldCheck,
   TreeStructure,
 } from '@phosphor-icons/react'
 import { api, useApp, Select, Toggle } from './common'
+import { LaunchScreen, TerminalArt, useEffects } from './SetupTerminal'
+import { rememberBuilder } from './BuildGuide'
+import SetupTeam, { teamIssue } from './SetupTeam'
+import { blueprints } from './blueprints'
 import './setup.css'
 
-const steps = [
-  [
-    'Project',
-    FolderOpen,
-    'Connect this project',
-    'Check what we found in the folder where you started dev-factory.',
-  ],
+const standardSteps = [
+  ['Project', FolderOpen, 'Boot your factory', 'Name your factory and check the project details below.'],
   ['Agents', TerminalWindow, 'Choose your agents', 'Use an existing CLI subscription or sign in here.'],
   [
     'Pipeline',
     TreeStructure,
-    'Choose a starting loop',
-    'Change stages, prompts and dependencies later in Blueprint.',
+    'Choose a pipeline',
+    'Choose a starting point. Edit stages in Blueprint after setup.',
+  ],
+  ['Capabilities', Plugs, 'Load your tools', 'Choose which instructions and tools your agents can use.'],
+  ['Permissions', ShieldCheck, 'Set approval gates', 'Decide where the factory pauses for your review.'],
+]
+const customSteps = [
+  ...standardSteps.slice(0, 3),
+  [
+    'Team',
+    TerminalWindow,
+    'Build your team',
+    'Each agent owns a stage. Add agents in the order they should work. You can set up parallel stages in Blueprint.',
   ],
   [
-    'Capabilities',
-    Plugs,
-    'Connect project context',
-    'Choose which instructions and tools your agents can use.',
-  ],
-  [
-    'Permissions',
+    'Launch',
     ShieldCheck,
-    'Set the approval gates',
-    'Decide where the factory pauses for your review.',
+    'Open your blueprint',
+    'Check who can edit files and choose when to pause. You can try a task in Blueprint after setup.',
   ],
 ]
+const templates = {
+  ...Object.fromEntries(blueprints.map((b) => [b.id, [b.label, b.description]])),
+  loop: ['Recommended', 'Verify and Accessibility run in parallel. Both finish before Ship.'],
+  standard: ['Single review', 'One reviewer checks the implementation before Ship.'],
+  minimal: [
+    'Read-only start',
+    'Start with Pip in a read-only stage. Add agents, assign their jobs and choose who can edit files.',
+  ],
+}
+function PipelinePreview({ pipeline, spec, review, agents }) {
+  const { gateAfter, id } = pipeline
+  const groups = agents ? agents.map((a) => [a.stage.trim() || 'New stage']) : pipeline.groups
+  const names = agents ? agents.map((a) => [a.name.trim() || 'New agent']) : pipeline.names
+  const pauses = agents
+    ? agents.flatMap((a, i) => (a.gate ? [i] : []))
+    : id
+      ? gateAfter.filter((i) => (groups[i].includes('Spec') ? spec : review))
+      : gateAfter
+  const vertical = groups.length > 5 || groups.flat().some((stage) => stage.length > 14)
+  return (
+    <div className="setupPreview" aria-live="polite" aria-atomic="true">
+      <div className="flowHeading">
+        <b>{pipeline.name}</b>
+        <span>
+          {pauses.length > 0 && <Pause weight="fill" aria-hidden="true" />}
+          {pauses.length || 'No'} approval{pauses.length === 1 ? '' : 's'}
+        </span>
+      </div>
+      <div key={id} className={'setupFlow' + (vertical ? ' vertical' : '')}>
+        {groups.map((group, i) => (
+          <React.Fragment key={i}>
+            <div className={group.length > 1 ? 'flowGroup parallel' : 'flowGroup'}>
+              {group.length > 1 && <small>Parallel</small>}
+              {group.map((stage, j) => (
+                <div className="flowNode" key={stage}>
+                  <b>{stage}</b>
+                  <span>{names[i][j]}</span>
+                </div>
+              ))}
+            </div>
+            {(i < groups.length - 1 || pauses.includes(i)) && (
+              <div className="flowLink">
+                {pauses.includes(i) && (
+                  <span role="img" aria-label="Approval required" title="Approval required">
+                    <Pause weight="fill" />
+                  </span>
+                )}
+                {i < groups.length - 1 && <ArrowRight aria-hidden="true" />}
+              </div>
+            )}
+          </React.Fragment>
+        ))}
+      </div>
+      {id && <p>{templates[id][1]}</p>}
+    </div>
+  )
+}
 function Row({ icon: Icon, label, children }) {
   return (
     <div className="setupRow">
@@ -54,11 +120,30 @@ function Row({ icon: Icon, label, children }) {
     </div>
   )
 }
-export default function Setup() {
-  const { root, perform, change, busy, open } = useApp()
+export default function Setup({ launch, setLaunch, offline }) {
+  const { root, f, perform, change, busy, open, notify, refresh } = useApp()
   const p = root.project
   const w = root.workspaces.find((w) => w.id === 'default')
-  const [step, goto] = useState(0)
+  const [step, setStep] = useState(0)
+  const [teams, setTeams] = useState(() => {
+    const minimal = root.starters.find((t) => t.id === 'minimal')
+    return minimal?.multiAgent
+      ? {
+          minimal: [{ ...minimal.firstStage, write: false, reviewer: false }],
+          ...Object.fromEntries(blueprints.map((b) => [b.id, b.agents])),
+        }
+      : {}
+  })
+  const starting = !!launch
+  const heading = useRef()
+  const { motion, sound, play, toggleMotion, toggleSound } = useEffects()
+  function goto(i) {
+    if (i === step) return
+    play(i > step ? [392, 523, 784] : [523, 392])
+    setStep(i)
+    window.scrollTo(0, 0)
+    if (i !== 0 || p.shared) requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }))
+  }
   const [data, set] = useState({
     name: p.shared?.name || p.name,
     cli: root.runners.claude.ready ? 'claude' : 'codex',
@@ -87,274 +172,413 @@ export default function Setup() {
       </Select>
     </label>
   )
-  const current = steps[step]
   const shared = p.shared
-  const advance = () => {
-    if (step === 4)
-      perform(
-        () => api('project/setup', data),
-        (result) => change(result.id),
-      )
-    else goto(step + 1)
+  const team = teams[data.template]
+  const updateTeam = (agents) => setTeams((old) => ({ ...old, [data.template]: agents }))
+  const custom = data.template === 'minimal' || !!team
+  const steps = team ? customSteps : standardSteps
+  const current = steps[step]
+  const destination = custom ? 'Blueprint' : 'Overview'
+  const disabled =
+    busy ||
+    starting ||
+    !data.name.trim() ||
+    (!p.head && !data.initialize) ||
+    !!(team && step >= 3 && teamIssue(team))
+  const advance = async () => {
+    if (disabled) return
+    if (step !== 4) return goto(step + 1)
+    play([262, 330, 392])
+    setLaunch('saving')
+    if (custom) import('./controls').catch(() => {})
+    window.scrollTo(0, 0)
+    try {
+      const result = await api('project/setup', custom ? { ...data, skills: [], agents: team } : data)
+      setLaunch('opening')
+      if (data.template === 'minimal') rememberBuilder(result.id, data.reviewCli || data.cli)
+      change(result.id, '', destination)
+    } catch (error) {
+      setLaunch('')
+      notify(error.message, true)
+    }
   }
   return (
-    <main className="onboard">
-      <div className="setupFrame">
-        <header>
-          <div>
-            <img src="/mark.svg" alt="" width="28" />
-            dev-factory
-          </div>
-          <small>
-            <a href="/docs/setup" target="_blank" rel="noopener">
-              Setup guide ↗
-            </a>
-          </small>
-        </header>
-        <div className="setupBody">
-          <nav aria-label="Setup steps">
-            {steps.map(([name, Icon], i) => (
-              <button
-                key={name}
-                disabled={i > step || busy}
-                aria-current={step === i ? 'step' : undefined}
-                onClick={() => goto(i)}
-              >
-                <span>{i < step ? <Check weight="bold" /> : <Icon />}</span>
-                <b>{name}</b>
-              </button>
-            ))}
-            <div className="setupNote">
-              <GitFork size={24} />
-              <strong>One run, one worktree</strong>
-              <p>Your current checkout stays available while agents work.</p>
-            </div>
-          </nav>
-          <section className="setupContent">
-            <div className="stepCount">STEP 0{step + 1} / 05</div>
-            <h1>
-              {shared && step >= 2
-                ? ['Review the shared loop', 'Shared capabilities', 'Confirm project setup'][step - 2]
-                : current[2]}
-            </h1>
-            <p>
-              {shared && step >= 2
-                ? 'This project includes a factory.yaml file. Settings are inherited from the project.'
-                : current[3]}
-            </p>
-            <div className="setupFields" key={step}>
-              {step === 0 && (
-                <>
-                  <label>
-                    Factory name
-                    <input
-                      value={data.name}
-                      maxLength={42}
-                      readOnly={!!shared}
-                      onChange={(e) => update('name', e.target.value)}
-                    />
-                  </label>
-                  <div className="setupList">
-                    <Row icon={FolderOpen} label="Folder">
-                      {p.root}
-                    </Row>
-                    <Row icon={GitBranch} label="Git">
-                      {p.head ? (p.branch || 'Detached') + ' · ' + p.head.slice(0, 8) : 'No commits yet'}
-                    </Row>
-                    <Row icon={GithubLogo} label="GitHub">
-                      {p.github || 'Local repository'} {p.login ? ' · @' + p.login : ' · Signed out'}
-                    </Row>
-                    <Row icon={Stack} label="Project">
-                      {[p.stack, ...p.scripts].join(' · ')}
-                    </Row>
+    <main className={'onboard' + (motion ? '' : ' still') + (starting ? ' starting' : '')}>
+      <div className="monitorCase">
+        <div className="monitorInset">
+          <div className="terminalGlass">
+            <div className="setupFrame">
+              <header>
+                <div className="setupBrand">
+                  <TerminalWindow weight="bold" size={24} /> Foundry OS <span>/</span>{' '}
+                  <small>{starting ? 'System startup' : 'Setup utility'}</small>
+                </div>
+                <a href="/docs/setup" target="_blank" rel="noopener">
+                  Setup guide <ArrowUpRight size={15} />
+                </a>
+              </header>
+              {starting && (
+                <LaunchScreen
+                  destination={destination}
+                  name={data.name}
+                  saved={launch === 'opening'}
+                  factory={launch === 'opening' && f?.id ? f : null}
+                  offline={offline}
+                  refresh={refresh}
+                  motion={motion}
+                  play={play}
+                  setLaunch={setLaunch}
+                />
+              )}
+              <nav aria-label="Setup steps">
+                {steps.map(([name, Icon], i) => (
+                  <button
+                    key={name}
+                    title={name}
+                    aria-label={name}
+                    disabled={i > step || busy || starting}
+                    aria-current={step === i ? 'step' : undefined}
+                    onClick={() => goto(i)}
+                  >
+                    <span>{i < step ? <Check weight="bold" size={14} /> : <Icon size={16} />}</span>
+                    <b>{name}</b>
+                  </button>
+                ))}
+              </nav>
+
+              <section className="setupContent" key={step}>
+                <div className="screenSweep" aria-hidden="true" />
+                <div className="terminalTitle">
+                  <div>
+                    <h1 aria-live="polite" ref={heading} tabIndex={-1}>
+                      {shared && step >= 2
+                        ? ['Review your pipeline', 'Shared tools', 'Confirm setup'][step - 2]
+                        : current[2]}
+                    </h1>
+                    <p>
+                      {shared && step >= 2
+                        ? 'This project inherits its settings from .factory/factory.yaml.'
+                        : step === 1 && w.isolated
+                          ? 'Sign in separately for each CLI you use in Docker.'
+                          : current[3]}
+                    </p>
                   </div>
-                  {!p.head && (
+                  <TerminalArt
+                    step={step}
+                    active={
+                      (data.tools && data.template === 'loop') ||
+                      data.instructions ||
+                      data.skills.length > 0
+                    }
+                  />
+                </div>
+                <div className="setupFields" inert={starting}>
+                  {step === 0 && (
                     <>
-                      <Toggle {...toggle('initialize')}>
-                        Initialize Git with an empty first commit
-                      </Toggle>
-                      <p>Only committed files enter a run. Commit your project files when ready.</p>
+                      <label>
+                        Factory name
+                        <span className="terminalPrompt">
+                          <span aria-hidden="true">&gt;</span>
+                          <input
+                            autoFocus={!shared}
+                            value={data.name}
+                            maxLength={42}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' && !e.nativeEvent.isComposing) advance()
+                            }}
+                            readOnly={!!shared}
+                            onChange={(e) => update('name', e.target.value)}
+                          />
+                        </span>
+                      </label>
+                      <div className="setupList repoScan">
+                        <Row icon={FolderOpen} label="Folder">
+                          {p.root}
+                        </Row>
+                        <Row icon={GitBranch} label="Git">
+                          {p.head
+                            ? (p.branch || 'Detached') + ' · ' + p.head.slice(0, 8)
+                            : 'No commits yet'}
+                        </Row>
+                        <Row icon={GithubLogo} label="GitHub">
+                          {p.github || 'Local repository'} {p.login ? ' · @' + p.login : ' · Signed out'}
+                        </Row>
+                        <Row icon={Stack} label="Project">
+                          {[p.stack, ...p.scripts].join(' · ')}
+                        </Row>
+                      </div>
+                      {!p.head && (
+                        <>
+                          <Toggle {...toggle('initialize')}>
+                            Initialize Git with an empty first commit
+                          </Toggle>
+                          <p>Only committed files enter a run. Commit your project files when ready.</p>
+                        </>
+                      )}
+                      {p.dirty && <p>Local edits detected. Runs use committed files only.</p>}
+                      {!p.login && (
+                        <p>
+                          GitHub is optional. Use <code>gh auth login</code> for pull requests.
+                        </p>
+                      )}
                     </>
                   )}
-                  {p.dirty && <p>Local edits detected. Runs use committed files only.</p>}
-                  {!p.login && (
-                    <p>
-                      GitHub is optional. Use <code>gh auth login</code> for pull requests.
-                    </p>
-                  )}
-                </>
-              )}
-              {step === 1 && (
-                <>
-                  <label>
-                    Execution environment
-                    <Select
-                      label="Execution environment"
-                      value={w.isolated ? 'docker' : 'local'}
-                      onChange={(v) =>
-                        perform(
-                          () => api('project/runner', { isolated: v === 'docker' }),
-                          () => {},
-                        )
-                      }
-                    >
-                      <option value="local">Local · use this Mac or PC</option>
-                      <option value="docker">Docker · separate CLI profiles</option>
-                    </Select>
-                  </label>
-                  {w.isolated && !p.docker && (
-                    <p className="warning">
-                      Start Docker and build the worker image before running a task.
-                    </p>
-                  )}
-                  {shared ? (
-                    <p>Uses {shared.providers.join(' and ')} from the shared loop.</p>
-                  ) : (
-                    <div className="setupPair">
-                      {runner('cli', 'Primary agent')}
-                      {runner('reviewCli', 'Review agents', true)}
-                    </div>
-                  )}
-                  <div className="setupList">
-                    {Object.entries(root.runners).map(([key, r]) => (
-                      <Row key={key} icon={TerminalWindow} label={r.name}>
-                        {r.ready ? (
-                          <span className="setupReady">
-                            <Check />
-                            {r.account}
-                          </span>
-                        ) : (
-                          'Sign-in required'
-                        )}
-                      </Row>
-                    ))}
-                  </div>
-                  <div className="between wrap">
-                    <button className="btn" onClick={() => open('Local runner')}>
-                      CLI sign-ins
-                    </button>
-                    <small>
-                      {w.isolated ? 'Sign in separately for Docker.' : 'Uses local CLI sessions.'}
-                    </small>
-                  </div>
-                </>
-              )}
-              {step === 2 &&
-                (shared ? (
-                  <div className="setupList">
-                    <Row icon={TreeStructure} label="Stages">
-                      {shared.stages.join(' → ')}
-                    </Row>
-                  </div>
-                ) : (
-                  root.starters.map((t) => (
-                    <button
-                      className={'setupOption ' + (data.template === t.id ? 'chosen' : '')}
-                      aria-pressed={data.template === t.id}
-                      key={t.id}
-                      onClick={() => update('template', t.id)}
-                    >
-                      <span>
-                        <b>{t.name}</b>
-                        <small>{t.id === 'loop' ? 'Recommended' : t.gates + ' approvals'}</small>
-                      </span>
-                      <p>{t.groups.map((g) => g.join(' + ')).join(' → ')}</p>
-                    </button>
-                  ))
-                ))}
-              {step === 3 && (
-                <>
-                  {!shared && data.template === 'loop' && (
-                    <Toggle {...toggle('tools')}>Git MCP tools for checkout, diff and whitespace</Toggle>
-                  )}
-                  {!!p.docs.length && !shared && (
-                    <Toggle {...toggle('instructions')}>
-                      Reference {p.docs.join(' and ')} in shared instructions
-                    </Toggle>
-                  )}
-                  <div className="setupList">
-                    <Row icon={Stack} label="Skills">
-                      {p.skills.length ? p.skills.length + ' discovered' : 'None found'}
-                    </Row>
-                    {!shared &&
-                      data.template !== 'minimal' &&
-                      p.skills.map((s) => (
-                        <Toggle
-                          key={s}
-                          value={data.skills.includes(s)}
-                          set={(v) =>
-                            update(
-                              'skills',
-                              v ? [...data.skills, s] : data.skills.filter((x) => x !== s),
+                  {step === 1 && (
+                    <>
+                      <label>
+                        Execution environment
+                        <Select
+                          label="Execution environment"
+                          value={w.isolated ? 'docker' : 'local'}
+                          onChange={(v) =>
+                            perform(
+                              () => api('project/runner', { isolated: v === 'docker' }),
+                              () => {},
                             )
                           }
                         >
-                          {s}
-                        </Toggle>
-                      ))}
-                    <Row icon={Plugs} label="External MCP">
-                      {p.mcp.join(', ') || 'None detected'}
-                    </Row>
-                  </div>
-                  <p>
-                    Selected skills copy up to 6,000 characters into the builder’s instructions. Review
-                    external servers in MCP servers before connecting them.
-                  </p>
-                </>
-              )}
-              {step === 4 && (
-                <>
-                  {!shared && data.template !== 'minimal' && (
-                    <>
-                      <Toggle {...toggle('spec')}>Approve the spec before implementation</Toggle>
-                      <Toggle {...toggle('review')}>Approve the reviewed patch before Ship</Toggle>
+                          <option value="local">Local · use this Mac or PC</option>
+                          <option value="docker">Docker · separate CLI profiles</option>
+                        </Select>
+                      </label>
+                      {w.isolated && !p.docker && (
+                        <p className="warning">
+                          Start Docker and run <code>npx dev-factory build-worker</code> before running a
+                          task.
+                        </p>
+                      )}
+                      {shared ? (
+                        <p>Uses {shared.providers.join(' and ')} from the shared loop.</p>
+                      ) : (
+                        <div className="setupPair">
+                          {runner('cli', 'Primary agent')}
+                          {runner('reviewCli', 'Review agents', true)}
+                        </div>
+                      )}
+                      <div className="runnerIdentities">
+                        <div className="setupList">
+                          {Object.entries(root.runners).map(([key, r]) => (
+                            <Row key={key} icon={TerminalWindow} label={r.name}>
+                              {r.ready ? (
+                                <span className="setupReady">
+                                  <Check />
+                                  {r.account}
+                                </span>
+                              ) : (
+                                'Sign-in required'
+                              )}
+                            </Row>
+                          ))}
+                        </div>
+                        <button className="btn" onClick={() => open('Local runner')}>
+                          CLI sign-ins
+                        </button>
+                      </div>
                     </>
                   )}
-                  {!shared && p.github && (
-                    <Toggle
-                      value={data.delivery === 'draft'}
-                      set={(v) => update('delivery', v ? 'draft' : 'patch')}
-                    >
-                      Allow owner-approved draft pull requests
-                    </Toggle>
+                  {step === 2 && (
+                    <>
+                      {!shared && (
+                        <div className="setupChoices" role="group" aria-label="Pipeline templates">
+                          {root.starters.map((t) => (
+                            <button
+                              className={'setupOption ' + (data.template === t.id ? 'chosen' : '')}
+                              aria-pressed={data.template === t.id}
+                              key={t.id}
+                              onClick={() => {
+                                play([523, 659])
+                                update('template', t.id)
+                              }}
+                            >
+                              <b>{t.name}</b>
+                              <small>{templates[t.id][0]}</small>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      <PipelinePreview
+                        pipeline={shared || root.starters.find((t) => t.id === data.template)}
+                        agents={team}
+                        spec={data.spec}
+                        review={data.review}
+                      />
+                    </>
                   )}
-                  <div className="setupList">
-                    <Row label="Delivery" icon={GithubLogo}>
-                      {(shared?.delivery || data.delivery) === 'draft'
-                        ? 'Draft PR with confirmation'
-                        : 'Patch only'}
-                    </Row>
-                    <Row label="Shareable" icon={GitBranch}>
-                      .factory/factory.yaml
-                    </Row>
-                    <Row label="Private" icon={FolderOpen}>
-                      .factory/.local/
-                    </Row>
+                  {step === 3 && team && (
+                    <>
+                      <SetupTeam
+                        agents={team}
+                        update={updateTeam}
+                        differentReviewer={data.reviewCli && data.reviewCli !== data.cli}
+                      />
+                      {!!p.docs.length && (
+                        <Toggle {...toggle('instructions')}>
+                          Use {p.docs.join(' and ')} as project guidelines
+                        </Toggle>
+                      )}
+                    </>
+                  )}
+                  {step === 3 && !team && (
+                    <>
+                      {!shared && data.template === 'loop' && (
+                        <Toggle {...toggle('tools')}>
+                          Git MCP tools for checkout, diff and whitespace
+                        </Toggle>
+                      )}
+                      {!!p.docs.length && !shared && (
+                        <Toggle {...toggle('instructions')}>
+                          Reference {p.docs.join(' and ')} in shared instructions
+                        </Toggle>
+                      )}
+                      <div className="setupList">
+                        <Row icon={Stack} label="Skills">
+                          {p.skills.length ? p.skills.length + ' discovered' : 'None found'}
+                        </Row>
+                        {!shared &&
+                          data.template !== 'minimal' &&
+                          p.skills.map((s) => (
+                            <Toggle
+                              key={s}
+                              value={data.skills.includes(s)}
+                              set={(v) =>
+                                update(
+                                  'skills',
+                                  v ? [...data.skills, s] : data.skills.filter((x) => x !== s),
+                                )
+                              }
+                            >
+                              {s}
+                            </Toggle>
+                          ))}
+                        <Row icon={Plugs} label="External MCP">
+                          {p.mcp.join(', ') || 'None detected'}
+                        </Row>
+                      </div>
+                      <p>
+                        {!shared && data.template === 'minimal'
+                          ? 'Assign skills to stages in Skills after setup. '
+                          : 'Selected skills copy up to 6,000 characters into the builder’s instructions. '}
+                        Review external servers in MCP servers before connecting them.
+                      </p>
+                    </>
+                  )}
+                  {step === 4 && (
+                    <>
+                      {team && (
+                        <div className="setupList">
+                          {team.map((agent, i) => (
+                            <div key={i}>
+                              <Row icon={TerminalWindow} label={agent.stage}>
+                                {agent.name} · {agent.write ? 'Can edit' : 'Read only'}
+                              </Row>
+                              <Toggle
+                                value={agent.gate}
+                                set={(gate) =>
+                                  updateTeam(team.map((a, j) => (i === j ? { ...a, gate } : a)))
+                                }
+                              >
+                                Require my approval after {agent.stage}
+                              </Toggle>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {!shared && !custom && (
+                        <>
+                          <Toggle {...toggle('spec')}>Approve the spec before implementation</Toggle>
+                          <Toggle {...toggle('review')}>Approve the reviewed patch before Ship</Toggle>
+                        </>
+                      )}
+                      {!shared && p.github && (
+                        <Toggle
+                          value={data.delivery === 'draft'}
+                          set={(v) => update('delivery', v ? 'draft' : 'patch')}
+                        >
+                          Allow owner-approved draft pull requests
+                        </Toggle>
+                      )}
+                      <div className="setupList">
+                        <Row label="Delivery" icon={GithubLogo}>
+                          {(shared?.delivery || data.delivery) === 'draft'
+                            ? 'Draft PR with confirmation'
+                            : 'Patch only'}
+                        </Row>
+                        <Row label="Shareable" icon={GitBranch}>
+                          .factory/factory.yaml
+                        </Row>
+                        <Row label="Private" icon={FolderOpen}>
+                          .factory/.local/
+                        </Row>
+                      </div>
+                      <p>
+                        Runs start in detached Git worktrees. Publishing and merging require separate
+                        confirmation. Review the YAML before committing it.
+                      </p>
+                    </>
+                  )}
+                </div>
+                <footer>
+                  {step > 0 ? (
+                    <button className="btn" disabled={busy || starting} onClick={() => goto(step - 1)}>
+                      <ArrowLeft /> Back
+                    </button>
+                  ) : null}
+                  <div
+                    className="terminalProgress"
+                    role="img"
+                    aria-label={'Step ' + (step + 1) + ' of ' + steps.length}
+                  >
+                    <span>{starting ? 'Starting…' : 'Step 0' + (step + 1) + ' / 05'}</span>
+                    <div aria-hidden="true">
+                      {steps.map(([name], i) => (
+                        <i key={name} className={i <= step ? 'filled' : ''} />
+                      ))}
+                    </div>
                   </div>
-                  <p>
-                    Runs start in detached Git worktrees. Publishing and merging require separate
-                    confirmation. Review the YAML before committing it.
-                  </p>
-                </>
-              )}
+                  <button className="btn primary" disabled={disabled} onClick={advance}>
+                    {starting
+                      ? 'Starting…'
+                      : step === 4
+                        ? custom
+                          ? 'Start in Blueprint'
+                          : 'Start factory'
+                        : step === 2 && team
+                          ? 'Build team'
+                          : 'Continue'}{' '}
+                    {step === 4 ? <Power /> : <ArrowRight />}
+                  </button>
+                </footer>
+              </section>
             </div>
-            <footer>
-              {step > 0 ? (
-                <button className="btn" disabled={busy} onClick={() => goto(step - 1)}>
-                  <ArrowLeft /> Back
-                </button>
-              ) : (
-                <span />
-              )}
-              <button
-                className="btn primary"
-                disabled={busy || !data.name.trim() || (!p.head && !data.initialize)}
-                onClick={advance}
-              >
-                {step === 4 ? 'Open dashboard' : 'Continue'} <ArrowRight />
-              </button>
-            </footer>
-          </section>
+          </div>
+        </div>
+        <div className="monitorPanel">
+          <div className="caseLogo">
+            <img src="/mark.svg" alt="" />
+            Foundry
+          </div>
+          <div className="vents" aria-hidden="true" />
+          <div className="monitorControls">
+            <button
+              onClick={toggleSound}
+              aria-pressed={sound}
+              aria-label="Sound"
+              title={sound ? 'Mute sound' : 'Enable sound'}
+            >
+              {sound ? <SpeakerHigh /> : <SpeakerSlash />}
+              <span>Sound</span>
+            </button>
+            <button
+              onClick={toggleMotion}
+              aria-pressed={motion}
+              aria-label="Motion"
+              title={motion ? 'Pause motion' : 'Enable motion'}
+            >
+              {motion ? <Pause /> : <Play />}
+              <span>Motion</span>
+            </button>
+          </div>
+          <div className="powerLamp" aria-hidden="true" />
         </div>
       </div>
     </main>

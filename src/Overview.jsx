@@ -28,6 +28,7 @@ import {
 } from './common'
 import { Machine, shades } from './Machines'
 import AgentAvatar from './AgentAvatar'
+import { BuildGuide } from './BuildGuide'
 const day = 86400000
 export function Range() {
   const { days, setDays } = useApp()
@@ -111,6 +112,7 @@ function Chart({ values, id, large }) {
     </div>
   )
 }
+const incomplete = (rows) => rows.some((r) => r.costPartial || (r.tokens > 0 && r.cost == null))
 function stats(rows) {
   const completed = rows.filter((r) => r.status === 'Completed').length
   const prs = rows.filter((r) => r.pr).length,
@@ -120,12 +122,12 @@ function stats(rows) {
     rows.length,
     prs,
     resolved ? (100 * completed) / resolved : null,
-    prs && rows.some((r) => r.cost != null) ? cost / prs : null,
+    prs && !incomplete(rows) && priced.length > 0 ? cost / prs : null,
     cost,
     rows.reduce((a, r) => a + r.elapsed, 0),
   ]
 }
-const names = ['Total runs', 'PRs opened', 'Success rate', 'Cost per PR']
+const names = ['Total runs', 'PRs opened', 'Success rate', 'Est. cost per PR']
 const colors = ['#bbf885', '#ba9aff', '#6ebaff', '#ffad70']
 export function Metrics({ expanded }) {
   const { f, days, go, metric, setMetric } = useApp()
@@ -133,6 +135,7 @@ export function Metrics({ expanded }) {
     now = Date.now()
   const rows = f.runs.filter((r) => now - r.created < span)
   const past = f.runs.filter((r) => now - r.created >= span && now - r.created < 2 * span)
+  const priced = rows.filter((r) => r.cost != null)
   const totals = stats(rows),
     prev = stats(past)
   const count = days === 7 ? 21 : days === 1 ? 24 : days === 30 ? 30 : 45
@@ -195,10 +198,10 @@ export function Metrics({ expanded }) {
             <p>
               {
                 [
-                  'All work items started in this period.',
-                  'Pull requests created by completed runs.',
-                  'Completed runs as a percentage of completed and failed runs.',
-                  'Estimated model spend across all runs divided by pull requests opened.',
+                  'All runs created in this period, including queued and blocked runs.',
+                  'Pull requests linked to runs created in this period.',
+                  `${rows.filter((r) => r.status === 'Completed').length} completed · ${rows.filter((r) => r.status === 'Failed').length} failed. Only these two outcomes count toward success rate.`,
+                  'Estimated model cost divided by pull requests opened. Hidden if any usage is unpriced.',
                 ][metric]
               }{' '}
               Each point covers {(24 * days) / count} hours.
@@ -213,7 +216,8 @@ export function Metrics({ expanded }) {
           </section>
           <section className="panel pad stats">
             <div>
-              Estimated spend<b>{rows.some((r) => r.cost != null) ? money(totals[4]) : 'Unpriced'}</b>
+              {incomplete(rows) && priced.length > 0 ? 'Partial estimate' : 'Estimated cost'}
+              <b>{priced.length ? money(totals[4]) : 'Unpriced'}</b>
             </div>
             <div>
               Agent hours<b>{(totals[5] / 3600000).toFixed(1)}</b>
@@ -223,20 +227,27 @@ export function Metrics({ expanded }) {
               <b>{rows.reduce((a, r) => a + r.tokens, 0).toLocaleString()}</b>
             </div>
           </section>
-          <Table
-            rows={rows
-              .filter((r) => r.cost != null)
-              .sort((a, b) => b.cost - a.cost)
-              .slice(0, 10)}
-            title="Most expensive runs"
-          />
+          {priced.length > 0 ? (
+            <Table
+              rows={priced.sort((a, b) => b.cost - a.cost).slice(0, 10)}
+              title="Most expensive runs"
+            />
+          ) : rows.length > 0 ? (
+            <section className="panel pad">
+              <h2>Run costs</h2>
+              <p>
+                No cost estimates are available for this period. Open a run to see its reported token
+                usage.
+              </p>
+            </section>
+          ) : null}
         </>
       )}
     </>
   )
 }
 export function Pipeline({ edit = false }) {
-  const { f, go, open } = useApp()
+  const { f, go, open, building } = useApp()
   return (
     <section className="panel pipeline">
       <div className="between">
@@ -244,7 +255,7 @@ export function Pipeline({ edit = false }) {
           <h2>Factory pipeline</h2>
           <span className="live">
             <i />
-            Live
+            {building ? 'Setup' : 'Live'}
           </span>
         </div>
         {!edit && (
@@ -271,7 +282,7 @@ export function Pipeline({ edit = false }) {
             <button
               className={'machine ' + (!agent.enabled ? 'off' : '')}
               key={s}
-              style={{ '--shade': shades[i % 5] }}
+              style={{ '--shade': shades[i % 5], '--slot': Math.min(i, 8) }}
               onClick={() => (edit ? open('Agent', i) : go('Runs', { stage: s, status: 'Active' }))}
             >
               <span className="art">
@@ -307,6 +318,7 @@ export function Pipeline({ edit = false }) {
           )
         })}
       </div>
+      {edit && building && <BuildGuide />}
     </section>
   )
 }
@@ -330,7 +342,7 @@ export function Table({ rows, title, recent }) {
         <span>Status</span>
         <span>Stage</span>
         <span>Duration</span>
-        <span>Cost</span>
+        <span>Est. cost</span>
         <span>Started</span>
         <span />
       </div>
@@ -374,7 +386,10 @@ export function Table({ rows, title, recent }) {
               </span>
             </span>
             <span>{duration(r)}</span>
-            <span>{money(r.cost)}</span>
+            <span title={r.costPartial ? 'Partial estimate. Some calls have no price.' : undefined}>
+              {r.costPartial ? '≥ ' : ''}
+              {money(r.cost)}
+            </span>
             <span title={new Date(r.created).toLocaleString()}>{ago(r.created)}</span>
             <CaretRight size={14} />
           </button>

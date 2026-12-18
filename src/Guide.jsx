@@ -30,6 +30,7 @@ const sections = [
   [
     'Running a factory',
     [
+      ['automations', 'Automations'],
       ['review', 'Review in the Inbox'],
       ['verification', 'Browser verification'],
       ['dependencies', 'Dependent tickets'],
@@ -144,6 +145,13 @@ function Walkthrough({ children }) {
 const components = {
   pre: CodeBlock,
   a: ({ href, children }) => {
+    if (chapter.topics.some((topic) => href === '#' + topic.id)) return <a href={href}>{children}</a>
+    if (href?.startsWith('https://'))
+      return (
+        <a href={href} target="_blank" rel="noopener noreferrer">
+          {children} <ArrowUpRight size={13} />
+        </a>
+      )
     const match = chapters.find((c) => c.file + '.md' === href)
     return match ? <a href={match.url}>{children}</a> : children
   },

@@ -6,17 +6,14 @@ A single-host software factory for trusted Git projects. The control panel, queu
 
 ## Start from your own project
 
-For this private build, link the command once per Node installation from the Foundry source directory. Use Node 24 or newer on macOS or Linux. Git and a signed-in Claude Code or Codex CLI are required for local agent runs. GitHub CLI is optional for local patches.
+Use Node 24 or newer with npm, Git and tar on macOS or Linux. Run the following commands in a project you trust. Git and a signed-in Claude Code or Codex CLI are required for local agent runs. GitHub CLI is optional for local patches.
 
 ```sh
-npm ci
-npm run build
-npm link
 cd /path/to/your/trusted-project
 npx dev-factory
 ```
 
-The launcher uses the nearest Git root or the current directory outside a repository. A new project can opt into an empty first commit. Commit any files you want agents to see. The command opens a loopback dashboard, selecting another free port if 4173 is busy. Use `--no-open` to print the URL only, or `--port 4174` to choose a port. Running the command again finds that project's active instance. Ctrl+C stops the server. Wait for active runs to finish first.
+The launcher finds the nearest Git root or uses the current directory outside a repository. From a linked worktree, it opens or starts the main checkout's existing factory. Run `npx dev-factory doctor` to check which project will receive new tasks. A new project can opt into an empty first commit. Commit any files you want agents to see. The command opens a loopback dashboard, selecting another free port if 4173 is busy. Use `--no-open` to print the URL only, or `--port 4174` to choose a port. Running the command again finds that project's active instance. Ctrl+C stops the server. Wait for active runs to finish first.
 
 1. Check the folder, branch, GitHub origin, active `gh` identity and project scripts.
 2. Choose local CLI sessions or an isolated Docker worker. Docker requires a built worker image and sign-in for that worker. The primary and review agents can use different providers.
@@ -35,6 +32,14 @@ npx dev-factory worktrees
 ```
 
 Use Ctrl+C to leave the log stream. The dashboard must be running for `status`, `run` and `logs`. Open **Runs** and select a task to see the current stage, current agent, latest recorded event and **Command activity**. Use **Go to approval** for a waiting run. A missing event may mean the CLI is still working between tool calls.
+
+### Agent-proposed follow-ups
+
+In **New run → Advanced options**, choose **Review for improvements only** to inspect a specific area without implementing changes. The agent can suggest a task through the built-in project MCP server. Review its evidence and instructions in **Inbox → Approvals**. A new worktree is created when the approved task starts.
+
+To use the same factory from another session, keep the dashboard running and [connect Claude Code or Codex once per project](docs/setup.md#connect-claude-code-or-codex-to-this-factory). The guide covers `.mcp.json`, `.codex/config.toml`, project trust and a read-only test.
+
+For a local stdio MCP client, use command `npx` and arguments `["dev-factory", "mcp"]` in the project directory with the dashboard running. The tools are `factory_list_runs`, `factory_get_run`, `factory_get_logs`, `factory_get_blueprint`, `factory_create_run` and `factory_propose_improvement`. Supply `title`, `task`, `reason` and optionally a project run number in `dependsOn` when requesting a follow-up. See [reviewing follow-ups and choosing access](docs/review.md#ask-an-agent-to-find-the-next-task).
 
 ### Naming agents
 
@@ -84,7 +89,7 @@ Keep two runs working in parallel and order only the tasks that depend on each o
 
 ### Run previews and visual checks
 
-1. Start Docker and make the preview image available with `docker pull node:24-bookworm-slim`. Use `npx playwright install chromium ffmpeg` on the runner for automatic capture or use installed Chrome with Playwright’s FFmpeg for video.
+1. Start Docker and make the preview image available with `docker pull node:24-bookworm-slim`. Use `npx dev-factory install-browser` on the runner for automatic capture or use installed Chrome with Playwright’s FFmpeg for video.
 2. Set **Settings → Run previews** to the foreground start command and port for new runs. Defaults are `npm start` and `3000`. The process runs in `/tmp` with `PORT` set. For dependencies, build a trusted local image with Node, tar, sh, sleep, your runtime and offline packages. Set `FOUNDRY_PREVIEW_IMAGE` before starting the runner. No install or image pull happens automatically.
 3. In a paused or finished run with a checkout, select **Start preview → Open preview** in the run or Inbox. Operators and admins share one temporary preview per run on the runner’s machine. Use a local browser with wildcard `.localhost` support. Stop it or let it expire after 15 minutes. Each start uses the run’s staged Git snapshot. The app receives no host directory, CLI credentials or Docker network. The local proxy supports HTTP. External services, development WebSockets and remote preview sharing are unsupported.
 4. Use **Visual check** to run steps in a fresh copy and attach a screenshot or WebM video. Capture leaves the decision pending. Select **Play video** to start the recording muted. The checklist shows which steps passed, where execution stopped and which steps were skipped. If the browser failed outside a step, the results remain unconfirmed. Select **Show all steps** for longer sequences. The most recent 24 checks per run are available to the workspace, including screenshots of failed steps. Use synthetic data only. Steps, screenshots and videos can contain entered text and visible page data. Treat interactive previews as untrusted websites.
@@ -104,14 +109,15 @@ To exercise the browser and screenshot tool against a disposable test repo, run 
 
 ### Project files and worktrees
 
-- Review and optionally commit `.factory/factory.yaml` and `.factory/.gitignore`. The YAML contains the project name, delivery policy, instructions, selected skill text, tool bindings, agents and gates. Treat it as trusted code. Keep credentials out of it. Dashboard edits update YAML. Restart after editing the file externally.
-- Each new checkout confirms setup once. Local history, jobs, patches, automations and connection state live in Git-ignored `.factory/.local/`. Leave that directory private. CLI credentials use their existing provider stores in local mode. Reconnect external MCP services and remap their IDs when sharing a configuration.
+- For shared projects, review and commit `.factory/factory.yaml` and `.factory/.gitignore`. The YAML contains the project name, delivery policy, instructions, selected skill text, tool bindings, agents and gates. Treat it as trusted code. Keep credentials out of it. Dashboard edits update YAML. Restart after editing the file externally.
+- Each independent clone confirms setup once. Linked worktrees use the main checkout's factory when its YAML and local database exist, even if an older launcher left a separate setup in the worktree. The launcher leaves those files alone. See [worktrees and what to commit](docs/setup.md).
+- Never commit `.factory/.local/`. Local history, jobs, patches, automations and connection state live there. CLI credentials use their existing provider stores in local mode. Reconnect external MCP services and remap their IDs when sharing a configuration.
 - Each project run starts at committed HEAD or a verified dependency revision, with a detached Git worktree under `~/.codex/worktrees/factory-<run>-<suffix>/<repository>`. Independent stages use disposable worktrees. The combined patch stays staged in the retained run worktree. The dashboard shows the path. Inspect it with `git -C "<worktree>" diff --cached`. Leave it untouched while the job can resume. To keep a completed result, create a branch there and commit it. Remove a finished clean checkout from your project with `git worktree remove "<worktree>"`. Keep the checkout while you need to retry the run.
 - Local worktrees share Git history and host permissions. Only run trusted repositories locally. Docker workers receive a standalone copy of the revision and patch, without the host worktree pointer. Personal local configuration and the team server have separate state.
 
-## Start locally
+## Start the server from source
 
-Use macOS or Linux, Git, tar, Node 24 or newer, and npm. Team workspaces also require Docker with Linux containers. In the project directory run the following commands.
+Use macOS or Linux, Git, tar, Node 24 or newer, and npm. Team workspaces also require Docker with Linux containers. In the Foundry source directory run the following commands.
 
 ```sh
 npm ci
@@ -121,11 +127,11 @@ npm start
 
 Open [Foundry](http://127.0.0.1:4173). Use `npm run dev` for development instead of starting another server. Only one process can own a given data directory.
 
-1. Open **CLI sign-ins** on the start page or the runner in the sidebar. Select **Sign in to Codex** or **Sign in to Claude Code**. Approve access on the provider’s site and keep the dashboard dialog open until it verifies your account. See [CLI accounts](#cli-accounts) below.
+1. Open **CLI sign-ins** on the start page or in the sidebar. The sidebar shows the sign-in status of the CLIs your enabled agents and scorers use. Select **Sign in to Codex** or **Sign in to Claude Code**. Approve access on the provider’s site and keep the dashboard dialog open until it verifies your account. See [CLI accounts](#cli-accounts) below.
 2. Choose **New factory**. Enter an absolute path to a trusted local Git repository with at least one commit. Select Codex or Claude Code. Each new factory has its own configuration, runs and triggers.
-3. In **Blueprint**, click a stage to configure the worker, model and approval gate. **Definition** edits or downloads Foundry YAML. Add, rename, move, disable or remove stages as needed. **Settings** adds shared instructions and optional blended input and output prices in USD per million tokens. Price estimates exclude infrastructure costs, cache discounts and platform fees.
+3. In **Blueprint**, click a stage to configure the worker, model and approval gate. **Definition** edits or downloads Foundry YAML. Add, rename, move, disable or remove stages as needed. **Settings** adds shared instructions and optional input, cached input and output rates in USD per million tokens. Open **Runs → Usage breakdown** for [per-call estimates](docs/review.md#read-a-runs-usage). Claude Code supplies its own estimate. Codex uses the saved rates. Subscription charges and quotas are separate.
 4. For the starter blueprint, start with a small, testable change. Review the specification under **Inbox**. Review the staged patch and checks at the second gate. Request changes to send the job back to implementation. Empty patches fail. The model reports its own verification results, so check those results independently before merging.
-5. **Ship** prepares release notes. Enabled scorers grade the change and supply feedback. A failed grade is advisory. Open a failed grade to consider appending the recommendation to future builder instructions. **Benchmarks** replays a task at the original Git commit with current instructions and a selectable primary agent CLI and model. Replays skip approval gates and cannot publish.
+5. **Ship** prepares release notes. Enabled scorers grade the change and supply feedback. A failed grade is advisory. Open a failed grade to consider appending the recommendation to future builder instructions. **Benchmarks** lets you replay a completed pipeline task at the original Git commit with current instructions and a selectable primary agent CLI and model. Replays skip approval gates and cannot publish. You can’t replay an improvement review or another benchmark.
 6. Use **Review changes → Download patch** or authorize the [GitHub delivery flow](#github-delivery-and-production-feedback). For GitHub publishing, the source repository must have a recognized GitHub origin and an existing named base branch. Configure a Git identity, HTTPS push credentials, and the GitHub CLI on the runner. Publishing creates a new branch and then invokes `gh pr create --draft`. If the PR step fails after push, check GitHub for the branch before retrying. Nothing auto-merges.
 
 ## Run a team project
@@ -136,9 +142,9 @@ Open **Workspaces** from the factory menu, Settings, or the start page. The runn
 
 ### Isolated workers
 
-1. Start Docker and run `npm run worker:build` from the Foundry directory. This builds `foundry-worker:1` with Git, Node, Python, ripgrep, Claude Code and Codex. Run it again when the worker code changes. Keep the daemon and worker image under the runner owner's control.
+1. Start Docker and run `npx dev-factory build-worker`. This builds `foundry-worker:1` with Git, Node, Python, ripgrep, Claude Code and Codex. Run it again when the worker code changes. Keep the daemon and worker image under the runner owner's control.
 2. Choose **Workspaces → New workspace**. Each team gets a separate persistent Docker volume per CLI. Existing non-Personal workspaces also switch to this mode on upgrade. No host login, credential or local CLI override is imported. If Docker, the image or login is unavailable the job stops. Personal stays local while this is a single-user installation. Enabling sign-in or configuring an accounts file permanently moves Personal execution to Docker too. Existing history stays available.
-3. As the runner owner, open **Runner setup** in the selected workspace. Choose a CLI and approve it on the provider’s site. The temporary setup container needs internet access and saves the CLI login in this workspace’s provider volume. Never paste credentials into a blueprint or transfer another workspace’s login.
+3. As the runner owner, open **CLI sign-ins** in the selected workspace. Choose a CLI and approve it on the provider’s site. The temporary setup container needs internet access and saves the CLI login in this workspace’s provider volume. Never paste credentials into a blueprint or transfer another workspace’s login.
 4. Verify a small read-only job before enabling automations. If migrating, reinstall local stdio tools in the image and recheck their paths. Re-authenticate after moving the data directory or losing Docker volumes.
 
 Every agent and scorer uses a fresh unprivileged container. Foundry copies a checkout over stdin into a temporary filesystem, runs the CLI and accepts Git patches from writers only. A separate UID owns read-only checkouts. No host directory or Docker socket is mounted. The container has a read-only root, no capabilities and limits of 2 CPUs, 3 GiB memory and 256 processes. The checkout, including Git history, must fit in 2 GiB. Each worker uses [Docker's none network](https://docs.docker.com/engine/network/drivers/none/). A relay over the worker process streams allows connections to the selected provider's specific HTTPS destinations and the current stage's MCP listener. Jobs cannot fetch arbitrary dependencies. Bake required build tools into a reviewed worker image.
@@ -189,7 +195,7 @@ Use **Capture baseline** while the PR is open. After confirming deployment, choo
 
 ### Blueprint
 
-Each factory has 1–24 stages arranged in ordered groups. Select **Build your own** in New factory to start from a single read-only stage with no scorers, or use the code change starter pipeline. Use **Blueprint → Add stage** or click a stage to set the name, instructions, model, CLI, edit access, approval and whether it can be skipped. Move stages with the up and down controls. One enabled stage must remain required. **Skip optional stages** skips all optional stages for one run. Removing a stage detaches its skill and tool assignments. Renaming a stage in the editor preserves those assignments.
+Each factory has 1–24 stages arranged in ordered groups. Choose **Build your own → Build team** during folder setup to design a pipeline, or pick a starting blueprint. **Blueprint library** lets you preview and append a team to a configured factory. Use **Blueprint → Add agent** or click a stage to set the name, instructions, model, CLI, edit access, approval and whether it can be skipped. Move stages with the up and down controls. One enabled stage must remain required. **Skip optional stages** skips all optional stages for one run. Removing a stage detaches its skill and tool assignments. Renaming a stage in the editor preserves those assignments.
 
 **Parallel stages.** Open a stage after the first one and enable **Run in parallel with**. That stage joins the previous group. For example, use Plan → Frontend + Backend → Review. Set `parallel: true` on Backend in YAML. A group can have up to four stages. Arrows swap the agents occupying two execution slots. Optional and disabled stages are filtered after grouping. A single enabled stage in a group runs normally.
 
@@ -263,6 +269,10 @@ For a TLS reverse proxy, set `FOUNDRY_ORIGIN` to the exact HTTPS origin without 
 | FOUNDRY_MCP_* | Optional connection credentials |
 
 ### Intake
+
+Open **Automations → Setup guide** for [step-by-step instructions for all six triggers](docs/automations.md). The guide explains which ones queue work immediately, how to test delivery, and how to pause or remove a trigger.
+
+For a local project with a GitHub.com origin, choose **Automations → New automation → GitHub issues · Local polling**. Foundry uses your signed-in GitHub CLI to check the connected repository while `npx dev-factory` runs. Choose a 1, 5, 15 or 60 minute interval or select **Check now**. Choose **All issues** or [**Specific labels**](docs/automations.md#choose-github-labels) to send only issues matching any selected label. Adding a selected label to an older open issue works too. Each request waits in **Inbox → Approvals**. No tunnel or signing secret is needed. See [GitHub issue polling](docs/setup.md#bring-new-github-issues-into-the-inbox).
 
 Use **Automations** to create a schedule, authenticated prompt webhook or a signed provider webhook. For prompt webhooks, copy the curl example after saving. Keep the bearer secret private. Send JSON containing a `prompt` string and optionally an `Idempotency-Key` header. This trusted endpoint starts jobs directly.
 

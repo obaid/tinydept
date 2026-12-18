@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual, createHash } from 'node:crypto'
+import { matchingLabels } from './issue-labels.js'
 
 const matches = (left, right) => {
   const a = Buffer.from(left || ''),
@@ -19,9 +20,27 @@ export function eventFor(a, req) {
   }
   if (a.kind === 'GitHub') {
     if (!matches(h['x-hub-signature-256'], 'sha256=' + signature())) return null
-    if (h['x-github-event'] !== 'issues' || b.action !== 'opened' || b.repository?.full_name !== a.scope)
+    if (
+      h['x-github-event'] !== 'issues' ||
+      b.repository?.full_name !== a.scope ||
+      !b.issue ||
+      b.issue.pull_request ||
+      b.issue.state === 'closed'
+    )
       return {}
-    return { id: fingerprint, prompt: b.issue.title + '\n' + (b.issue.body || '') }
+    const matchesIssue = matchingLabels(a.githubLabels, b.issue.labels)
+    if (b.action === 'labeled' && a.githubLabels) {
+      // An unrelated label added to an already matching issue isn't a new request.
+      if (!matchingLabels(matchesIssue, [b.label]).length) return {}
+    } else if (b.action !== 'opened') return {}
+    if (a.githubLabels && !matchesIssue.length) return {}
+    return {
+      id: fingerprint,
+      githubIssue: Number.isSafeInteger(b.issue.number)
+        ? a.scope.toLowerCase() + '#' + b.issue.number
+        : undefined,
+      prompt: b.issue.title + '\n' + (b.issue.body || ''),
+    }
   }
   if (a.kind === 'Slack') {
     const time = h['x-slack-request-timestamp']

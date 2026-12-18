@@ -1,4 +1,5 @@
 import AgentAvatar from './AgentAvatar'
+import { BuildGuide, showBuilder } from './BuildGuide'
 import { readRoute, routePath } from './routes'
 import { needsAttention } from './delivery'
 import React, { useState, useEffect, useCallback, useRef } from 'react'
@@ -19,6 +20,7 @@ import {
   GearSix,
   BookOpen,
   SidebarSimple,
+  TerminalWindow,
   Bell,
   Plus,
   MagnifyingGlass,
@@ -45,7 +47,41 @@ const groups = [
   ['Evaluation', { Metrics: ChartBar, Scorers: Target, Benchmarks: Flask }],
 ]
 const pages = Object.assign({ Settings: GearSix }, ...groups.map((g) => g[1]))
-function Sidebar() {
+function CliStatus({ offline }) {
+  const { f, root, open } = useApp()
+  const providers = [
+    ...new Set(
+      [...f.config.agents, ...f.config.scorers].filter((a) => a.enabled).map((a) => a.cli || 'codex'),
+    ),
+  ]
+  const missing = providers.filter((key) => !root.runners[key]?.ready)
+  const ready = !offline && providers.length > 0 && !missing.length
+  let status = 'No active providers'
+  if (offline) status = 'Connection lost'
+  else if (providers.some((key) => !root.runners[key])) status = 'Status unavailable'
+  else if (missing.length > 1) status = 'Sign-ins required'
+  else if (missing.length) status = 'Set up ' + root.runners[missing[0]].name
+  else if (ready)
+    status = providers.length > 1 ? 'Both signed in' : root.runners[providers[0]].name + ' signed in'
+  return (
+    <button
+      className="runner"
+      aria-label="CLI sign-ins"
+      aria-describedby="cli-state"
+      onClick={() => open('Local runner')}
+    >
+      <TerminalWindow />
+      <span>
+        CLI sign-ins
+        <small id="cli-state">
+          <i className={ready ? '' : 'missing'} />
+          {status}
+        </small>
+      </span>
+    </button>
+  )
+}
+function Sidebar({ offline }) {
   const { f, go, page, open, waiting, root, change } = useApp()
   const [show, set] = useState(false)
   return (
@@ -54,17 +90,7 @@ function Sidebar() {
         <img src="/mark.svg" alt="" />
         Foundry
       </button>
-      {root.project ? (
-        <div className="switch">
-          <span className="orb">
-            <Factory />
-          </span>
-          <span className="switchLabels">
-            <small>Project factory</small>
-            <b>{f.name}</b>
-          </span>
-        </div>
-      ) : (
+      {!root.project && (
         <div className="switcher">
           <button className="switch" aria-expanded={show} onClick={() => set(!show)}>
             <span className="orb">
@@ -145,16 +171,7 @@ function Sidebar() {
           Documentation
           <ArrowUpRight size={14} />
         </a>
-        <button className="runner" onClick={() => open('Local runner')}>
-          <i className={Object.values(root.runners).some((r) => r.ready) ? '' : 'missing'} />
-          {Object.values(root.runners).some((r) => r.ready) ? 'Runner online' : 'Runner setup'}
-          <span className="bars">
-            <i />
-            <i />
-            <i />
-            <i />
-          </span>
-        </button>
+        <CliStatus offline={offline} />
       </div>
     </aside>
   )
@@ -261,6 +278,15 @@ function App() {
     [f, setF] = useState(),
     [route, setRoute] = useState(() => readRoute(pages))
   const { page, filters, modal, run } = route
+  // Keep the CRT mounted across the change from an empty project to its first dashboard.
+  const [launch, setLaunch] = useState('')
+  const [dismissed, setDismissed] = useState('')
+  const launching = launch === 'saving' || launch === 'opening'
+  useEffect(() => {
+    if (launch !== 'arrived') return
+    const timer = setTimeout(() => setLaunch(''), 1400)
+    return () => clearTimeout(timer)
+  }, [launch])
   const [drafts, setDrafts] = useState({})
   const [days, setDays] = useState(7),
     [metric, setMetric] = useState(0),
@@ -348,7 +374,7 @@ function App() {
   useEffect(() => {
     setDrafts({})
   }, [fid])
-  function change(id, workspace = '') {
+  function change(id, workspace = '', page = 'Overview') {
     ++counter.current
     if (fid !== id || workspace !== wid) {
       setF(null)
@@ -358,7 +384,7 @@ function App() {
     localStorage.workspace = workspace
     idSet(id)
     localStorage.factory = id
-    const next = { page: 'Overview', filters: {} }
+    const next = { page, filters: {} }
     history.pushState(null, '', routePath(next, root?.project ? '' : id, workspace))
     setRoute(next)
     S(false)
@@ -414,7 +440,7 @@ function App() {
     const keys = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault()
-        if (!f?.empty) open('Search')
+        if (f && !f.empty && !launching) open('Search')
       }
       if (e.key === 'Escape') S(false)
     }
@@ -438,7 +464,7 @@ function App() {
       window.removeEventListener('keydown', keys)
       window.removeEventListener('popstate', back)
     }
-  }, [fid, wid, f?.empty])
+  }, [fid, wid, f?.empty, launching])
   async function perform(fn, after = close, msg) {
     if (busy) return
     B(true)
@@ -455,7 +481,7 @@ function App() {
     }
   }
   if (login) return <Login done={() => L(false)} />
-  if (!f)
+  if (!f && !launching)
     return (
       <div className="loading">
         {offline ? (
@@ -468,8 +494,14 @@ function App() {
         )}
       </div>
     )
-  const waiting = f.runs.filter(needsAttention).length
+  const waiting = f?.runs.filter(needsAttention).length || 0
+  const building = dismissed !== f?.id && showBuilder(f, root)
   const ctx = {
+    building,
+    dismissBuilder: () => {
+      localStorage.setItem('build:' + f.id, 'dismissed')
+      setDismissed(f.id)
+    },
     f,
     root,
     waiting,
@@ -496,15 +528,15 @@ function App() {
     toast,
   }
   const home = page === 'Overview'
-  const currentRun = run && f.runs.find((r) => r.id === run)
+  const currentRun = run && f?.runs.find((r) => r.id === run)
   const admin = root.actor.role === 'admin',
     viewer = root.actor.role === 'viewer'
   return (
     <IconContext.Provider value={{ size: 18, weight: 'regular' }}>
       <Context.Provider value={ctx}>
         <React.Suspense fallback={<div className="loading">Loading workspace…</div>}>
-          {f.empty && root.project ? (
-            <Setup />
+          {launching || (f.empty && root.project) ? (
+            <Setup launch={launch} setLaunch={setLaunch} offline={offline} />
           ) : f.empty ? (
             <div className="startPage">
               <section className="panel pad">
@@ -544,9 +576,16 @@ function App() {
               </section>
             </div>
           ) : (
-            <div className={'shell ' + (side ? 'show ' : '') + (compact ? 'compact' : '')}>
+            <div
+              className={
+                'shell ' +
+                (launch === 'arrived' ? 'arriving ' : '') +
+                (side ? 'show ' : '') +
+                (compact ? 'compact' : '')
+              }
+            >
               {side && <div className="scrim" onClick={() => S(false)} />}
-              <Sidebar />
+              <Sidebar offline={offline} />
               <main>
                 <header className="top">
                   <button
@@ -557,7 +596,7 @@ function App() {
                     <SidebarSimple size={20} />
                   </button>
                   <span className="separator" />
-                  <button className="crumb" onClick={() => go('Overview')}>
+                  <button className="crumb" title={f.github || f.repo} onClick={() => go('Overview')}>
                     <Factory size={17} />
                     {f.name}
                   </button>
@@ -580,18 +619,21 @@ function App() {
                     <Bell size={20} />
                     {waiting > 0 && <i />}
                   </button>
-                  <button
-                    className="avatar"
-                    aria-label="Local workspace"
-                    onClick={() => open('Local runner')}
-                  >
-                    {root.actor.name
-                      .split(' ')
-                      .map((s) => s[0])
-                      .join('')
-                      .slice(0, 2)
-                      .toUpperCase()}
-                  </button>
+                  {!root.actor.local && (
+                    <button
+                      className="avatar"
+                      title={root.actor.name + ' · ' + root.actor.role}
+                      aria-label={'Account settings for ' + root.actor.name}
+                      onClick={() => open('Local runner')}
+                    >
+                      {root.actor.name
+                        .split(' ')
+                        .map((s) => s[0])
+                        .join('')
+                        .slice(0, 2)
+                        .toUpperCase()}
+                    </button>
+                  )}
                 </header>
                 <div className="content" key={page + fid}>
                   {offline && (
@@ -621,9 +663,10 @@ function App() {
                           Copy link
                         </button>
                       )}
-                      {!run && !viewer && ['Overview', 'Runs', 'Inbox', 'Blueprint'].includes(page) && (
-                        <NewRun />
-                      )}
+                      {!run &&
+                        !viewer &&
+                        !(building && page === 'Blueprint') &&
+                        ['Overview', 'Runs', 'Inbox', 'Blueprint'].includes(page) && <NewRun />}
                       {(admin || (!viewer && page === 'Benchmarks')) &&
                         (!root.project || page !== 'Settings') &&
                         ['Automations', 'Scorers', 'Benchmarks', 'Settings'].includes(page) && (
@@ -655,6 +698,9 @@ function App() {
                         )}
                     </div>
                   </div>
+                  {building && !run && ['Overview', 'Skills', 'Agents', 'Runs'].includes(page) && (
+                    <BuildGuide />
+                  )}
                   {run ? (
                     currentRun ? (
                       <RunPage key={run} id={run} full />

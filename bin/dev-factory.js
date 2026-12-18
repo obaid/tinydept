@@ -34,6 +34,25 @@ async function choosePort(port) {
     })
   })
 }
+function factoryRoot(checkout) {
+  if (!existsSync(join(checkout, '.git'))) return checkout
+  // Git lists the main checkout first. A bare repository has no main checkout.
+  // NUL separators preserve spaces and non-ASCII paths without Git's quoting.
+  const records = execFileSync('git', ['worktree', 'list', '--porcelain', '-z'], {
+    cwd: checkout,
+    encoding: 'utf8',
+  }).split('\0\0')
+  const [first, ...fields] = records[0].split('\0')
+  if (!first.startsWith('worktree ') || fields.includes('bare')) return checkout
+  const main = first.slice('worktree '.length)
+  if (main === checkout || !records.some((r) => r.startsWith('worktree ' + checkout + '\0')))
+    return checkout
+  // A committed blueprint alone doesn't mean this clone has a local factory.
+  const folder = join(main, '.factory')
+  if (!existsSync(join(folder, 'factory.yaml')) || !existsSync(join(folder, '.local/foundry.sqlite')))
+    return checkout
+  return realpathSync(main)
+}
 async function main() {
   const {
     positionals: [command = 'start', ...words],
@@ -54,14 +73,29 @@ async function main() {
 
   npx dev-factory [init] [--no-open] [--port 4174]
   npx dev-factory doctor
+  npx dev-factory mcp                Project MCP server over stdio
   npx dev-factory status
   npx dev-factory run "Describe a task"
   npx dev-factory logs [run number] [--follow]
   npx dev-factory worktrees
+  npx dev-factory build-worker       Build the Docker agent image
+  npx dev-factory install-browser    Install Chromium and FFmpeg for previews
 
 Start from a trusted folder. Uses .factory/factory.yaml and private .factory/.local/.
+Linked worktrees use the main checkout's existing factory and run history.
 Keep the dashboard running for run, status and logs. Ctrl+C stops the server.`)
-  if (!['init', 'start', 'doctor', 'run', 'status', 'logs', 'worktrees'].includes(command))
+  if (command === 'build-worker') {
+    execFileSync('docker', ['build', '-t', 'foundry-worker:1', join(pkg, 'worker')], {
+      stdio: 'inherit',
+    })
+    return
+  }
+  if (command === 'install-browser') {
+    const cli = fileURLToPath(new URL('./cli.js', import.meta.resolve('playwright/package.json')))
+    execFileSync(process.execPath, [cli, 'install', 'chromium', 'ffmpeg'], { stdio: 'inherit' })
+    return
+  }
+  if (!['init', 'start', 'doctor', 'run', 'status', 'mcp', 'logs', 'worktrees'].includes(command))
     throw Error('Unknown command. Try dev-factory --help.')
   if (opts.port && (!/^\d+$/.test(opts.port) || +opts.port < 1 || +opts.port > 65535))
     throw Error('Invalid port.')
@@ -79,6 +113,12 @@ Keep the dashboard running for run, status and logs. Ctrl+C stops the server.`)
   }
   if (command === 'worktrees') {
     return process.stdout.write(execFileSync('git', ['worktree', 'list'], { cwd: root }))
+  }
+  const checkout = root
+  root = factoryRoot(checkout)
+  if (root !== checkout) {
+    if (command !== 'mcp') console.log('Linked worktree · Using the main project factory at ' + root)
+    process.chdir(root)
   }
   const local = join(root, '.factory', '.local')
   const file = join(local, 'instance.json')
@@ -103,7 +143,7 @@ Keep the dashboard running for run, status and logs. Ctrl+C stops the server.`)
     for (const r of Object.values(runners)) console.log(r.name + ' · ' + r.message)
     return
   }
-  const action = ['run', 'status', 'logs'].includes(command)
+  const action = ['run', 'status', 'mcp', 'logs'].includes(command)
   if (!action) initFolder(root)
   let address, identity
   const request = async (path, body) => {
@@ -130,6 +170,10 @@ Keep the dashboard running for run, status and logs. Ctrl+C stops the server.`)
   }
   if (action) {
     if (!address) throw Error('Start npx dev-factory in this folder first.')
+    if (command === 'mcp') {
+      const { serveProject } = await import('../server/factory-stdio.js')
+      return serveProject(request, identity.id)
+    }
     const { list } = await request('factories')
     if (!list.length) throw Error('Finish setup in ' + address)
     const { id } = list[0],

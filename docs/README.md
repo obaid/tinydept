@@ -43,5 +43,6 @@ If every spec needs the same clarification, improve the task template. If the sa
 
 - **New to Foundry?** [Set up a project](setup.md) and [create your first run](first-run.md).
 - **Already running?** [Review work in the Inbox](review.md), [verify a change in the browser](verification.md) or [ship and follow up](shipping.md).
+- **Want tasks to arrive automatically?** [Set up GitHub polling, webhooks, schedules, Linear or Slack](automations.md).
 - **Organizing a backlog?** [Connect dependent tickets](dependencies.md) and [design a team pipeline](design.md).
 - **Stuck?** [Find the next step](troubleshooting.md).

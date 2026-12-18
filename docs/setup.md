@@ -6,15 +6,7 @@ Start in a Git project you trust. Your first milestone is a dashboard that point
 
 Use macOS or Linux with Git, tar, Node.js 24 and npm. For local runs, install Claude Code or Codex. For GitHub delivery, sign in with the GitHub CLI and check that you can push to the intended repository. Docker is optional for local coding and required for isolated agents and browser previews.
 
-This build is private. If someone has already linked the command on your machine, skip to the next section. Otherwise, in the **Foundry source folder**, run these commands once for your Node installation.
-
-```sh
-npm ci
-npm run build
-npm link
-```
-
-For Docker agents, start Docker and run `npm run worker:build` in that same source folder. The worker image and the [preview image](verification.md) serve different purposes.
+Run Foundry with `npx`. The first time, npm may ask to download `dev-factory`. For Docker agents, start Docker and run `npx dev-factory build-worker` once. The worker image and the [preview image](verification.md) serve different purposes.
 
 ## Start from the project
 
@@ -22,26 +14,135 @@ In a new terminal, open the project you want the agents to change. Check the bra
 
 ```sh
 git status --short --branch
-npx --offline dev-factory doctor
-npx --offline dev-factory
+npx dev-factory doctor
+npx dev-factory
 ```
 
 The launcher finds the Git root, prints the dashboard address and opens it. If your folder has no commit, complete the initial Git step before starting work. Keep the terminal running. You can close the browser and return to the printed address.
 
 ## Walk through setup
 
+Use the buttons on the monitor bezel to turn on sound or pause the animations. Sound starts off. Setup respects your device’s reduced motion preference. Use **Back** or a completed tab to revisit a step without losing your choices.
+
 1. **Project** — Check the folder, branch, GitHub repository and account. Stop if the repository points to the wrong organization.
 2. **Agents** — Choose **Local** to use your machine’s CLI sessions or **Docker** for separate profiles. Open **CLI sign-ins** and finish the provider's sign-in. Check the account shown beside each provider you intend to use. Docker needs its own sign-in even if local sign-in works.
-3. **Pipeline** — Choose **Factory loop** for the guided example. **Code change** is a shorter starting point. **Build your own** starts with one read-only stage. If the project already has a shared loop, review its settings instead.
+3. **Pipeline** — Choose **Factory loop** for the guided example. **Code change** is a shorter starting point. For **Build your own** or one of the five focused blueprints, follow [Design a custom pipeline](#design-a-custom-pipeline) below in place of steps 4 and 5. If the project already has a shared loop, review its settings instead.
 4. **Capabilities** — Include project instructions and skills you recognize. Start with only the tools the job needs. You can add integrations later.
-5. **Permissions** — For a first run, keep review after Spec and verification enabled. Choose patch-only delivery while learning, or allow draft pull requests with confirmation if you plan to test [merge dependencies](dependencies.md). Select **Open dashboard**.
+5. **Permissions** — For a first run, keep review after Spec and verification enabled. Choose patch-only delivery while learning, or allow draft pull requests with confirmation if you plan to test [merge dependencies](dependencies.md). Select **Start factory** to open the dashboard.
 
 Check **Agents** to confirm who plans, edits and reviews. Each provider uses its own signed-in account. Subscription limits and extra usage settings still apply. Keep credentials out of tasks, files and instructions.
 
-## Know what stays local
+## Connect Claude Code or Codex to this factory
 
-Foundry creates `.factory/` at the project root. Review `.factory/factory.yaml` and `.factory/.gitignore` before sharing them with Git. The YAML holds the team's settings, including skill text and tool assignments. Dashboard changes update it. Restart the runner after editing it by hand.
+Already working in another terminal? You can ask Claude Code or Codex to check what the factory is doing or propose a follow-up without leaving that session. Each client launches a small MCP process that talks to the same local dashboard.
 
-Keep `.factory/.local/` private. It contains the local run history, attachments and working state. A teammate cloning the project gets the committed blueprint and completes their own setup. Cloning does not share your Inbox, account or live queue.
+Finish setup with `npx dev-factory` and keep that terminal running. Use version 0.1.4 or later for both the dashboard and the MCP command. In **Settings → Project MCP server**, keep **Suggest** for Inbox approvals or choose **Observe** for read-only access. Foundry's own stage agents get their tools automatically. For other sessions, configure each client once from the repository root. Initializing a factory leaves your client configuration alone.
+
+### Claude Code
+
+From the project root, run this once to add the server to the project's `.mcp.json` file.
+
+```sh
+claude mcp add --transport stdio --scope project factory -- npx --yes dev-factory@0.1.8 mcp
+claude mcp get factory
+```
+
+Start a fresh `claude` session in the project, review the command and approve the project server when prompted. **Pending approval** is normal before that first confirmation. For a private connection on your machine, use `--scope local` instead of `--scope project`.
+
+### Codex
+
+Add the following table to `.codex/config.toml` under the repository root. Create the directory and file if needed. Keep your existing settings and edit the table in place if it already exists.
+
+```toml
+[mcp_servers.factory]
+command = "npx"
+args = ["--yes", "dev-factory@0.1.8", "mcp"]
+```
+
+Start Codex in this repository. Project configuration applies only to trusted projects. Review the repository and the command before trusting them. Run `codex mcp get factory` from the same folder to check the entry.
+
+### Try it from either client
+
+Open a new session in the project and use `/mcp` to check the connection. Try a read-only question first.
+
+> Use factory_get_blueprint and factory_list_runs. Tell me the factory name and which runs are waiting for my input.
+
+Check that the name and run numbers match the dashboard. Then, in **Suggest** mode, try this.
+
+> Check for duplicate tasks. If there isn't one, use factory_propose_improvement to propose a keyboard navigation test for the feedback board. Include a reason and acceptance criteria. Leave it for me to approve.
+
+Look in **Inbox → Approvals** for a proposal from **External MCP client**. Review the task before approving. External sessions cannot use these tools to approve work, change permissions or publish a PR.
+
+### Reconnect and share
+
+- If the dashboard restarts, reconnect the server or restart the client. If the tools are missing, check that the dashboard is running, access is enabled and your session loaded the project configuration. Run `npx dev-factory status` from the same directory to verify the target.
+- Linked worktrees can reach the main checkout's factory when the client configuration is available there. Run the client inside the worktree so the launcher can find the project. A separate clone needs its own running dashboard.
+- The examples pin the MCP launcher to 0.1.8. Update the pin deliberately when upgrading. Share reviewed `.mcp.json` and `.codex/config.toml` entries if the team wants the same setup. Keep secrets and `.factory/.local/` private. Each teammate connects to their own local history.
+
+See [reviewing follow-ups](review.md) for approval rules and limits.
+
+## Design a custom pipeline
+
+Choose **Build your own → Build team** to start with Pip. Select **Add agent** to give the next stage a name, an agent and instructions. Each agent gets the results of earlier stages. For example, have one agent find the cause of a bug, another fix it, and a third review the change.
+
+Use the arrow buttons to change the order. Allow edits only for agents that should change files. On the next screen choose where to pause for approval, then select **Start in Blueprint**. Setup does not run a task.
+
+If you prefer a starting team, choose a blueprint on the Pipeline screen and adjust its agents before launch.
+
+| Blueprint | Stages | Default access |
+| --- | --- | --- |
+| Bug fix | Diagnose → Fix → Verify fix | Fix can edit |
+| Code review | Review | Read only |
+| Incident handoff | Timeline → Handoff | Read only |
+| Release notes | Draft notes → Fact check | Read only |
+| Docs update | Audit docs → Write docs → Check docs | Write docs can edit |
+
+## Add agents to an existing factory
+
+On **Blueprint** or **Agents**, choose **Add agent**. Fill in the stage name, agent name and instructions, check permissions, and choose **Create agent**. You can run compatible stages in parallel by editing the later stage in Blueprint.
+
+To add a team, choose **Blueprint library**. Expand a stage to read its instructions. Confirm the agents and their permissions before adding them. The new stages follow your existing pipeline. Existing runs keep their configuration. For reusable team configurations, use **Workspace loops**.
+
+For a first read-only run, choose **Try a read-only task** in the setup guide. Review the draft before submitting it. You can dismiss the guide at any time. Use **Skills** to attach reusable instructions and MCP tools.
+
+## Open the factory from a worktree
+
+Run `npx dev-factory` anywhere inside a linked Git worktree. If the main checkout has a local factory, the launcher prints its path and opens that dashboard. If the server stopped, it restarts there with the same Inbox, approvals and run history.
+
+For example, opening Foundry from the voting worktree takes you back to the factory that created it. The voting changes stay in that worktree. **New runs use the main project's committed revision** or a verified dependency revision. They don't inherit edits from the folder where you launched the dashboard.
+
+Use `npx dev-factory doctor` to check the selected path. The `run`, `status` and `logs` commands use that same factory. If the main checkout has no local factory, the launcher stays in the current checkout. A separate clone gets its own setup.
+
+## What to commit
+
+For a shared project, commit the blueprint and ignore rule together after reviewing them. Git includes those files in worktrees created from that revision.
+
+| File | What to do |
+| --- | --- |
+| `.factory/factory.yaml` | Review agents, gates, delivery settings, instructions, skills and tool bindings like code. Remove secrets and private data before sharing. |
+| `.factory/.gitignore` | Commit this file with the `/.local/` rule so every checkout ignores private state. |
+| `.factory/.local/` | Never commit or copy this directory. It contains the database, run history, attachments and local working state. |
+
+From the main checkout, stage only the shared files and review the diff before committing.
+
+```sh
+git add .factory/factory.yaml .factory/.gitignore
+git diff --cached -- .factory
+```
+
+Dashboard edits update the main checkout's YAML. Restart Foundry after editing that file by hand. A teammate who clones the repository gets the shared settings and connects their own accounts and tools.
 
 Ready to try it? [Create a small first run](first-run.md).
+
+
+## Bring new GitHub issues into the Inbox
+
+From a checkout with a GitHub.com origin, run `gh auth status` to check your GitHub CLI account. Use `gh auth login` if necessary. Start `npx dev-factory` as usual.
+
+1. Open **Automations → New automation** and choose **GitHub issues · Local polling** as the trigger. Confirm the detected repository.
+2. Choose a check every minute, every 5 or 15 minutes, or hourly. Under **Issues to pick up**, choose **All issues** or [select specific GitHub labels](automations.md). Add optional instructions and save.
+3. Open a new issue in that repository. If filtering, add one of your selected labels. Wait for the next check or select **Check now**. In **Inbox → Approvals**, review the issue before approving or cancelling it. Agents start only after approval.
+
+The factory uses the local GitHub CLI. No public endpoint, tunnel or signing secret is required. One poller per project checks for new issues that are still open. It skips pull requests and duplicate deliveries. To send an older open issue, add a selected label after enabling the filter. It runs while the local server is running, even with the browser closed. Restarting catches up after downtime. Turning off **Enabled** skips issues created and labels applied during the pause. If a check fails, the status shows the error and the factory retries at the next interval.
+
+To switch an existing issue automation, edit its trigger and save. Stop any separate polling script first. Use **GitHub · Signed webhook** for push delivery through an existing HTTPS endpoint. Follow the [step-by-step automation guide](automations.md) to configure each trigger and test it.

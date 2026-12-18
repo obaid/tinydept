@@ -19,8 +19,11 @@ export async function stageBridge({
   readGit,
   screenshot,
   references = [],
+  project,
 }) {
-  if (!bindings.length && !gitTools.length && !screenshot && !references.length) return
+  const projectSpecs = project?.list() || []
+  if (!projectSpecs.length && !bindings.length && !gitTools.length && !screenshot && !references.length)
+    return
   const tools = new Map()
   const controller = new AbortController()
   const active = AbortSignal.any([signal, controller.signal])
@@ -84,6 +87,8 @@ export async function stageBridge({
         inputSchema: { type: 'object', properties: {}, additionalProperties: false },
       },
     })
+  for (const spec of projectSpecs)
+    tools.set(spec.name, { spec, label: 'Factory · ' + spec.name, project: true })
   let used = 0
   const path = '/' + randomBytes(32).toString('hex')
   const listener = createServer(async (req, res) => {
@@ -130,6 +135,11 @@ export async function stageBridge({
       const { binding, label } = target
       log('Started · ' + label)
       try {
+        if (target.project) {
+          const result = project.call(params.name, params.arguments)
+          log('Completed · ' + label)
+          return { content: [{ type: 'text', text: JSON.stringify(result) }] }
+        }
         if (params.name === 'preview_screenshot') {
           log('Completed · ' + label)
           return {
@@ -147,9 +157,11 @@ export async function stageBridge({
         active.throwIfAborted()
         log('Completed · ' + label)
         return { content: [{ type: 'text', text }] }
-      } catch {
+      } catch (error) {
         if (!active.aborted) log('Failed · ' + label)
-        return failure('Tool unavailable or request failed.')
+        return failure(
+          target.project ? error.message.slice(0, 240) : 'Tool unavailable or request failed.',
+        )
       }
     })
     try {

@@ -32,4 +32,4 @@ if(tools.includes('Edit')){
  fs.writeFileSync('result.txt','Claude edited\n')
 }
 const result=prompt.includes('Return only a JSON')?JSON.stringify({score:94,note:'Fixture review',suggestion:'test'}):triageResponse(prompt,'Claude completed the task')
-send({type:'result',subtype:'success',result,usage:{input_tokens:100,output_tokens:25,cache_read_input_tokens:400,cache_creation_input_tokens:10}})
+send({type:'result',subtype:'success',result,total_cost_usd:0.0123,usage:{input_tokens:100,output_tokens:25,cache_read_input_tokens:400,cache_creation_input_tokens:10}})

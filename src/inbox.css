@@ -80,7 +80,6 @@
 .threadList button[aria-current] {
   background: var(--hover);
   border-color: #38393e;
-  box-shadow: inset 3px 0 var(--lime);
 }
 .threadList time,
 .askMeta small {
@@ -612,4 +611,42 @@ dialog .questions {
   white-space: normal;
   height: auto;
   min-height: 36px;
+}
+
+.proposalBody {
+  padding: 20px var(--inset);
+  line-height: 1.55;
+}
+.proposalBody h3 {
+  margin: 20px 0 6px;
+}
+.proposalBody .md,
+.proposalTask {
+  font-size: 14px;
+  color: var(--muted);
+}
+.proposalTask {
+  white-space: pre-wrap;
+  color: inherit;
+}
+.proposalBody + .askFooter > span {
+  flex: 1 1 240px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.proposalBody + .askFooter {
+  margin-top: 0;
+  border-radius: 0 0 10px 10px;
+  background: var(--card);
+}
+.proposalBody + .askFooter .actions {
+  flex: 0 1 auto;
+}
+@media (min-height: 620px) {
+  .proposalBody + .askFooter {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    box-shadow: 0 -8px 16px #0002;
+  }
 }

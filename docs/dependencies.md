@@ -40,5 +40,5 @@ If the new code is essential, preserve the old run for review and create a new d
 For a local project, inspect the worktree list without changing any files.
 
 ```sh
-npx --offline dev-factory worktrees
+npx dev-factory worktrees
 ```

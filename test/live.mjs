@@ -66,6 +66,8 @@ try {
             : 'Do not edit. Check the changed file and report its exact new contents in one line.'
       }
       f.config.scorers = []
+      // Synthetic USD rates to verify the fallback, not provider pricing.
+      Object.assign(f.config, { inputPrice: 1, cachedInputPrice: 0.25, outputPrice: 2 })
       await api(id + '/config', f, 'PUT')
       const expected = 'verified-' + cli
       const run = await api(id + '/runs', {
@@ -97,6 +99,17 @@ try {
         }
         if (r.status === 'Completed') {
           assert.ok(r.history.filter((h) => !h.user).length === 2)
+          assert.equal(r.usage.length, 2)
+          assert.equal(
+            r.tokens,
+            r.usage.reduce((n, c) => n + c.input + c.output, 0),
+          )
+          assert.equal(
+            r.cost,
+            r.usage.reduce((n, c) => n + c.cost, 0),
+          )
+          assert.ok(r.usage.every((c) => c.source === (cli === 'claude' ? 'claude' : 'rates')))
+          console.log(cli, 'estimate', r.cost, r.usage[0].source)
           for (const h of r.history.filter((h) => !h.user)) {
             assert.equal(h.cli, cli)
             assert.equal(h.account, runners[cli].account)

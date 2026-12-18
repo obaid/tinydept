@@ -1,3 +1,5 @@
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import test from 'node:test'
 import { strict as assert } from 'node:assert'
 import { spawn, execFileSync } from 'node:child_process'
@@ -6,9 +8,11 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import {
+  cpSync,
   mkdtempSync,
   realpathSync,
   readFileSync,
+  renameSync,
   writeFileSync,
   existsSync,
   mkdirSync,
@@ -36,7 +40,13 @@ test('folder CLI starts once, preserves human files, runs in worktrees and reope
   const base = realpathSync(mkdtempSync(join(tmpdir(), 'df-project-')))
   const root = join(base, 'source')
   mkdirSync(root)
-  const entry = resolve('bin/dev-factory.js')
+  // Exercise the same hidden parent directory as an npx installation.
+  const pkg = join(base, '.npm/_npx/test/node_modules/dev-factory')
+  mkdirSync(pkg, { recursive: true })
+  for (const name of ['bin', 'server', 'package.json'])
+    cpSync(resolve(name), join(pkg, name), { recursive: true })
+  for (const name of ['src', 'dist', 'node_modules']) symlinkSync(resolve(name), join(pkg, name), 'dir')
+  const entry = join(pkg, 'bin/dev-factory.js')
   const opts = {
     cwd: root,
     env: {
@@ -53,8 +63,13 @@ test('folder CLI starts once, preserves human files, runs in worktrees and reope
     encoding: 'utf8',
   }
   writeFileSync(join(base, 'gh'), '#!/bin/sh\necho fixture-user\n', { mode: 0o700 })
+  const opener = join(base, process.platform === 'darwin' ? 'open' : 'xdg-open')
+  const capture = opener + '.url'
+  writeFileSync(opener, '#!/bin/sh\necho "$1" > "$0.url"\n', { mode: 0o700 })
   const git = (...args) => execFileSync('git', args, opts).trim()
-  const cli = (...args) => execFileSync(process.execPath, [entry, ...args], opts)
+  const cliAt = (cwd, ...args) =>
+    execFileSync(process.execPath, [entry, ...args], { ...opts, cwd, timeout: 20000 })
+  const cli = (...args) => cliAt(root, ...args)
   const local = join(root, '.factory/.local/instance.json')
   let child, url
   const stop = async () => {
@@ -76,13 +91,23 @@ test('folder CLI starts once, preserves human files, runs in worktrees and reope
       }
     rmSync(base, { recursive: true, force: true })
   })
-  const start = async () => {
+  const start = async (cwd = root) => {
     child = spawn(process.execPath, [entry, '--no-open'], {
       ...opts,
+      cwd,
       stdio: ['ignore', 'ignore', 'inherit'],
     })
-    for (let i = 0; i < 160 && !existsSync(local) && child.exitCode == null; i++) await sleep(100)
-    url = 'http://127.0.0.1:' + JSON.parse(readFileSync(local)).port
+    for (let i = 0; i < 160 && child.exitCode == null; i++) {
+      if (existsSync(local)) {
+        const instance = JSON.parse(readFileSync(local))
+        if (instance.pid === child.pid) {
+          url = 'http://127.0.0.1:' + instance.port
+          return
+        }
+      }
+      await sleep(100)
+    }
+    assert.fail('Dashboard did not start in the main checkout')
   }
   const api = async (path, body) => {
     const res = await fetch(url + '/api/' + path, {
@@ -98,6 +123,15 @@ test('folder CLI starts once, preserves human files, runs in worktrees and reope
   assert.match(cli('doctor'), /fixture-user/)
   assert.ok(!existsSync(join(root, '.factory')))
   await start()
+  const index = readFileSync(join(pkg, 'dist/index.html'), 'utf8')
+  for (const path of ['/', '/overview', '/runs/abc', '/inbox?filter=Approvals', '/docs/setup']) {
+    const response = await fetch(url + path)
+    assert.equal(response.status, 200, path)
+    assert.equal(await response.text(), index, path)
+  }
+  const unknown = await fetch(url + '/api/missing/route', { headers: { 'X-Foundry': '1' } })
+  assert.equal(unknown.status, 404)
+  assert.match(unknown.headers.get('content-type'), /application\/json/)
   assert.match(cli('--no-open'), /Already running/)
   const { id } = await api('project/setup', {
     name: 'Local',
@@ -111,6 +145,8 @@ test('folder CLI starts once, preserves human files, runs in worktrees and reope
   assert.equal(git('ls-files'), '')
   assert.equal(git('check-ignore', '.factory/.local/instance.json'), '.factory/.local/instance.json')
   assert.equal(parse(readFileSync(join(root, '.factory/factory.yaml'), 'utf8')).name, 'Local')
+  git('add', '.factory/.gitignore', '.factory/factory.yaml')
+  git('commit', '-qm', 'Share the blueprint')
   assert.match(cli('run', 'Make a change'), /Queued/)
   let run
   for (let i = 0; i < 160; i++) {
@@ -126,8 +162,93 @@ test('folder CLI starts once, preserves human files, runs in worktrees and reope
   assert.ok(!existsSync(join(root, 'result.txt')))
   assert.match(cli('worktrees'), /factory-/)
   assert.match(cli('logs', '1'), /Implement/)
+  const nested = join(run.worktree, 'nested folder')
+  mkdirSync(nested)
+  const privateDir = join(run.worktree, '.factory/.local')
+  assert.ok(cliAt(nested).includes('Already running · ' + url))
+  for (let i = 0; i < 40 && !existsSync(capture); i++) await sleep(50)
+  assert.equal(new URL(readFileSync(capture, 'utf8').trim()).href, new URL(url).href)
+  assert.ok(!existsSync(privateDir))
+  // Older launchers may have left an unfinished setup in the worktree.
+  mkdirSync(privateDir)
+  writeFileSync(join(privateDir, 'instance.json'), '{}')
+  writeFileSync(join(privateDir, 'foundry.sqlite'), 'untouched')
+  writeFileSync(join(run.worktree, '.factory/factory.yaml'), 'stale: worktree copy')
+  assert.match(cliAt(nested, 'logs', '1'), /Implement/)
+  assert.ok(cliAt(nested, 'doctor').includes('dev-factory · ' + root + '\n'))
+  const client = new Client({ name: 'test-client', version: '1' })
+  await client.connect(
+    new StdioClientTransport({ command: process.execPath, args: [entry, 'mcp'], cwd: nested }),
+  )
+  try {
+    const list = await client.listTools()
+    assert.ok(list.tools.some((t) => t.name === 'factory_create_run'))
+    const request = {
+      name: 'factory_create_run',
+      arguments: {
+        title: 'Test approval',
+        task: 'Verify the full queue path.',
+        reason: 'Exercise project MCP.',
+      },
+    }
+    const proposed = JSON.parse((await client.callTool(request)).content[0].text)
+    assert.equal(proposed.needsApproval, true)
+    assert.equal(proposed.number, 2)
+    assert.equal(JSON.parse((await client.callTool(request)).content[0].text).duplicate, true)
+    assert.equal(
+      (
+        await client.callTool({
+          name: 'factory_create_run',
+          arguments: { ...request.arguments, cli: 'claude' },
+        })
+      ).isError,
+      true,
+    )
+    const second = {
+      ...request.arguments,
+      title: 'Reject proposal',
+      task: 'This follow-up must never run.',
+    }
+    await client.callTool({ name: 'factory_propose_improvement', arguments: second })
+    const declined = (await api(id)).runs[0]
+    await api(id + '/runs/' + declined.id, { action: 'cancel', expected: declined.updated })
+  } finally {
+    await client.close()
+  }
   await stop()
-  await start()
+  // A blueprint alone must not redirect a standalone worktree's factory.
+  const parentLocal = join(root, '.factory/.local')
+  renameSync(parentLocal, join(base, 'saved-local'))
+  try {
+    assert.ok(cliAt(nested, 'doctor').includes('dev-factory · ' + run.worktree + '\n'))
+  } finally {
+    renameSync(join(base, 'saved-local'), parentLocal)
+  }
+  await start(nested)
+  assert.equal((await api('project/identity')).root, root)
   assert.equal((await api('factories')).project.configured, true)
+  assert.equal((await api('factories')).list[0].id, id)
   assert.match(cli('status'), /#1 Completed/)
+  assert.match(cliAt(nested, 'status'), /#1 Completed/)
+  assert.equal(readFileSync(join(privateDir, 'foundry.sqlite'), 'utf8'), 'untouched')
+  assert.equal(readFileSync(join(privateDir, 'instance.json'), 'utf8'), '{}')
+  const afterRestart = (await api(id)).runs
+  assert.equal(afterRestart.find((r) => r.number === 3).status, 'Cancelled')
+  const pending = afterRestart.find((r) => r.number === 2)
+  assert.equal(pending.status, 'Waiting')
+  assert.equal(pending.worktree, undefined)
+  assert.equal(pending.proposal.agent, 'External MCP client')
+  const path = id + '/runs/' + pending.id
+  await assert.rejects(api(path, { action: 'approve', expected: 0 }), /changed/)
+  await api(path, { action: 'approve', expected: pending.updated })
+  let childRun
+  for (let i = 0; i < 130; i++) {
+    childRun = await api(path)
+    if (!['Queued', 'Running'].includes(childRun.status)) break
+    await sleep(150)
+  }
+  assert.equal(childRun.status, 'Completed', childRun.error)
+  assert.equal(childRun.history[0].approvedGroup, 'Intake')
+  assert.ok(childRun.worktree && childRun.worktree !== run.worktree)
+  assert.equal(git('-C', childRun.worktree, 'diff', '--cached', '--name-only'), 'result.txt')
 })
