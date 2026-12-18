@@ -1981,6 +1981,29 @@ fieldset.stageFields {
   font-size: 12px;
   margin-top: 3px;
 }
+.worktree {
+  gap: 12px;
+  padding: 16px;
+}
+.worktree .btn {
+  min-width: 96px;
+  padding: 0 9px;
+  gap: 6px;
+  font-size: 12px;
+}
+.worktree code {
+  color: var(--soft);
+  user-select: all;
+}
+.worktree code span {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
+}
+.worktree code span:last-child {
+  color: #f4f5f7;
+  font-weight: 550;
+}
 .expandRun {
   margin-left: auto;
   margin-right: 12px;

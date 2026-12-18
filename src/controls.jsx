@@ -1207,6 +1207,53 @@ function RunFrame({ full, id, number, children }) {
   )
 }
 
+function Worktree({ path }) {
+  const [status, setStatus] = useState('')
+  useEffect(() => {
+    if (status !== 'copied') return
+    const timer = setTimeout(() => setStatus(''), 2000)
+    return () => clearTimeout(timer)
+  }, [status])
+
+  async function copyPath() {
+    try {
+      await navigator.clipboard.writeText(path)
+      setStatus('copied')
+    } catch {
+      setStatus('manual')
+    }
+  }
+
+  return (
+    <section className="panel pad worktree" aria-label="Git worktree">
+      <div className="between wrap">
+        <h3 className="flex">
+          <GitBranch color="var(--lime)" /> Git worktree
+        </h3>
+        <button type="button" className="btn" onClick={copyPath} aria-live="polite">
+          {status === 'copied' ? (
+            <>
+              <Check color="var(--lime)" /> Copied
+            </>
+          ) : (
+            <>
+              <Copy /> Copy path
+            </>
+          )}
+        </button>
+      </div>
+      <code dir="ltr">
+        {path.split(/(?<=[/\\])/).map((part, i) => (
+          <span key={i}>{part}</span>
+        ))}
+      </code>
+      {status === 'manual' && (
+        <p role="status">Clipboard unavailable. Select the path and copy it manually.</p>
+      )}
+    </section>
+  )
+}
+
 export function Run({ id, full = false }) {
   const { f, open, perform, busy, notify, root } = useApp()
   const [r, R] = useState(),
@@ -1392,20 +1439,7 @@ export function Run({ id, full = false }) {
           )}
           {full && <Dependencies run={r} refresh={refresh} />}
           <Proof r={r} />
-          {r.worktree && (
-            <div className="entry">
-              <h3>Git worktree</h3>
-              <code style={{ overflowWrap: 'anywhere' }}>{r.worktree}</code>
-              <button
-                className="link"
-                onClick={() =>
-                  navigator.clipboard.writeText(r.worktree).then(() => notify('Worktree path copied'))
-                }
-              >
-                Copy path <Copy />
-              </button>
-            </div>
-          )}
+          {r.worktree && <Worktree key={r.worktree} path={r.worktree} />}
           {r.activity?.length > 0 && (
             <details ref={logRef} className="entry">
               <summary>Command activity</summary>
