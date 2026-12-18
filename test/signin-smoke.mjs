@@ -40,7 +40,7 @@ try {
   await page.route('**/api/factories*',async route=>{
    const res=await route.fetch()
    const json=await res.json()
-   if(json.runners) Object.assign(json.runners.claude,{ready:false,account:null,message:'Account login required'})
+   if(json.runners) Object.assign(json.runners.codex,{ready:false,account:null,message:'Account login required'})
    await route.fulfill({response:res,json})
   })
   await page.goto('http://127.0.0.1:' + port)
@@ -64,22 +64,20 @@ try {
   assert.equal(await dialog.getByLabel('Starting pipeline').inputValue(), 'loop')
   await dialog.getByLabel('Factory name').fill('Browser test')
   await dialog.getByLabel('Local Git repository').fill(repo)
+  await dialog.getByLabel('Coding CLI').selectOption('codex')
   await click('Create factory')
 
   await click('New run')
   await dialog.locator('textarea').fill('Provider choice test')
-  const cj=dialog.getByRole('radio',{name:/^Claude Code/})
-  const cx=dialog.getByRole('radio',{name:/^Codex ChatGPT Default/})
-  assert.ok(await cx.isChecked())
-  assert.ok(await button('Start run').isEnabled())
-  await cj.check()
-  assert.ok(await button('Start run').isDisabled())
+  assert.ok(await button('Create run').isDisabled())
+  assert.equal(await dialog.getByRole('radio').count(),0)
   await click('Check sign-ins')
   await click('Back to task')
   assert.equal(await dialog.locator('textarea').inputValue(),'Provider choice test')
-  await cx.check()
-  assert.ok(await button('Start run').isEnabled())
-  console.log('Signed-out choice blocks only its own runs and preserves draft after sign-in settings')
+  await dialog.getByText('Advanced options').click()
+  await dialog.getByRole('radio',{name:/^Claude Code/}).check()
+  assert.ok(await button('Create run').isEnabled())
+  console.log('Missing sign-in is visible while collapsed and can be resolved by a connected provider.')
 } catch (e) {
   const p = browser?.contexts()[0]?.pages()[0]
   console.error(

@@ -1845,13 +1845,6 @@ fieldset.stageFields {
   font-size: 13px;
   line-height: 18px;
 }
-.parallelRoute {
-  color: var(--lime);
-  background: #a5d9860c;
-  border: 1px solid #47593b;
-  border-radius: 6px;
-  padding: 4px 8px;
-}
 .route {
   align-items: center;
 }
@@ -2251,6 +2244,41 @@ fieldset.stageFields {
   min-height: 38px;
 }
 
+.runOptions > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--soft);
+  cursor: pointer;
+  list-style: none;
+}
+.runOptions > summary::-webkit-details-marker {
+  display: none;
+}
+.runOptions > summary:hover {
+  color: var(--lime);
+}
+.runOptions > summary svg {
+  flex: none;
+}
+.runOptions[open] > summary svg {
+  transform: rotate(90deg);
+}
+.runOptions > summary span {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--lime);
+  text-align: right;
+}
+.runOptionsBody {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--edge);
+}
 .runProvider {
   margin: 0;
   padding: 0;
@@ -2325,7 +2353,6 @@ fieldset.stageFields {
   grid-column: 1/-1;
 }
 .runProvider .providerHint,
-.runProvider .warning,
 .providerAssignments,
 .providerAssignments p {
   margin: 8px 0 0;

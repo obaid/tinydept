@@ -49,7 +49,9 @@ In **New run**, use **Attach files**, drop files on the task box or paste a scre
 
 ### Inbox and run settings
 
-In **New run → Run with**, the selected option shows the agent and its signed-in subscription. **Default** follows the factory configuration. For projects using both providers, **Use stage settings** keeps each stage and scorer on its assigned provider. Choosing a different provider applies to this run only. Batches always follow factory settings.
+In **New run**, describe the task, attach references or add blockers, then select **Create run**. The factory uses each agent’s and scorer’s configured provider and model. Runs wait for blockers and available capacity, then start automatically.
+
+Expand **Advanced options** to queue multiple tasks, skip optional stages or switch providers for one run. In a mixed factory, **Use stage settings** restores the configured assignments. Collapsing the section keeps your choices. Batches always use factory settings.
 
 For new runs, a read-only **Triage** stage checks the requested outcome before Spec starts. If the task could mean different things, Triage asks in **Inbox**. For example, “Update the homepage hero” could mean a redesign or a copy change. Submit your answers to rerun Triage and pass the confirmed scope to Spec. Clear requests continue automatically unless you configured an approval.
 
@@ -206,7 +208,7 @@ Editing stages must leave a nonempty cumulative patch relative to the starting c
 
 ### Runs and activity
 
-- **New run → Queue multiple tasks** takes one independent task per line, up to 12. The default is two active runs per factory. Each starts from the current committed HEAD when its first stage starts. Update the source clone yourself when you want newer GitHub changes. For dependent changes apply the first patch before starting the next task.
+- **New run → Advanced options → Queue multiple tasks** takes one independent task per line, up to 12. The default is two active runs per factory. Each starts from the current committed HEAD when its first stage starts. Update the source clone yourself when you want newer GitHub changes. For dependent changes apply the first patch before starting the next task.
 - **Activity** lists up to 500 recent events. Filter by run for the full history, select an event to inspect its run, or export the filtered rows as JSON. Times are Unix milliseconds. Logs may contain private prompts, file names, commands and commit IDs. Protect exports and the runner data directory. The local history is editable by the machine owner.
 - **Activity → Verified** shows Claude initialization events. Foundry preflights the CLI login, strips API credentials from the child environment and requires the stream to report `apiKeySource` equal to `none` before accepting a response. This checks credential selection. Extra usage and subscription limits remain account settings. See [Anthropic’s guidance for print mode](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan).
 

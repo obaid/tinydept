@@ -9,7 +9,7 @@ import { Shipping } from './Shipping'
 import { beforeShip } from './delivery.js'
 import { StartingLoop, Loops, Outcome } from './Loops'
 import { Signins } from './Signins'
-import { groups, group, clarifies, together } from './groups'
+import { group, clarifies, together } from './groups'
 import React, { useState, useEffect } from 'react'
 import { parse, stringify } from 'yaml'
 import {
@@ -1109,7 +1109,7 @@ function NewFactory() {
     </Modal>
   )
 }
-function RunProvider({ configured, plan, value, set, batch, connect, missing }) {
+function RunProvider({ configured, plan, value, set, batch }) {
   const { root, busy } = useApp()
   const mixed = configured.length > 1
   const ordered = mixed
@@ -1178,14 +1178,6 @@ function RunProvider({ configured, plan, value, set, batch, connect, missing }) 
           this run only.
         </p>
       )}
-      {!!missing.length && (
-        <p className="warning" role="alert">
-          {missing.map((key) => root.runners[key].name + ' · ' + root.runners[key].message).join(', ')}.{' '}
-          <button type="button" className="inline" onClick={connect}>
-            Check sign-ins
-          </button>
-        </p>
-      )}
     </fieldset>
   )
 }
@@ -1211,6 +1203,9 @@ function NewRun({ value }) {
   const configured = [...new Set(plan.map((a) => a.cli || 'codex'))]
   const override = !batch && (configured.length !== 1 || configured[0] !== cli) ? cli : ''
   const missing = (override ? [override] : configured).filter((key) => !root.runners[key].ready)
+  const activeOptions = batch
+    ? ['Batch']
+    : [override && cliName(override), skipSpec && 'Skipping optional stages'].filter(Boolean)
   const [connecting, setConnecting] = useState(false)
   if (connecting)
     return (
@@ -1244,24 +1239,6 @@ function NewRun({ value }) {
           <GitBranch /> {f.github || f.repo}
         </div>
         <TaskInput files={files} setFiles={setFiles} batch={batch} prompt={prompt} change={P} />
-        <Toggle
-          value={batch}
-          set={(v) => {
-            B(v)
-            C('')
-            S(false)
-          }}
-        >
-          Queue multiple tasks
-        </Toggle>
-        {batch && (
-          <p className={tasks.length > 12 ? 'warning' : ''}>
-            Up to 12 tasks. Each uses the saved blueprint and a separate checkout.{' '}
-            {f.config.maxConcurrentRuns === 1
-              ? 'Tasks run one at a time.'
-              : 'Up to ' + f.config.maxConcurrentRuns + ' tasks can run at once.'}
-          </p>
-        )}
         {blockers.map((b) => (
           <div className="dependency" key={b.run}>
             <strong>
@@ -1291,39 +1268,57 @@ function NewRun({ value }) {
             done()
           }}
         />
-        <RunProvider
-          missing={missing}
-          configured={configured}
-          plan={plan}
-          value={override}
-          set={C}
-          batch={batch}
-          connect={() => setConnecting(true)}
-        />
-        {!batch && f.config.agents.some((a) => a.enabled && a.optional) && (
-          <Toggle value={skipSpec} set={S}>
-            Skip optional stages
-          </Toggle>
+        <details className="runOptions">
+          <summary>
+            <CaretRight size={16} aria-hidden="true" />
+            Advanced options
+            {!!activeOptions.length && <span>{activeOptions.join(' · ')}</span>}
+          </summary>
+          <div className="runOptionsBody">
+            <Toggle
+              value={batch}
+              set={(v) => {
+                B(v)
+                C('')
+                S(false)
+              }}
+            >
+              Queue multiple tasks
+            </Toggle>
+            {batch && (
+              <p className={tasks.length > 12 ? 'warning' : ''}>
+                Up to 12 tasks. Each uses the saved blueprint and a separate checkout.{' '}
+                {f.config.maxConcurrentRuns === 1
+                  ? 'Tasks run one at a time.'
+                  : 'Up to ' + f.config.maxConcurrentRuns + ' tasks can run at once.'}
+              </p>
+            )}
+            <RunProvider configured={configured} plan={plan} value={override} set={C} batch={batch} />
+            {!batch && f.config.agents.some((a) => a.enabled && a.optional) && (
+              <Toggle value={skipSpec} set={S}>
+                Skip optional stages
+              </Toggle>
+            )}
+            <p>Plan limits and extra usage settings apply. Publishing is manual.</p>
+          </div>
+        </details>
+        {!!missing.length && (
+          <p className="warning" role="alert">
+            {missing.map((key) => root.runners[key].name + ' · ' + root.runners[key].message).join(', ')}
+            .{' '}
+            <button type="button" className="inline" onClick={() => setConnecting(true)}>
+              Check sign-ins
+            </button>
+          </p>
         )}
-        <div className="route">
-          {groups({ config: f.config, skipSpec: !batch && skipSpec }).map((g, k) => (
-            <React.Fragment key={k}>
-              {k > 0 && <span aria-hidden>→</span>}
-              <span className={g.length > 1 ? 'parallelRoute' : ''}>
-                {g.map((i) => f.config.agents[i].stage).join(' + ')}
-                {g.some((i) => f.config.agents[i].gate) ? ' *' : ''}
-              </span>
-            </React.Fragment>
-          ))}
-        </div>
-        {f.config.agents.some((a, i) => a.gate && a.enabled && !(skipSpec && a.optional)) && (
-          <p>* Pauses for your approval</p>
-        )}
-        <p>Plan limits and extra usage settings apply. Publishing is manual.</p>
         <Submit
           disabled={drafting || !prompt.trim() || (batch && tasks.length > 12) || missing.length > 0}
         >
-          {batch ? 'Queue ' + tasks.length + (tasks.length === 1 ? ' task' : ' tasks') : 'Start run'}
+          {batch && tasks.length !== 1
+            ? tasks.length
+              ? 'Create ' + tasks.length + ' runs'
+              : 'Create runs'
+            : 'Create run'}
         </Submit>
       </Form>
     </Modal>
