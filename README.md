@@ -36,7 +36,7 @@ Use Ctrl+C to leave the log stream. The dashboard must be running for `status`, 
 
 ### Inbox and run settings
 
-Open **Inbox** from the sidebar or bell. Questions, stage approvals, pending PRs and failures appear there. **Answered** links to previous answers in the run. An operator or administrator can answer questions. Viewers can read them.
+Open **Inbox** from the sidebar or bell. Each run has a thread for questions, replies, stage approvals, blockers, pending PRs and failures. Select a thread in the list or use the run selector on small screens. **Answered** shows runs with saved replies. Unsent drafts stay in memory while switching threads or filters and clear when you leave Inbox or reload. An operator or administrator can answer questions. Viewers can read them.
 
 - An agent can pause any normal stage to ask for input. Choose a suggested response or type your own answer for each question. Select **Send answers** to save them in run history and resume. Leave credentials out of replies. The answers are passed to subsequent agents.
 - When one or more parallel agents ask for input, all questions arrive together. Temporary edits from that group are discarded. All its stages run again against the same input with the answers. Existing approved changes from earlier groups remain intact. A replay can repeat external tool calls, so use read-only or idempotent tools.

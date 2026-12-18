@@ -102,7 +102,7 @@ export default function Setup() {
       <div className="setupFrame">
         <header>
           <div>
-            <img src="/mark.svg" alt="" width="25" />
+            <img src="/mark.svg" alt="" width="28" />
             dev-factory
           </div>
           <small>

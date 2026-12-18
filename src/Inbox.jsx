@@ -1,25 +1,78 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import {
+  ArrowBendUpLeft,
   ArrowRight,
   ArrowUpRight,
   ChatsCircle,
   CheckCircle,
   Clock,
   GitPullRequest,
+  LockSimple,
   PaperPlaneTilt,
-  WarningCircle,
   Tray,
+  WarningCircle,
 } from '@phosphor-icons/react'
-import { api, useApp, ago } from './common'
+import { api, useApp, ago, Select, statusIcons } from './common'
+import { Machine, shades } from './Machines'
 import { needsAttention, needsPr } from './delivery'
+import { group } from './groups'
 import './inbox.css'
 
-export function Questions({ run, after }) {
+function Time({ at }) {
+  if (!at) return null
+  const date = new Date(at)
+  return (
+    <time dateTime={date.toISOString()} title={date.toLocaleString()}>
+      {ago(at)}
+    </time>
+  )
+}
+
+function inlineCode(text) {
+  return text.split(/`([^`\n]+)`/).map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part))
+}
+
+function Question({ q, agent, at, index, count, children }) {
+  const color = q.step % shades.length
+  return (
+    <div className="ask" style={{ '--agent': shades[color] }}>
+      <div className="threadSprite">
+        <Machine i={color} />
+      </div>
+      <div className="messageBody">
+        <div className="messageText">
+          <div className="askMeta">
+            <b>{q.agent || agent?.name}</b>
+            <span>{q.stage || agent?.stage}</span>
+            <Time at={at} />
+            {count > 1 && (
+              <small>
+                {index + 1} of {count}
+              </small>
+            )}
+          </div>
+          <h3>{inlineCode(q.question)}</h3>
+          {q.evidence && <p>{inlineCode(q.evidence)}</p>}
+          {q.recommendation && (
+            <p className="askAdvice">
+              <b>Recommendation</b> {inlineCode(q.recommendation)}
+            </p>
+          )}
+        </div>
+        {children && <div className="threadReply">{children}</div>}
+      </div>
+    </div>
+  )
+}
+
+export function Questions({ run, after, draft, onDraft }) {
   const { f, perform, busy, root } = useApp()
-  const [values, set] = useState({})
+  const [local, setLocal] = useState([])
   const editable = root.actor.role !== 'viewer'
-  const answers = run.questions.map((_, i) => values[i] || '')
-  const update = (i, value) => set((previous) => ({ ...previous, [i]: value }))
+  const answers = run.questions.map((_, i) => (draft ?? local)[i] || '')
+  const stages = run.stages ?? group(run).map((i) => run.config.agents[i].stage)
+  const ready = answers.filter((v) => v.trim()).length
+  const update = (i, value) => (onDraft || setLocal)(answers.with(i, value))
   const path = f.id + '/runs/' + run.id
   const submit = () =>
     perform(
@@ -29,72 +82,143 @@ export function Questions({ run, after }) {
     )
   return (
     <section className="questions" aria-label="Agent questions">
-      {run.questions.map((q, i) => {
-        const agent = run.config?.agents[q.step]
-        return (
-          <div className="ask" key={i}>
-            <div className="askMeta">
-              {q.agent || agent?.name} · {q.stage || agent?.stage}{' '}
-              <span>
-                {i + 1} of {answers.length}
-              </span>
-            </div>
-            <h3>{q.question}</h3>
-            {q.evidence && <p className="askEvidence">{q.evidence}</p>}
-            {q.recommendation && (
-              <p className="askAdvice">
-                <b>Recommendation</b> {q.recommendation}
-              </p>
-            )}
-            {editable && (
-              <>
-                {!!q.options.length && (
-                  <div className="choices">
-                    {q.options.map((option, n) => (
-                      <button
-                        key={n}
-                        className="btn"
-                        aria-pressed={answers[i] === option}
-                        onClick={() => update(i, option)}
-                      >
-                        {option}
-                      </button>
-                    ))}
-                  </div>
-                )}
+      {run.questions.map((q, i) => (
+        <Question
+          key={i}
+          q={q}
+          agent={run.config?.agents[q.step]}
+          at={run.updated}
+          index={i}
+          count={answers.length}
+        >
+          {editable && (
+            <>
+              {!!q.options.length && (
+                <div className="choices">
+                  {q.options.map((option, n) => (
+                    <button
+                      key={n}
+                      className="btn"
+                      disabled={busy}
+                      aria-pressed={answers[i] === option}
+                      onClick={() => update(i, option)}
+                    >
+                      {option}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="replyBox">
+                <ArrowBendUpLeft size={17} />
                 <textarea
                   aria-label={'Answer to ' + q.question}
-                  rows={2}
+                  rows={1}
                   value={answers[i]}
                   maxLength={2000}
                   disabled={busy}
                   onChange={(e) => update(i, e.target.value)}
-                  placeholder="Write your answer…"
+                  placeholder="Write a reply…"
                 />
-              </>
-            )}
-          </div>
-        )
-      })}
+              </div>
+            </>
+          )}
+        </Question>
+      ))}
       {editable ? (
         <div className="askFooter">
-          <span>
-            Answers are saved to this run. The current stage will run again. Parallel stages repeat
-            together.
-          </span>
-          <button
-            className="btn primary"
-            onClick={submit}
-            disabled={busy || answers.some((v) => !v.trim())}
-          >
-            <PaperPlaneTilt />
-            Send answers
+          <div>
+            <b aria-live="polite">
+              {ready === answers.length && <CheckCircle weight="fill" />}
+              {ready} of {answers.length} {answers.length === 1 ? 'reply' : 'replies'} ready
+            </b>
+            <p>Sending restarts {stages.join(' + ') || 'the current stage group'}.</p>
+          </div>
+          <button className="btn primary" onClick={submit} disabled={busy || ready !== answers.length}>
+            <PaperPlaneTilt /> Send answers
           </button>
         </div>
       ) : (
         <p>Only operators and admins can answer.</p>
       )}
     </section>
+  )
+}
+
+// Fetch only the selected run. Keep the factory polling response small.
+function History({ run }) {
+  const { f } = useApp()
+  const [detail, setDetail] = useState()
+  const [retry, setRetry] = useState(0)
+  // Running stages stream log updates that don't change the conversation.
+  const version = run.status === 'Running' ? run.answered : run.updated
+  useEffect(() => {
+    let active = true
+    api(f.id + '/runs/' + run.id).then(
+      (data) => {
+        if (active) setDetail(data)
+      },
+      () => {
+        if (active) setDetail(null)
+      },
+    )
+    return () => {
+      active = false
+    }
+  }, [f.id, run.id, version, retry])
+
+  if (detail === null)
+    return (
+      <button className="link historyRetry" onClick={() => setRetry(retry + 1)}>
+        Couldn’t load earlier messages. Retry
+      </button>
+    )
+  if (!detail) return run.answered ? <p role="status">Loading replies…</p> : null
+  const entries = [
+    ...detail.history.filter((h) => h.user),
+    ...(detail.activity || []).filter((a) => ['github', 'outcome'].includes(a.kind)),
+  ].sort((a, b) => a.at - b.at)
+  if (!entries.length) return null
+  const messages = (
+    <section className="threadHistory" aria-label="Earlier messages">
+      {entries.map((h, i) =>
+        h.decisions ? (
+          h.decisions.map((q, j) => (
+            <Question
+              key={i + '-' + j}
+              q={q}
+              agent={detail.config.agents[q.step]}
+              index={j}
+              count={h.decisions.length}
+            >
+              <div className="sentReply">
+                <div className="askMeta">
+                  <b>{h.author || 'Operator'}</b>
+                  <Time at={h.at} />
+                </div>
+                <p>{q.answer}</p>
+              </div>
+            </Question>
+          ))
+        ) : (
+          <div key={i} className="threadNote">
+            {h.approvedGroup ? <CheckCircle weight="fill" color="var(--lime)" /> : <ChatsCircle />}
+            <div>
+              <b>{h.author || h.by || 'Foundry'}</b>{' '}
+              {h.approvedGroup ? 'approved ' + h.approvedGroup : h.text}
+            </div>
+            <Time at={h.at} />
+          </div>
+        ),
+      )}
+    </section>
+  )
+  const count = entries.reduce((n, h) => n + (h.decisions?.length || 1), 0)
+  if (count <= 3 || !needsAttention(run)) return messages
+  return (
+    <details className="earlierThread">
+      <summary>View {count} earlier messages</summary>
+      {messages}
+    </details>
   )
 }
 
@@ -105,11 +229,161 @@ function category(r) {
   if (r.status === 'Failed' || r.shipError) return 'Failures'
   return 'Approvals'
 }
+
+function request(r) {
+  if (!needsAttention(r))
+    return {
+      icon: statusIcons[r.status] || CheckCircle,
+      label: r.status,
+      action: 'Open run',
+      tone: r.status === 'Completed' ? 'done' : 'inactive',
+    }
+  switch (category(r)) {
+    case 'Blocked':
+      return {
+        icon: LockSimple,
+        label: 'Blocked by ' + r.blockers.map((b) => '#' + b.run).join(', '),
+        action: 'Manage blockers',
+        body: r.blockers
+          .map(
+            (b) =>
+              '#' +
+              b.run +
+              ' · ' +
+              b.reason +
+              ' · ' +
+              b.by +
+              ' · ' +
+              (b.until === 'confirmed' ? 'Manual confirmation' : 'Wait for success'),
+          )
+          .join('\n'),
+      }
+    case 'Questions':
+      return { icon: ChatsCircle, label: 'Needs answers', action: 'Open run' }
+    case 'Failures':
+      return {
+        icon: WarningCircle,
+        label: 'Needs attention',
+        action: 'Inspect failure',
+        tone: 'fail',
+        body: r.shipError || r.error || 'This run failed.',
+      }
+    default: {
+      if (needsPr(r)) {
+        const label = 'PR #' + r.pr.split('/').at(-1)
+        return {
+          icon: GitPullRequest,
+          label,
+          action: 'Review ' + label,
+          body: 'Check the current revision and CI results before approving.',
+        }
+      }
+      return {
+        icon: Clock,
+        label: r.intake ? 'Intake approval' : (r.stages || [r.stage]).join(' + ') + ' approval',
+        action: 'Review',
+        body: r.intake
+          ? 'Review the external request before starting agents.'
+          : r.reviewers?.join(' + ') + ' submitted work for review.',
+      }
+    }
+  }
+}
+
+function Threads({ rows, selected, select, drafts }) {
+  return (
+    <>
+      <nav className="threadList" aria-label="Run threads">
+        {rows.map((r) => {
+          const { icon: Icon, label, tone } = request(r)
+          return (
+            <button
+              key={r.id}
+              aria-current={r === selected ? 'true' : undefined}
+              onClick={() => select(r.id)}
+            >
+              <span className="threadNumber">
+                Run #{r.number}
+                <Time at={r.updated} />
+              </span>
+              <strong>{r.title}</strong>
+              <span className={'inboxLabel ' + (tone || '')}>
+                <Icon weight="fill" />
+                {label}
+              </span>
+              {drafts[r.id]?.updated === r.updated && <small>Draft</small>}
+            </button>
+          )
+        })}
+      </nav>
+      <div className="threadPicker">
+        <Select label="Run thread" value={selected.id} onChange={select}>
+          {rows.map((r) => (
+            <option key={r.id} value={r.id}>
+              #{r.number} · {r.title} · {request(r).label}
+            </option>
+          ))}
+        </Select>
+      </div>
+    </>
+  )
+}
+
+function Thread({ run, drafts, setDrafts }) {
+  const { open } = useApp()
+  const { icon: Icon, label, action, body, tone } = request(run)
+  const draft = drafts[run.id]
+  const save = (values) =>
+    setDrafts((prev) => {
+      const next = { ...prev }
+      if (values.some((v) => v.length)) next[run.id] = { updated: run.updated, values }
+      else delete next[run.id]
+      return next
+    })
+  return (
+    <article className="panel inboxItem" aria-label={'Run #' + run.number + ' thread'}>
+      <div className="inboxHeader">
+        <div>
+          <div className="threadNumber">
+            Run #{run.number}
+            <span className={'inboxLabel ' + (tone || '')}>
+              <Icon size={16} weight="fill" />
+              {label}
+            </span>
+          </div>
+          <h2>{run.title}</h2>
+        </div>
+        <button className="btn" onClick={() => open('Run', run.id)}>
+          {action} <ArrowUpRight />
+        </button>
+      </div>
+      <History run={run} />
+      {body && (
+        <div className="threadNote">
+          <Icon />
+          <div>{body}</div>
+          <Time at={run.updated} />
+        </div>
+      )}
+      {category(run) === 'Questions' && (
+        <Questions
+          key={run.updated}
+          run={run}
+          draft={draft?.updated === run.updated ? draft.values : []}
+          onDraft={save}
+          after={() => save([])}
+        />
+      )}
+    </article>
+  )
+}
+
 export function Inbox() {
-  const { f, open } = useApp()
+  const { f } = useApp()
   const [filter, show] = useState('All')
-  const items = f.runs.filter(needsAttention).sort((a, b) => a.number - b.number)
-  const answered = filter === 'Answered'
+  const [selected, select] = useState()
+  const [drafts, setDrafts] = useState({})
+  const items = f.runs.filter(needsAttention).sort((a, b) => b.updated - a.updated)
   const list = (k) =>
     k === 'Answered'
       ? f.runs.filter((r) => r.answered)
@@ -117,9 +391,14 @@ export function Inbox() {
         ? items
         : items.filter((r) => category(r) === k)
   const rows = list(filter)
+  const current = rows.find((r) => r.id === selected) || rows[0]
+  // A new incoming run must not replace a conversation in progress.
+  useEffect(() => {
+    if (current) select(current.id)
+  }, [current?.id])
   return (
     <div className="inbox">
-      <div className="inboxTabs" aria-label="Filter inbox">
+      <div className="inboxTabs" role="group" aria-label="Filter inbox">
         {categories.map((k) => (
           <button key={k} aria-pressed={filter === k} onClick={() => show(k)}>
             {k}
@@ -127,108 +406,28 @@ export function Inbox() {
           </button>
         ))}
       </div>
-      {rows.length === 0 && (
+      {current ? (
+        <div className={'inboxContent' + (rows.length > 1 ? ' multiple' : '')}>
+          {rows.length > 1 && <Threads rows={rows} selected={current} select={select} drafts={drafts} />}
+          <Thread key={current.id} run={current} drafts={drafts} setDrafts={setDrafts} />
+        </div>
+      ) : (
         <div className="panel inboxEmpty">
           <Tray size={36} />
           <h2>
             {filter === 'All'
               ? 'You’re all caught up'
-              : answered
+              : filter === 'Answered'
                 ? 'No answers yet'
                 : 'No pending ' + filter.toLowerCase()}
           </h2>
           <p>
-            {answered
+            {filter === 'Answered'
               ? 'Runs with your answers will appear here.'
               : 'Agent questions, approval requests and failed runs appear here.'}
           </p>
         </div>
       )}
-      {rows.map((r) => {
-        const blocked = !answered && r.status === 'Blocked',
-          ask = !answered && category(r) === 'Questions',
-          failed = !answered && category(r) === 'Failures',
-          pr = needsPr(r)
-        const Icon = answered
-          ? CheckCircle
-          : ask
-            ? ChatsCircle
-            : failed
-              ? WarningCircle
-              : pr
-                ? GitPullRequest
-                : Clock
-        const label = blocked
-          ? 'Blocked by ' + r.blockers.map((b) => '#' + b.run).join(', ')
-          : answered
-            ? 'Answered'
-            : ask
-              ? 'Needs answers'
-              : failed
-                ? 'Needs attention'
-                : pr
-                  ? 'PR #' + r.pr.split('/').at(-1)
-                  : r.intake
-                    ? 'Intake approval'
-                    : (r.stages || [r.stage]).join(' + ') + ' approval'
-        return (
-          <article className="panel inboxItem" key={r.id}>
-            <div className="inboxHeader">
-              <div>
-                <div className={'inboxLabel ' + (failed ? 'fail' : answered ? 'done' : '')}>
-                  <Icon size={17} weight="fill" />
-                  {label}
-                  <span>
-                    Run #{r.number} · {ago(r.updated)}
-                  </span>
-                </div>
-                <h2>{r.title}</h2>
-              </div>
-              <button className="btn" onClick={() => open('Run', r.id)}>
-                {blocked
-                  ? 'Manage blockers'
-                  : ask || answered
-                    ? 'Open run'
-                    : failed
-                      ? 'Inspect failure'
-                      : pr
-                        ? 'Review PR #' + r.pr.split('/').at(-1)
-                        : 'Review'}{' '}
-                <ArrowUpRight />
-              </button>
-            </div>
-            {ask ? (
-              <Questions key={r.updated} run={r} />
-            ) : (
-              <p>
-                {blocked
-                  ? r.blockers
-                      .map(
-                        (b) =>
-                          '#' +
-                          b.run +
-                          ' · ' +
-                          b.reason +
-                          ' · ' +
-                          b.by +
-                          ' · ' +
-                          (b.until === 'confirmed' ? 'Manual confirmation' : 'Wait for success'),
-                      )
-                      .join('\n')
-                  : answered
-                    ? r.answered + ' answered request' + (r.answered === 1 ? '' : 's') + ' · ' + r.status
-                    : failed
-                      ? r.shipError || r.error
-                      : pr
-                        ? 'Check the current revision and CI results before approving.'
-                        : r.intake
-                          ? 'Review the external request before starting agents.'
-                          : r.reviewers?.join(' + ') + ' submitted work for review.'}
-              </p>
-            )}
-          </article>
-        )
-      })}
     </div>
   )
 }

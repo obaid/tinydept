@@ -47,7 +47,7 @@ function Sidebar() {
   return (
     <aside>
       <button className="brand" onClick={() => go('Overview')}>
-        <img src="/mark.svg" />
+        <img src="/mark.svg" alt="" />
         Foundry
       </button>
       {root.project ? (
@@ -213,7 +213,7 @@ function Login({ done }) {
           done()
         }}
       >
-        <img src="/mark.svg" />
+        <img src="/mark.svg" alt="" />
         <h1>Sign in to Foundry</h1>
         <label>
           Access key
@@ -407,7 +407,7 @@ function App() {
             Reconnect to Foundry
           </button>
         ) : (
-          <img src="/mark.svg" />
+          <img src="/mark.svg" alt="Loading Foundry" />
         )}
       </div>
     )
@@ -448,7 +448,7 @@ function App() {
               <section className="panel pad">
                 <div className="between">
                   <b className="flex">
-                    <img width="23" src="/mark.svg" />
+                    <img width="24" src="/mark.svg" alt="" />
                     Foundry
                   </b>
                   <button className="btn" onClick={() => open('Workspaces')}>

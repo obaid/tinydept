@@ -1,14 +1,10 @@
-.inbox,
-.questions {
-  display: grid;
-  gap: 16px;
-  min-width: 0;
-}
 .inbox {
-  max-width: 1000px;
+  container-type: inline-size;
+  min-width: 0;
 }
 .inboxTabs,
 .inboxHeader,
+.threadNumber,
 .inboxLabel,
 .askMeta,
 .askFooter,
@@ -20,103 +16,284 @@
   gap: 10px;
 }
 .inboxTabs {
-  gap: 6px;
-  margin: 0 0 4px;
+  gap: 4px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--edge);
 }
 .inboxTabs button {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  padding: 8px 11px 13px;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
   color: var(--muted);
   font-size: 13px;
-  padding: 8px 12px;
-  border-radius: 7px;
+  font-weight: 480;
 }
-.inboxTabs button[aria-pressed='true'],
-.inboxTabs button:hover {
+.inboxTabs button:hover,
+.inboxTabs button[aria-pressed='true'] {
   color: white;
-  background: var(--hover);
+}
+.inboxTabs button[aria-pressed='true'] {
+  border-color: var(--lime);
 }
 .inboxTabs button span {
-  margin-left: 8px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
-  color: var(--muted);
+  background: var(--hover);
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+.inboxTabs button[aria-pressed='true'] span {
+  color: var(--lime);
+  background: #29351f;
+}
+.inboxContent {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 960px);
+  gap: 16px;
+}
+.inboxContent.multiple {
+  grid-template-columns: clamp(232px, 28%, 335px) minmax(0, 960px);
+}
+.threadList {
+  display: grid;
+  gap: 5px;
+  max-height: max(380px, calc(100dvh - 250px));
+  overflow-y: auto;
+}
+.threadList button {
+  padding: 14px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  text-align: left;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  outline-offset: -2px;
+}
+.threadList button:hover {
+  background: var(--card);
+}
+.threadList button[aria-current] {
+  background: var(--hover);
+  border-color: #38393e;
+  box-shadow: inset 3px 0 var(--lime);
+}
+.threadList time,
+.askMeta small {
+  margin-left: auto;
+  font-size: 12px;
+}
+.threadList strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-weight: 540;
+  margin: 6px 0 9px;
+}
+.threadList small {
+  color: var(--lime);
+  margin-left: 8px;
+}
+.threadPicker {
+  display: none;
+}
+.threadPicker .select,
+.threadPicker select {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
 }
 .inboxItem,
 .inboxEmpty {
-  padding: 24px;
+  --inset: 22px;
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.inboxItem h2 {
-  font-size: 21px;
-  line-height: 1.3;
-  letter-spacing: -0.5px;
-  margin-top: 9px;
-}
-.inboxItem p,
-.ask p {
-  color: var(--soft);
-  line-height: 1.6;
-  margin: 9px 0 0;
-  white-space: pre-line;
-}
 .inboxHeader,
-.askMeta,
 .askFooter {
   justify-content: space-between;
+  padding: 18px var(--inset);
+}
+.inboxHeader {
+  border-bottom: 1px solid var(--edge);
 }
 .inboxHeader > div {
   min-width: 0;
-  flex: 1 1 230px;
+  flex: 1 1 220px;
 }
-.inboxLabel,
+.threadNumber,
 .askMeta,
-.askFooter,
+.threadNote time,
 .queueInfo {
-  font-size: 13px;
   color: var(--muted);
+  font-size: 13px;
 }
 .inboxLabel {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  font-size: 12px;
+  font-weight: 510;
   color: #f4c983;
-  gap: 6px;
-  font-weight: 520;
+  gap: 5px;
+}
+.inboxHeader .inboxLabel {
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  padding: 3px 7px;
+}
+.inboxLabel.inactive {
+  color: var(--muted);
+}
+.earlierThread {
+  border-bottom: 1px solid var(--edge);
+}
+.earlierThread summary {
+  padding: 14px var(--inset);
+  color: var(--soft);
+  cursor: pointer;
+  font-size: 13px;
+}
+.messageText code {
+  padding: 1px 4px;
+  font:
+    0.9em Mono,
+    monospace;
+  color: #d9dae1;
+  border-radius: 4px;
+  white-space: pre-wrap;
 }
 .inboxLabel.fail {
   color: #ff9386;
 }
 .inboxLabel.done,
-.askAdvice b {
+.askAdvice b,
+.askFooter b svg {
   color: var(--lime);
 }
-.inboxLabel span {
-  color: var(--muted);
-  margin-left: 7px;
-  font-weight: 400;
+.inboxItem h2 {
+  font-size: 20px;
+  line-height: 1.3;
+  letter-spacing: -0.5px;
+  margin-top: 7px;
 }
-.inboxItem .questions {
-  margin-top: 20px;
+.questions,
+.threadHistory {
+  min-width: 0;
+  --inset: 22px;
+  --sprite: 40px;
+  --indent: 14px;
 }
 .ask {
-  border-top: 1px solid var(--edge);
-  padding-top: 18px;
+  display: grid;
+  grid-template-columns: var(--sprite) minmax(0, 1fr);
+  gap: var(--indent);
+  padding: 22px var(--inset) 0;
   min-width: 0;
   overflow-wrap: anywhere;
+  position: relative;
+}
+.ask:has(+ .ask)::before {
+  content: '';
+  position: absolute;
+  top: calc(22px + var(--sprite) + 5px);
+  bottom: -17px;
+  left: calc(var(--inset) + var(--sprite) / 2);
+  width: 1px;
+  background: #383a40;
+}
+.threadSprite {
+  display: grid;
+  place-items: center;
+  height: var(--sprite);
+  background: color-mix(in srgb, var(--agent) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--agent) 19%, transparent);
+  border-radius: 11px;
+}
+.threadSprite svg {
+  width: 90%;
+}
+.askMeta {
+  gap: 9px;
+  font-size: 12px;
+}
+.askMeta b {
+  font-size: 14px;
+  font-weight: 570;
+  color: #f4f5f7;
+}
+.askMeta span {
+  color: var(--agent);
+  font-size: 12px;
+  font-weight: 510;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--agent) 10%, transparent);
 }
 .ask h3 {
   font-size: 16px;
   line-height: 1.4;
-  margin: 9px 0 0;
+  margin: 10px 0 0;
 }
-.ask textarea {
-  width: 100%;
-  margin-top: 14px;
-  resize: vertical;
-  min-height: 66px;
+.ask p,
+.inboxEmpty p {
+  color: var(--soft);
+  line-height: 1.6;
+  margin: 6px 0 0;
+  white-space: pre-wrap;
 }
 .askAdvice b {
   font-weight: 500;
   margin-right: 6px;
 }
-.choices {
+.threadReply {
   margin-top: 14px;
+}
+.messageText {
+  position: relative;
+}
+.messageText:has(+ .threadReply)::before {
+  content: '';
+  position: absolute;
+  left: calc(-1 * (var(--sprite) / 2 + var(--indent)));
+  top: calc(var(--sprite) + 5px);
+  bottom: -36px;
+  width: calc(var(--sprite) / 2 + var(--indent) - 7px);
+  border: solid #383a40;
+  border-width: 0 0 1px 1px;
+  border-radius: 0 0 0 10px;
+}
+.replyBox {
+  position: relative;
+  color: var(--muted);
+}
+.replyBox > svg {
+  position: absolute;
+  left: 13px;
+  top: 14px;
+  pointer-events: none;
+}
+.replyBox textarea {
+  display: block;
+  width: 100%;
+  min-height: 45px;
+  max-height: 240px;
+  padding: 11px 12px 10px 39px;
+  field-sizing: content;
+  resize: vertical;
+}
+.replyBox:focus-within > svg {
+  color: var(--lime);
+}
+.replyBox textarea::placeholder {
+  color: var(--muted);
+}
+.choices {
+  margin-bottom: 9px;
   gap: 7px;
 }
 .choices .btn {
@@ -130,13 +307,75 @@
   border-color: var(--lime);
   color: var(--lime);
 }
-.askFooter > span {
-  flex: 1 1 225px;
+.askFooter {
+  margin-top: 22px;
+  border-top: 1px solid var(--edge);
+  background: #ffffff03;
+}
+.askFooter > div {
+  flex: 1 1 190px;
+  font-size: 13px;
   line-height: 1.5;
 }
+.askFooter b {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 530;
+}
+.askFooter p {
+  color: var(--muted);
+  margin: 2px 0 0;
+}
+.threadHistory {
+  padding-bottom: 22px;
+}
+.sentReply {
+  background: #212327;
+  border-radius: 9px;
+  padding: 12px 15px;
+}
+.sentReply .askMeta b {
+  color: var(--lime);
+}
+.sentReply p {
+  color: #f4f5f7;
+}
+.threadNote {
+  display: flex;
+  align-items: start;
+  gap: 10px;
+  padding: 20px var(--inset) 0;
+  line-height: 1.55;
+  color: var(--soft);
+  white-space: pre-wrap;
+}
+.threadNote svg {
+  margin-top: 3px;
+}
+.threadNote time {
+  white-space: nowrap;
+  margin-left: auto;
+}
+.inboxItem > .threadNote {
+  padding-bottom: 20px;
+}
+.threadHistory + .questions,
+.threadHistory + .threadNote {
+  border-top: 1px solid var(--edge);
+}
+.historyRetry,
+.questions > p,
+.inboxItem > p {
+  margin: 18px var(--inset);
+}
+dialog .questions {
+  --inset: 0px;
+  border-top: 1px solid var(--edge);
+}
 .inboxEmpty {
+  padding: 70px 20px;
   text-align: center;
-  padding-block: 70px;
   color: var(--muted);
 }
 .inboxEmpty h2 {
@@ -150,18 +389,55 @@
 .queueInfo .link {
   font-size: 13px;
 }
-@media (max-width: 620px) {
-  .inboxItem {
-    padding: 16px;
+@container (max-width: 760px) {
+  .threadList {
+    display: none;
+  }
+  .threadPicker {
+    display: block;
+  }
+  .inboxContent.multiple {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (max-width: 620px) {
+  .inboxTabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border: 0;
+    gap: 5px;
   }
   .inboxTabs button {
-    padding: 7px 9px;
+    padding: 7px 4px;
+    justify-content: center;
+    gap: 5px;
+    font-size: 12px;
+    border-radius: 6px;
+    border: 0;
+  }
+  .inboxTabs button[aria-pressed='true'] {
+    background: var(--hover);
+  }
+}
+@media (max-width: 620px) {
+  .inboxItem,
+  .questions,
+  .threadHistory {
+    --inset: 15px;
+    --sprite: 31px;
+    --indent: 9px;
   }
   .askFooter .btn {
     width: 100%;
   }
   .inboxItem h2 {
     font-size: 18px;
+  }
+  .ask h3 {
+    font-size: 15px;
+  }
+  .askMeta {
+    gap: 5px;
   }
 }
 .Blocked,
