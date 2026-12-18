@@ -1,11 +1,16 @@
 {
   "name": "dev-factory",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Compatibility launcher for @obaidahmed/foundry, the local software factory.",
   "license": "UNLICENSED",
   "type": "module",
   "engines": {
     "node": ">=22.13"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/obaid/foundry.git",
+    "directory": "compat"
   },
   "publishConfig": {
     "access": "public",
@@ -16,6 +21,6 @@
   },
   "files": ["dev-factory.js"],
   "dependencies": {
-    "@obaidahmed/foundry": "0.2.3"
+    "@obaidahmed/foundry": "0.2.4"
   }
 }

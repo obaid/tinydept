@@ -1,6 +1,6 @@
 {
   "name": "@obaidahmed/foundry",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Run a software factory in your Git project with Claude Code or Codex, isolated worktrees, approvals and a local dashboard.",
   "license": "UNLICENSED",
   "keywords": [
@@ -11,6 +11,10 @@
     "claude-code",
     "git-worktree"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/obaid/foundry.git"
+  },
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"

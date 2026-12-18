@@ -41,7 +41,7 @@ In **New run → Advanced options**, choose **Review for improvements only** to 
 
 To use the same factory from another session, keep the dashboard running and [connect Claude Code or Codex once per project](../setup.md#connect-claude-code-or-codex-to-this-factory). The guide covers `.mcp.json`, `.codex/config.toml`, project trust and a read-only test.
 
-For a local stdio MCP client, use command `npx` and arguments `["--yes", "@obaidahmed/foundry@0.2.3", "mcp"]` in the project directory with the dashboard running. The tools are `factory_list_runs`, `factory_get_run`, `factory_get_logs`, `factory_get_blueprint`, `factory_create_run` and `factory_propose_improvement`. Supply `title`, `task`, `reason` and optionally a project run number in `dependsOn` when requesting a follow-up. See [reviewing follow-ups and choosing access](../review.md#ask-an-agent-to-find-the-next-task).
+For a local stdio MCP client, use command `npx` and arguments `["--yes", "@obaidahmed/foundry@0.2.4", "mcp"]` in the project directory with the dashboard running. The tools are `factory_list_runs`, `factory_get_run`, `factory_get_logs`, `factory_get_blueprint`, `factory_create_run` and `factory_propose_improvement`. Supply `title`, `task`, `reason` and optionally a project run number in `dependsOn` when requesting a follow-up. See [reviewing follow-ups and choosing access](../review.md#ask-an-agent-to-find-the-next-task).
 
 ### Naming agents
 

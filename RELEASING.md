@@ -1,0 +1,26 @@
+# Releasing Foundry
+
+A stable Git tag on a commit already in `main` releases **both** public npm packages. Branch pushes and pull requests only run checks. Keep access to push version tags and edit workflows limited to release maintainers.
+
+## Ship a release
+
+1. Start on an up-to-date, clean `main` and run `npm ci`.
+2. Choose an unused stable version higher than both packages’ current `latest`. For example, for the next patch after 0.2.4 run `node scripts/bump-release.mjs 0.2.5`. This updates both manifests, the exact launcher dependency, the lockfile, and MCP examples.
+3. Review `git diff`, run `npm run build && npm test`, commit the release changes and push to `main`.
+4. From the reviewed commit, push just the release tag. This starts a real public release.
+
+   ```sh
+   tag="v$(node -p 'require("./package.json").version')"
+   git tag -a "$tag" -m "Release $tag"
+   git push origin "refs/tags/$tag"
+   ```
+
+5. Watch [Publish Foundry](https://github.com/obaid/foundry/actions/workflows/publish.yml). Unit, browser and Docker checks must pass. A separate job installs and tests both archives. Only the publish job can request an npm identity. It publishes Foundry first, verifies the public download against the archive’s SHA-512, then repeats for dev-factory. The last job runs both `@latest` commands with fresh caches.
+
+## If a job fails
+
+Check the failed step and the registry before retrying. Registry updates can take several minutes. For transient failures, use **Re-run failed jobs** on the same run to keep the original archives. The publish step skips an already verified upload and refuses to replace different bytes or roll back a newer release. If the source needs changes, make a new release with a new version. Never move a release tag.
+
+## How authentication works
+
+Both packages trust GitHub Actions from `obaid/foundry`, workflow `publish.yml`, environment `npm`, for publishing only. The environment accepts tags matching `v*.*.*`. The workflow also checks the exact stable version and ancestry on `main`. No npm login or npm secret is required for routine releases. If the repo, workflow filename or environment changes, update [npm trusted publishers](https://docs.npmjs.com/trusted-publishers/) for both packages. npm provenance is disabled while the source repository is private.
