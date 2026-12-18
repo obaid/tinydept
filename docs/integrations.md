@@ -2,7 +2,7 @@
 
 In a local project running version 0.2.0 or later, open **Settings → Integrations** as the factory owner. A connection gives the project access to a service. An automation decides which events become tasks. Start with read access and test the filter before enabling it.
 
-1. Start `npx dev-factory` in your project. Keep it running. You can close the browser tab.
+1. Start `npx @obaidahmed/foundry` in your project. Keep it running. You can close the browser tab.
 2. Connect a service below. Reopen its row and choose **Test connection** to verify the account. Confirm that the account can see the repository, team, project or channel you intend to use.
 3. Open **Automations → New automation**. Name the rule, choose its trigger and narrow the source. **Test automation** reads matching items or checks channel access. It creates no runs and sends no comments. It does not test write permissions.
 4. Select **Enabled → Save changes**. Every new request from these services waits in **Inbox → Approvals**. Check the original ticket and review the instructions before approving. Treat incoming text as untrusted. Approval starts the current project pipeline in a worktree.

@@ -343,8 +343,8 @@ export default function Setup({ launch, setLaunch, offline }) {
                       </label>
                       {w.isolated && !p.docker && (
                         <p className="warning">
-                          Start Docker and run <code>npx dev-factory build-worker</code> before running a
-                          task.
+                          Start Docker and run <code>npx @obaidahmed/foundry build-worker</code> before
+                          running a task.
                         </p>
                       )}
                       {shared ? (

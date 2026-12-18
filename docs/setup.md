@@ -6,7 +6,7 @@ Start in a Git project you trust. Your first milestone is a dashboard that point
 
 Use macOS or Linux with Git, tar, Node.js 24 and npm. For local runs, install Claude Code or Codex. For GitHub delivery, sign in with the GitHub CLI and check that you can push to the intended repository. Docker is optional for local coding and required for isolated agents and browser previews.
 
-Run Foundry with `npx`. The first time, npm may ask to download `dev-factory`. For Docker agents, start Docker and run `npx dev-factory build-worker` once. The worker image and the [preview image](verification.md) serve different purposes.
+Run Foundry with `npx`. The first time, npm may ask to download `@obaidahmed/foundry`. For Docker agents, start Docker and run `npx @obaidahmed/foundry build-worker` once. The worker image and the [preview image](verification.md) serve different purposes.
 
 ## Start from the project
 
@@ -14,11 +14,17 @@ In a new terminal, open the project you want the agents to change. Check the bra
 
 ```sh
 git status --short --branch
-npx dev-factory doctor
-npx dev-factory
+npx @obaidahmed/foundry doctor
+npx @obaidahmed/foundry
 ```
 
 The launcher finds the Git root, prints the dashboard address and opens it. If your folder has no commit, complete the initial Git step before starting work. Keep the terminal running. You can close the browser and return to the printed address.
+
+## Upgrade an existing project
+
+If you used `npx dev-factory`, keep your `.factory/` directory. Both launchers reuse the same configuration, history and local connections. Wait until active work finishes and stop the dashboard with Ctrl+C. Start `npx @obaidahmed/foundry@0.2.2` in the same folder. If you leave an older instance running, the launcher will reopen that instance.
+
+For a global installation, use `npm install -g @obaidahmed/foundry`, then run `foundry` from your project. Always include the scope when using npx.
 
 ## Walk through setup
 
@@ -34,20 +40,22 @@ Check **Agents** to confirm who plans, edits and reviews. Each provider uses its
 
 ## Choose a dashboard theme
 
-In version 0.2.0, open **Appearance** next to Search. On small screens, look for the monitor, sun, or moon icon. **System** follows your device, including changes during the day. Choose **Light** or **Dark** to keep a fixed theme. The dashboard and Documentation share the setting in this browser at the same address. It stays out of the project’s configuration.
+Open **Appearance** next to Search. On small screens, look for the monitor, sun, or moon icon. **System** follows your device, including changes during the day. Choose **Light** or **Dark** to keep a fixed theme. The dashboard and Documentation share the setting in this browser at the same address. It stays out of the project’s configuration.
 
 ## Connect Claude Code or Codex to this factory
 
 Already working in another terminal? You can ask Claude Code or Codex to check what the factory is doing or propose a follow-up without leaving that session. Each client launches a small MCP process that talks to the same local dashboard.
 
-Finish setup with `npx dev-factory` and keep that terminal running. Use version 0.1.4 or later for both the dashboard and the MCP command. In **Settings → Project MCP server**, keep **Suggest** for Inbox approvals or choose **Observe** for read-only access. Foundry's own stage agents get their tools automatically. For other sessions, configure each client once from the repository root. Initializing a factory leaves your client configuration alone.
+Finish setup with `npx @obaidahmed/foundry` and keep that terminal running. Use the same release for the dashboard and the MCP command. In **Settings → Project MCP server**, keep **Suggest** for Inbox approvals or choose **Observe** for read-only access. Foundry's own stage agents get their tools automatically. For other sessions, configure each client once from the repository root. Initializing a factory leaves your client configuration alone.
+
+**Already connected?** Existing `npx dev-factory mcp` entries still work. To upgrade, edit the existing `factory` entry in `.mcp.json` or `.codex/config.toml`. Keep the command as `npx` and set its arguments to `["--yes", "@obaidahmed/foundry@0.2.2", "mcp"]`. Restart the client and check the tools below. A version pin keeps using that release until you change it.
 
 ### Claude Code
 
 From the project root, run this once to add the server to the project's `.mcp.json` file.
 
 ```sh
-claude mcp add --transport stdio --scope project factory -- npx --yes dev-factory@0.1.8 mcp
+claude mcp add --transport stdio --scope project factory -- npx --yes @obaidahmed/foundry@0.2.2 mcp
 claude mcp get factory
 ```
 
@@ -60,7 +68,7 @@ Add the following table to `.codex/config.toml` under the repository root. Creat
 ```toml
 [mcp_servers.factory]
 command = "npx"
-args = ["--yes", "dev-factory@0.1.8", "mcp"]
+args = ["--yes", "@obaidahmed/foundry@0.2.2", "mcp"]
 ```
 
 Start Codex in this repository. Project configuration applies only to trusted projects. Review the repository and the command before trusting them. Run `codex mcp get factory` from the same folder to check the entry.
@@ -79,9 +87,9 @@ Look in **Inbox → Approvals** for a proposal from **External MCP client**. Rev
 
 ### Reconnect and share
 
-- If the dashboard restarts, reconnect the server or restart the client. If the tools are missing, check that the dashboard is running, access is enabled and your session loaded the project configuration. Run `npx dev-factory status` from the same directory to verify the target.
+- If the dashboard restarts, reconnect the server or restart the client. If the tools are missing, check that the dashboard is running, access is enabled and your session loaded the project configuration. Run `npx @obaidahmed/foundry status` from the same directory to verify the target.
 - Linked worktrees can reach the main checkout's factory when the client configuration is available there. Run the client inside the worktree so the launcher can find the project. A separate clone needs its own running dashboard.
-- The examples pin the MCP launcher to 0.1.8. Update the pin deliberately when upgrading. Share reviewed `.mcp.json` and `.codex/config.toml` entries if the team wants the same setup. Keep secrets and `.factory/.local/` private. Each teammate connects to their own local history.
+- The examples pin the MCP launcher to 0.2.2. Update the pin deliberately when upgrading. Share reviewed `.mcp.json` and `.codex/config.toml` entries if the team wants the same setup. Keep secrets and `.factory/.local/` private. Each teammate connects to their own local history.
 
 See [reviewing follow-ups](review.md) for approval rules and limits.
 
@@ -111,11 +119,11 @@ For a first read-only run, choose **Try a read-only task** in the setup guide. R
 
 ## Open the factory from a worktree
 
-Run `npx dev-factory` anywhere inside a linked Git worktree. If the main checkout has a local factory, the launcher prints its path and opens that dashboard. If the server stopped, it restarts there with the same Inbox, approvals and run history.
+Run `npx @obaidahmed/foundry` anywhere inside a linked Git worktree. If the main checkout has a local factory, the launcher prints its path and opens that dashboard. If the server stopped, it restarts there with the same Inbox, approvals and run history.
 
 For example, opening Foundry from the voting worktree takes you back to the factory that created it. The voting changes stay in that worktree. **New runs use the main project's committed revision** or a verified dependency revision. They don't inherit edits from the folder where you launched the dashboard.
 
-Use `npx dev-factory doctor` to check the selected path. The `run`, `status` and `logs` commands use that same factory. If the main checkout has no local factory, the launcher stays in the current checkout. A separate clone gets its own setup.
+Use `npx @obaidahmed/foundry doctor` to check the selected path. The `run`, `status` and `logs` commands use that same factory. If the main checkout has no local factory, the launcher stays in the current checkout. A separate clone gets its own setup.
 
 ## What to commit
 
@@ -141,7 +149,7 @@ Ready to try it? [Create a small first run](first-run.md).
 
 ## Bring new GitHub issues into the Inbox
 
-From a checkout with a GitHub.com origin, run `gh auth status` to check your GitHub CLI account. Use `gh auth login` if necessary. Start `npx dev-factory` as usual.
+From a checkout with a GitHub.com origin, run `gh auth status` to check your GitHub CLI account. Use `gh auth login` if necessary. Start `npx @obaidahmed/foundry` as usual.
 
 1. Open **Automations → New automation** and choose **GitHub issues · Local polling** as the trigger. Confirm the detected repository.
 2. Choose a check every minute, every 5 or 15 minutes, or hourly. Under **Issues to pick up**, choose **All issues** or [select specific GitHub labels](automations.md). Add optional instructions and save.

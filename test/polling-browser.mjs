@@ -9,7 +9,7 @@ import assert from 'node:assert/strict'
 
 const base = mkdtempSync(join(tmpdir(), 'foundry-poll-'))
 const cwd = join(base, 'project')
-const entry = process.argv[2] || resolve('bin/dev-factory.js')
+const entry = process.argv[2] || resolve('bin/foundry.js')
 const instance = join(cwd, '.factory/.local/instance.json')
 const file = join(base, 'issues.json')
 const git = (...args) => execFileSync('git', args, { cwd })

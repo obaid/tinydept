@@ -127,7 +127,7 @@ export function TaskInput({ files, setFiles, batch, prompt, change }) {
           </button>
           <span aria-live="polite">
             {!root.referenceUploads
-              ? 'Restart dev-factory to enable uploads'
+              ? 'Restart Foundry to enable uploads'
               : drag
                 ? 'Drop files here'
                 : files.length

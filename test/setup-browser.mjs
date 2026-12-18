@@ -15,7 +15,7 @@ async function verifySetup(custom) {
   writeFileSync(join(cwd, 'AGENTS.md'), 'Test project')
   git('add', 'AGENTS.md')
   git('-c', 'user.name=Demo', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'Initial commit')
-  const child = spawn(process.execPath, [resolve('bin/dev-factory.js'), '--no-open'], {
+  const child = spawn(process.execPath, [resolve('bin/foundry.js'), '--no-open'], {
     cwd,
     stdio: ['ignore', 'ignore', 'inherit'],
     env: {

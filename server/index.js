@@ -235,7 +235,7 @@ if (project) {
     res.json(tools.call(req.body.name, req.body.args))
   })
   app.post(['/api/factories', '/api/workspaces'], (req, res) =>
-    res.status(400).json({ error: 'Start dev-factory in another folder for a separate project.' }),
+    res.status(400).json({ error: 'Start Foundry in another folder for a separate project.' }),
   )
 }
 workspaceRoutes(app, db, home)

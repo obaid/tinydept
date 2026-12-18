@@ -230,8 +230,9 @@ function Settings() {
           {access !== 'off' && (
             <p>
               Agents can read this project’s blueprint, run titles and recent stage events. To connect an
-              external MCP client, run <code>npx dev-factory mcp</code> in this folder while the
-              dashboard is open.{' '}
+              external MCP client, configure it to run{' '}
+              <code>npx --yes @obaidahmed/foundry@0.2.2 mcp</code> in this project while the dashboard is
+              running.{' '}
               <a
                 className="link"
                 href="/docs/setup#connect-claude-code-or-codex-to-this-factory"

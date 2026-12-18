@@ -12,6 +12,7 @@ export function vault(f, kind) {
   async function use(operation) {
     try {
       const { AsyncEntry } = await import('@napi-rs/keyring')
+      // The original keyring service name keeps existing project credentials accessible.
       return await operation(new AsyncEntry('dev-factory', id))
     } catch {
       throw Error('Unlock the operating system credential store and try again.')

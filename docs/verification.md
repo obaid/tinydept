@@ -8,7 +8,7 @@ Start Docker. On the machine running Foundry, prepare the default preview image 
 
 ```sh
 docker pull node:24-bookworm-slim
-npx dev-factory install-browser
+npx @obaidahmed/foundry install-browser
 ```
 
 In **Settings → Run previews**, set the foreground start command and port for new runs. The defaults are `npm start` and `3000`. The app needs to listen on the supplied `PORT`. Previews run offline with a snapshot of the work. If your app needs packages or a build tool, prepare a trusted preview image containing them and set `FOUNDRY_PREVIEW_IMAGE` before launching the runner.

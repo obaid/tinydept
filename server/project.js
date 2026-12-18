@@ -138,7 +138,7 @@ function load(root) {
 }
 function write(root, value, previous) {
   if (load(root)?.text !== previous)
-    throw Error('factory.yaml changed on disk. Restart dev-factory before saving.')
+    throw Error('factory.yaml changed on disk. Restart Foundry before saving.')
   const file = repoFile(root),
     temp = file + '.' + randomUUID()
   const text = stringify(definition.parse(value), { lineWidth: 105 })
@@ -210,7 +210,7 @@ export async function projectMode(app, db, root) {
         Object.assign(info, await discover(root))
       }
       const meta = await inspect(root)
-      if (meta.repo !== root) throw Error('Repository root changed. Restart dev-factory.')
+      if (meta.repo !== root) throw Error('Repository root changed. Restart Foundry.')
       let value = shared?.value
       if (!value) {
         const template = z.enum(builtins.map((t) => t.id)).parse(body.template)
