@@ -15,7 +15,8 @@ export function BlockerPicker({ current, items, add, drafting }) {
   )
   const parent = choices.find((r) => r.number === Number(number))
   const finished = parent?.status === 'Completed'
-  const mode = finished && until !== 'merged' ? 'confirmed' : until
+  const cancelled = parent?.status === 'Cancelled'
+  const mode = cancelled || (finished && until !== 'merged') ? 'confirmed' : until
   function toggle(value) {
     setEditing(value)
     drafting?.(value)
@@ -57,21 +58,23 @@ export function BlockerPicker({ current, items, add, drafting }) {
       <label>
         Release condition
         <Select label="Release condition" value={mode} onChange={setUntil}>
-          <option value="completed" disabled={finished}>
+          <option value="completed" disabled={finished || cancelled}>
             When the run succeeds
           </option>
-          {f.github && !current?.base && current?.status !== 'Running' && (
+          {!cancelled && f.github && !current?.base && current?.status !== 'Running' && (
             <option value="merged">When the PR merges</option>
           )}
           <option value="confirmed">When I confirm it’s ready</option>
         </Select>
       </label>
       <p>
-        {mode === 'merged'
-          ? 'Start automatically on the fetched target branch after verifying the linked PR merge.'
-          : mode === 'completed'
-            ? 'Use for ordering only. A completed run can still have an unmerged patch.'
-            : 'Someone must clear this blocker. Check that the required changes are available first.'}
+        {cancelled
+          ? 'This run was cancelled. Only manual confirmation can release this dependency.'
+          : mode === 'merged'
+            ? 'Start automatically on the fetched target branch after verifying the linked PR merge.'
+            : mode === 'completed'
+              ? 'Use for ordering only. A completed run can still have an unmerged patch.'
+              : 'Someone must clear this blocker. Check that the required changes are available first.'}
         {current?.base ? ' This run keeps its current Git revision.' : ''}
         {current?.status === 'Running' ? ' The current stage group will finish before pausing.' : ''}
       </p>
@@ -129,8 +132,10 @@ export function Dependencies({ run, refresh }) {
           !run.hasPatch &&
           groups(run)[0].includes(run.step) &&
           !run.history.some((h) => h.approvedGroup)
-        const note =
-          b.until === 'merged'
+        const cancelled = parent?.status === 'Cancelled'
+        const note = cancelled
+          ? 'This prerequisite was cancelled. Check that the work is available before clearing the blocker.'
+          : b.until === 'merged'
             ? run.mergeWait || 'Automatically starts from the merged branch once all blockers clear.'
             : refreshBase
               ? 'Triage will restart from the latest local commit.'
@@ -152,15 +157,20 @@ export function Dependencies({ run, refresh }) {
                   : 'Wait for success'}
             </span>
             <p>{note}</p>
-            {operator && f.github && !run.base && run.status === 'Blocked' && b.until !== 'merged' && (
-              <button
-                className="btn"
-                disabled={busy}
-                onClick={() => update({ action: 'wait-merge', run: b.run })}
-              >
-                Wait for PR merge
-              </button>
-            )}
+            {operator &&
+              !cancelled &&
+              f.github &&
+              !run.base &&
+              run.status === 'Blocked' &&
+              b.until !== 'merged' && (
+                <button
+                  className="btn"
+                  disabled={busy}
+                  onClick={() => update({ action: 'wait-merge', run: b.run })}
+                >
+                  Wait for PR merge
+                </button>
+              )}
             {operator && ['Running', 'Blocked'].includes(run.status) && (
               <button
                 className="btn"

@@ -1,4 +1,4 @@
-import { needsApproval, needsPr } from './delivery'
+import { needsApproval, needsPr, needsAttention, matchesRun } from './delivery'
 import { together } from './groups'
 import React, { useState } from 'react'
 import {
@@ -51,23 +51,79 @@ export function NewRun() {
     </button>
   )
 }
+export function Attention() {
+  const { f, go } = useApp()
+  const items = f.runs.filter(needsAttention).sort((a, b) => b.updated - a.updated)
+  if (!items.length) return null
+  return (
+    <section className="panel attention">
+      <div className="between">
+        <h2>
+          Needs your attention <small>{items.length}</small>
+        </h2>
+        <button className="link" onClick={() => go('Inbox')}>
+          View inbox <ArrowRight />
+        </button>
+      </div>
+      {items.slice(0, 3).map((r) => {
+        const count = r.questions?.length
+        const names = r.agentNames?.join(' + ')
+        const [info, action] =
+          r.status === 'Blocked'
+            ? ['Waiting for ' + r.blockers.map((b) => '#' + b.run).join(', '), 'Check blockers']
+            : count
+              ? [count + (count === 1 ? ' question' : ' questions'), 'Answer']
+              : r.shipError || r.status === 'Failed'
+                ? ['Needs attention', 'Inspect']
+                : needsPr(r)
+                  ? ['PR #' + r.pr.split('/').at(-1), 'Review PR']
+                  : r.intake
+                    ? [r.proposal ? 'Follow-up request' : 'External request', 'Review intake']
+                    : [(r.stages || [r.stage]).join(' + ') + ' approval', 'Review']
+        return (
+          <button key={r.id} className="attentionRow" onClick={() => go('Inbox', { thread: r.id })}>
+            <AgentAvatar name={r.agentNames?.[0] || 'Factory'} size={32} />
+            <span>
+              <b title={r.title}>
+                <span className="runId">#{r.number}</span> {r.title}
+              </b>
+              <small>
+                {names && !r.intake ? names + ' · ' : ''}
+                {info}
+              </small>
+            </span>
+            <span>
+              {action} <ArrowRight />
+            </span>
+          </button>
+        )
+      })}
+    </section>
+  )
+}
+
 function Chart({ values, id, large }) {
   const [hover, set] = useState(-1)
-  const min = Math.min(...values),
-    max = Math.max(...values)
+  const valid = values.filter((v) => v != null)
+  if (!valid.length) return null
+  const min = Math.min(...valid),
+    max = Math.max(...valid)
   const w = large ? 800 : 116,
     h = large ? 145 : 42
-  const pts = values.map((v, i) => [
-    (i * w) / (values.length - 1),
-    max === min ? h * 0.68 : h - 4 - ((v - min) / (max - min)) * (h - 9),
-  ])
-  let path = 'M' + pts[0]
-  for (let i = 1; i < pts.length; i++) {
-    const [x, y] = pts[i],
-      prev = pts[i - 1]
-    const dx = (x - prev[0]) * 0.34
-    path += ' C' + (prev[0] + dx) + ',' + prev[1] + ' ' + (x - dx) + ',' + y + ' ' + x + ',' + y
-  }
+  const pts = values.map((v, i) =>
+    v == null
+      ? null
+      : [
+          (i * w) / (values.length - 1),
+          max === min ? h * 0.68 : h - 4 - ((v - min) / (max - min)) * (h - 9),
+        ],
+  )
+  const segments = []
+  pts.forEach((p, i) => {
+    if (!p) return
+    if (!pts[i - 1]) segments.push([])
+    segments.at(-1).push(p)
+  })
   return (
     <div
       className={large ? 'chart big' : 'chart'}
@@ -92,21 +148,52 @@ function Chart({ values, id, large }) {
             <stop offset="1" stopColor="currentColor" stopOpacity="0" />
           </linearGradient>
         </defs>
-        <path d={path + ' L' + w + ',' + (h + 6) + ' L0,' + (h + 6) + 'Z'} fill={'url(#' + id + ')'} />
-        <path
-          d={path}
-          stroke="currentColor"
-          strokeWidth={large ? 2.3 : 1.65}
-          fill="none"
-          vectorEffect="non-scaling-stroke"
-        />
-        {hover >= 0 && (
+        {segments.map((points, i) => {
+          const path = 'M' + points.join(' L')
+          if (points.length === 1)
+            return (
+              <circle
+                key={i}
+                cx={points[0][0]}
+                cy={points[0][1]}
+                r={large ? 4 : 2}
+                fill="currentColor"
+              />
+            )
+          return (
+            <g key={i}>
+              <path
+                d={
+                  path +
+                  ' L' +
+                  points.at(-1)[0] +
+                  ',' +
+                  (h + 6) +
+                  ' L' +
+                  points[0][0] +
+                  ',' +
+                  (h + 6) +
+                  'Z'
+                }
+                fill={'url(#' + id + ')'}
+              />
+              <path
+                d={path}
+                stroke="currentColor"
+                strokeWidth={large ? 2.3 : 1.65}
+                fill="none"
+                vectorEffect="non-scaling-stroke"
+              />
+            </g>
+          )
+        })}
+        {pts[hover] && (
           <circle cx={pts[hover][0]} cy={pts[hover][1]} r={large ? 4 : 2.5} fill="currentColor" />
         )}
       </svg>
       {hover >= 0 && (
         <span className="tip" style={{ left: (hover * 100) / (values.length - 1) + '%' }}>
-          {+values[hover].toFixed(2)}
+          {values[hover] == null ? 'No data' : +values[hover].toFixed(2)}
         </span>
       )}
     </div>
@@ -122,7 +209,7 @@ function stats(rows) {
     rows.length,
     prs,
     resolved ? (100 * completed) / resolved : null,
-    prs && !incomplete(rows) && priced.length > 0 ? cost / prs : null,
+    prs && !incomplete(rows) && rows.some((r) => r.cost != null) ? cost / prs : null,
     cost,
     rows.reduce((a, r) => a + r.elapsed, 0),
   ]
@@ -130,12 +217,13 @@ function stats(rows) {
 const names = ['Total runs', 'PRs opened', 'Success rate', 'Est. cost per PR']
 const colors = ['var(--lime)', 'var(--purple)', 'var(--blue)', 'var(--amber)']
 export function Metrics({ expanded }) {
-  const { f, days, go, metric, setMetric } = useApp()
+  const { f, days, go, fullRun, metric, setMetric } = useApp()
   const span = days * day,
     now = Date.now()
   const rows = f.runs.filter((r) => now - r.created < span)
   const past = f.runs.filter((r) => now - r.created >= span && now - r.created < 2 * span)
   const priced = rows.filter((r) => r.cost != null)
+  const missing = rows.filter((r) => incomplete([r]))
   const totals = stats(rows),
     prev = stats(past)
   const count = days === 7 ? 21 : days === 1 ? 24 : days === 30 ? 30 : 45
@@ -145,7 +233,7 @@ export function Metrics({ expanded }) {
   const display = (v, i) =>
     v == null ? '—' : i === 3 ? money(v) : i === 2 ? v.toFixed(1) + '%' : v.toLocaleString()
   function points(i) {
-    return groups.map((g, k) => g[i] ?? (k ? groups[k - 1][i] : 0) ?? 0)
+    return groups.map((g) => g[i])
   }
   return (
     <>
@@ -178,11 +266,19 @@ export function Metrics({ expanded }) {
                     <span>vs prior</span>
                   </>
                 ) : (
-                  <span>No comparison</span>
+                  <span>
+                    {totals[i] != null
+                      ? 'No comparison'
+                      : i === 2
+                        ? 'No results yet'
+                        : !totals[1]
+                          ? 'No PRs yet'
+                          : 'Missing prices'}
+                  </span>
                 )}
               </div>
               <span style={{ color: colors[i] }}>
-                <Chart id={'spark' + i} values={points(i)} />
+                {totals[i] != null && <Chart id={'spark' + i} values={points(i)} />}
               </span>
             </button>
           )
@@ -204,15 +300,27 @@ export function Metrics({ expanded }) {
                   'Estimated model cost divided by pull requests opened. Hidden if any usage is unpriced.',
                 ][metric]
               }{' '}
-              Each point covers {(24 * days) / count} hours.
+              {totals[metric] != null && <>Each point covers {(24 * days) / count} hours.</>}
             </p>
-            <div style={{ color: colors[metric] }}>
-              <Chart large values={points(metric)} id="largeChart" />
-            </div>
-            <div className="between small">
-              <span>{new Date(now - span).toLocaleDateString()}</span>
-              <span>Now</span>
-            </div>
+            {totals[metric] == null ? (
+              <div className="noMetric">
+                {metric === 2
+                  ? 'No completed or failed runs in this period.'
+                  : !totals[1]
+                    ? 'No pull requests opened in this period.'
+                    : 'Cost per PR needs a price for every run with usage.'}
+              </div>
+            ) : (
+              <>
+                <div style={{ color: colors[metric] }}>
+                  <Chart large values={points(metric)} id="largeChart" />
+                </div>
+                <div className="between small">
+                  <span>{new Date(now - span).toLocaleDateString()}</span>
+                  <span>Now</span>
+                </div>
+              </>
+            )}
           </section>
           <section className="panel pad stats">
             <div>
@@ -227,10 +335,27 @@ export function Metrics({ expanded }) {
               <b>{rows.reduce((a, r) => a + r.tokens, 0).toLocaleString()}</b>
             </div>
           </section>
+          {missing.length > 0 && (
+            <section className="panel pad costGap">
+              <h2>Cost coverage</h2>
+              <p>
+                {priced.length} of {rows.length} runs have a cost estimate. Usage without a price is
+                excluded. Estimates are separate from subscription charges.
+              </p>
+              <div className="flex wrap">
+                {missing.map((r) => (
+                  <button key={r.id} className="btn" onClick={() => fullRun(r.id)}>
+                    #{r.number} · {r.costPartial ? 'Partly priced' : 'Unpriced'} ·{' '}
+                    {r.tokens.toLocaleString()} tokens <ArrowUpRight />
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
           {priced.length > 0 ? (
             <Table
               rows={priced.sort((a, b) => b.cost - a.cost).slice(0, 10)}
-              title="Most expensive runs"
+              title={missing.length ? 'Runs with estimates' : 'Most expensive runs'}
             />
           ) : rows.length > 0 ? (
             <section className="panel pad">
@@ -248,6 +373,11 @@ export function Metrics({ expanded }) {
 }
 export function Pipeline({ edit = false }) {
   const { f, go, open, building } = useApp()
+  const lanes = []
+  f.config.agents.forEach((agent, i) => {
+    if (!together(f.config.agents, i)) lanes.push([])
+    lanes.at(-1).push(i)
+  })
   return (
     <section className="panel pipeline">
       <div className="between">
@@ -264,59 +394,74 @@ export function Pipeline({ edit = false }) {
           </button>
         )}
       </div>
-      <div className="line">
-        {f.config.agents.map(({ stage: s }, i) => {
-          const agent = f.config.agents[i]
-          const active = f.runs.filter(
-            (r) =>
-              (r.stages || [r.stage]).includes(s) && ['Running', 'Waiting', 'Queued'].includes(r.status),
-          )
-          const status = active.every((r) => r.status === active[0].status)
-            ? active[0]?.status.toLowerCase()
-            : 'active'
-          const assignments = active.map((r) => {
-            const name = r.agentNames?.[r.stages.indexOf(s)]
-            return ['Run #' + r.number, name, r.status].filter(Boolean).join(' · ')
-          })
-          return (
-            <button
-              className={'machine ' + (!agent.enabled ? 'off' : '')}
-              key={s}
-              style={{ '--shade': shades[i % 5], '--slot': Math.min(i, 8) }}
-              onClick={() => (edit ? open('Agent', i) : go('Runs', { stage: s, status: 'Active' }))}
-            >
-              <span className="art">
-                <Machine i={i % 5} />
+      <div className="line flowMap">
+        {lanes.map((lane, index) => (
+          <div
+            key={index}
+            style={{ '--count': lane.length }}
+            className={'flowColumn' + (lane.length > 1 ? ' branches' : '')}
+          >
+            {lane.length > 1 && <span className="forkLabel">Parallel</span>}
+            <div className="branchGroup">
+              {lane.map((i) => {
+                const agent = f.config.agents[i],
+                  s = agent.stage
+                const active = f.runs.filter(
+                  (r) =>
+                    (r.stages || [r.stage]).includes(s) &&
+                    ['Running', 'Waiting', 'Queued'].includes(r.status),
+                )
+                const status = active.every((r) => r.status === active[0].status)
+                  ? active[0]?.status.toLowerCase()
+                  : 'active'
+                const assignments = active.map((r) => {
+                  const name = r.agentNames?.[r.stages.indexOf(s)]
+                  return ['Run #' + r.number, name, r.status].filter(Boolean).join(' · ')
+                })
+                return (
+                  <button
+                    title={s + ' · ' + agent.name + (agent.gate ? ' · Approval required' : '')}
+                    className={'machine ' + (!agent.enabled ? 'off' : '')}
+                    key={s}
+                    style={{ '--shade': shades[i % 5], '--slot': Math.min(i, 8) }}
+                    onClick={() =>
+                      edit ? open('Agent', i) : go('Runs', { stage: s, status: 'Active' })
+                    }
+                  >
+                    <span className="art">
+                      <Machine i={i % 5} />
+                    </span>
+                    <b>{s}</b>
+                    <span className="operator" title={agent.name}>
+                      <AgentAvatar name={agent.name} size={18} />
+                      <span className="clip">{agent.name}</span>
+                    </span>
+                    {!edit && (
+                      <small title={assignments.join('\n')}>
+                        {!agent.enabled ? (
+                          'Disabled'
+                        ) : (
+                          <>
+                            <i />
+                            {active.length ? active.length + ' ' + status : 'Idle'}
+                          </>
+                        )}
+                      </small>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+            {index < lanes.length - 1 && (
+              <span aria-hidden="true" className={'connector' + (lane.length > 1 ? ' together' : '')}>
+                <CaretRight size={13} weight="bold" />
               </span>
-              <b>{s}</b>
-              <span className="operator" title={agent.name}>
-                <AgentAvatar name={agent.name} size={18} />
-                <span className="clip">{agent.name}</span>
-              </span>
-              {!edit && (
-                <small title={assignments.join('\n')}>
-                  {!agent.enabled ? (
-                    'Disabled'
-                  ) : (
-                    <>
-                      <i />
-                      {active.length ? active.length + ' ' + status : 'Idle'}
-                    </>
-                  )}
-                </small>
-              )}
-              {i < f.config.agents.length - 1 && (
-                <span className={together(f.config.agents, i + 1) ? 'connector together' : 'connector'}>
-                  {together(f.config.agents, i + 1) ? (
-                    <strong title="Run in parallel">∥</strong>
-                  ) : (
-                    <CaretRight size={13} weight="bold" />
-                  )}
-                </span>
-              )}
-            </button>
-          )
-        })}
+            )}
+            {lane.some((i) => f.config.agents[i].enabled && f.config.agents[i].gate) && (
+              <span className="gateFlag">Approval</span>
+            )}
+          </div>
+        ))}
       </div>
       {edit && building && <BuildGuide />}
     </section>
@@ -353,7 +498,8 @@ export function Table({ rows, title, recent }) {
           <button key={r.id} className="runrow" onClick={() => open('Run', r.id)}>
             <span className="task">
               <Source s={r.source} />
-              <span>
+              <span className="runId">#{r.number}</span>
+              <span title={r.title}>
                 {r.title}
                 {r.status === 'Blocked' && (
                   <small className="runNow">
@@ -418,10 +564,7 @@ export function Runs({ approval }) {
           (status === 'Active'
             ? ['Queued', 'Running', 'Waiting', 'Blocked'].includes(r.status)
             : r.status === status)) &&
-      [r.title, r.number, r.source, r.pr, ...(r.agentNames || [])]
-        .join(' ')
-        .toLowerCase()
-        .includes(q.toLowerCase()),
+      matchesRun(r, q),
   )
   return (
     <>

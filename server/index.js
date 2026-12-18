@@ -386,6 +386,14 @@ app.get('/api/:fid', (req, res) => {
           })),
           answered: history.filter((h) => h.decisions).length,
           agentNames,
+          reports: history
+            .filter((h) => !h.user && !h.paused && h.duration != null)
+            .map((h) => ({
+              name: config.agents[h.step].name,
+              stage: config.agents[h.step].stage,
+              at: h.at,
+              duration: h.duration,
+            })),
           reviewers: r.status === 'Waiting' ? agentNames : undefined,
           stage: config.agents[r.step].stage,
           latest: r.status === 'Running' ? activity?.at(-1)?.text || progress : undefined,

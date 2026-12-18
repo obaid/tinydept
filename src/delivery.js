@@ -22,3 +22,15 @@ export const needsApproval = (r) => r.status === 'Waiting' || needsPr(r)
 
 export const needsAttention = (r) =>
   needsApproval(r) || r.status === 'Blocked' || r.status === 'Failed' || !!r.shipError
+
+export function matchesRun(r, query) {
+  const q = query.trim().toLowerCase()
+  const number = q.match(/^(?:run\s*#?\s*|#)(\d+)$/)
+  if (number) return r.number === Number(number[1])
+  return [r.title, r.number, r.source, r.pr, ...(r.agentNames || []), ...(r.stages || [])]
+    .join(' ')
+    .toLowerCase()
+    .includes(q)
+}
+
+export const replayable = (r) => r.status === 'Completed' && !r.benchmark && !r.reviewOnly && !!r.base

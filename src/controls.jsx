@@ -1,3 +1,4 @@
+import { Findings, ChangeReview } from './Review'
 import Usage from './Usage'
 import {
   Integrations,
@@ -18,7 +19,7 @@ import Markdown from './Markdown'
 import { BlockerPicker, Dependencies } from './Blockers'
 import { Questions } from './Inbox'
 import { Shipping } from './Shipping'
-import { beforeShip } from './delivery.js'
+import { beforeShip, replayable } from './delivery.js'
 import { StartingLoop, Loops, Outcome } from './Loops'
 import { Signins } from './Signins'
 import { group, clarifies, together } from './groups'
@@ -113,6 +114,20 @@ function Settings() {
   const [name, N] = useState(f.name),
     [c, S] = useState(f.config)
   const save = useConfig()
+  const sections = [
+    ['general', 'General'],
+    ...(root.project && root.actor.owner
+      ? [
+          ['integrations', 'Integrations'],
+          ['mcp', 'Project MCP'],
+        ]
+      : []),
+    ['runs', 'Run settings'],
+    ['previews', 'Previews'],
+    ['provider', 'Default CLI'],
+    ['instructions', 'Instructions'],
+    ['costs', 'Cost estimates'],
+  ]
   return (
     <Form
       submit={() =>
@@ -120,7 +135,22 @@ function Settings() {
         save(c, name, undefined, delivery, root.project && root.actor.owner ? access : undefined)
       }
     >
-      <section className="panel pad">
+      <nav className="settingsNav" aria-label="Settings sections">
+        {sections.map(([id, title]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => {
+              const panel = document.getElementById('settings-' + id)
+              panel?.scrollIntoView({ block: 'start' })
+              panel?.focus({ preventScroll: true })
+            }}
+          >
+            {title}
+          </button>
+        ))}
+      </nav>
+      <section className="panel pad" id="settings-general" tabIndex={-1}>
         <div className="between">
           <h2>Factory settings</h2>
           {!root.project && (
@@ -155,7 +185,7 @@ function Settings() {
         </button>
       </section>
       {root.project && root.actor.owner && <Integrations />}
-      <section className="panel pad">
+      <section className="panel pad" id="settings-runs" tabIndex={-1}>
         <h2>Run settings</h2>
         <label>
           Concurrent runs per factory
@@ -180,7 +210,7 @@ function Settings() {
         </p>
       </section>
       {root.project && root.actor.owner && (
-        <section className="panel pad">
+        <section className="panel pad" id="settings-mcp" tabIndex={-1}>
           <h2>Project MCP server</h2>
           <label>
             Agent access
@@ -220,7 +250,7 @@ function Settings() {
           )}
         </section>
       )}
-      <section className="panel pad">
+      <section className="panel pad" id="settings-previews" tabIndex={-1}>
         <h2>Run previews</h2>
         <p>
           New runs use this command in a disposable Docker container without network access. Dependencies
@@ -249,7 +279,7 @@ function Settings() {
           />
         </label>
       </section>
-      <section className="panel pad">
+      <section className="panel pad" id="settings-provider" tabIndex={-1}>
         <h2>Default CLI</h2>
         <CliSelect
           value={
@@ -273,7 +303,7 @@ function Settings() {
           new default. Customize individual stages in Agents.
         </p>
       </section>
-      <section className="panel pad">
+      <section className="panel pad" id="settings-instructions" tabIndex={-1}>
         <h2>Shared instructions</h2>
         <p>Applied to every agent in new runs. Keep credentials out of instructions.</p>
         <textarea
@@ -283,7 +313,7 @@ function Settings() {
           placeholder="Project conventions, testing commands and release criteria…"
         />
       </section>
-      <section className="panel pad">
+      <section className="panel pad" id="settings-costs" tabIndex={-1}>
         <h2>Cost estimates</h2>
         <p>
           Claude Code supplies its own USD estimate. For Codex and calls without an estimate, set rates
@@ -376,6 +406,56 @@ function Definition() {
     </Modal>
   )
 }
+function AgentProfile({ agent }) {
+  const { f, fullRun, go } = useApp()
+  const assigned = (items) => (items || []).filter((item) => item.stages.includes(agent.stage))
+  const skills = assigned(f.config.skills).map((x) => x.name)
+  const tools = [
+    ...assigned(f.config.tools).map((x) => 'git_' + x.name),
+    ...assigned(f.config.mcp).map((x) => x.tool),
+  ]
+  const reports = f.runs
+    .flatMap((run) =>
+      (run.reports || [])
+        .filter((h) => h.name === agent.name && h.stage === agent.stage)
+        .map((h) => ({ ...h, run })),
+    )
+    .sort((a, b) => b.at - a.at)
+  const avg =
+    reports.length && duration({ elapsed: reports.reduce((n, h) => n + h.duration, 0) / reports.length })
+  return (
+    <details className="agentProfile">
+      <summary>
+        Profile · {reports.length} {reports.length === 1 ? 'report' : 'reports'}
+        {reports.length > 0 && ' · ' + avg + ' average'}
+      </summary>
+      <div>
+        <b>
+          {agent.stage} · {cliName(agent.cli)} · {agent.model || 'Default model'} ·{' '}
+          {agent.write ? 'Can edit' : 'Read only'}
+        </b>
+        <Markdown>{agent.instructions}</Markdown>
+        <p>Skills · {skills.join(', ') || 'None assigned'}</p>
+        <p>Tools · {tools.join(', ') || 'None assigned'}</p>
+        <button className="link" onClick={() => go('Skills')}>
+          Skills & MCP <ArrowRight />
+        </button>
+        <b>Recent stage reports</b>
+        {!reports.length && <p>No finished reports for this agent and stage yet.</p>}
+        {reports.slice(0, 4).map(({ run, at, duration: elapsed }, i) => (
+          <button key={i} className="profileRun" onClick={() => fullRun(run.id)}>
+            <span className="clip">
+              #{run.number} · {run.title}
+            </span>
+            <small>
+              {duration({ elapsed })} · {ago(at)}
+            </small>
+          </button>
+        ))}
+      </div>
+    </details>
+  )
+}
 function Agents({ blueprint }) {
   const { f, open, busy, root, building } = useApp()
   const save = useConfig(true)
@@ -421,68 +501,74 @@ function Agents({ blueprint }) {
           </div>
         </div>
         {agents.map((a, i) => (
-          <div key={a.stage} className="stageRow">
-            <button className="row" onClick={() => open('Agent', i)}>
-              <span className="mini">
-                {blueprint ? <Machine i={i % 5} /> : <AgentAvatar name={a.name} size={40} />}
-              </span>
-              <div className="grow">
-                <b>
-                  {blueprint ? a.stage : a.name}
-                  {!blueprint && <span className="agentRole"> · {a.stage}</span>}
-                  {a.visual && (
-                    <span className="agentRole"> · Visual check{a.visual.video ? ' + video' : ''}</span>
-                  )}
-                </b>
-                <Markdown compact>
-                  {blueprint
-                    ? a.name +
-                      ' · ' +
-                      (a.write ? 'Can edit' : 'Read only') +
-                      (a.optional ? ' · Optional' : '') +
-                      (together(agents, i)
-                        ? ' · Parallel with ' + agents[i - 1].stage
-                        : together(agents, i + 1)
-                          ? ' · Starts parallel group'
-                          : '')
-                    : a.instructions}
-                </Markdown>
-              </div>
-              <span className="desktop">
-                {cliName(a.cli)}
-                {a.model ? ' · ' + a.model : ''}
-              </span>
-              <small>
-                {!a.enabled
-                  ? 'Disabled'
-                  : a.gate
-                    ? 'Approval required'
-                    : clarifies(a)
-                      ? 'Clarifies scope'
-                      : 'Automatic'}
-              </small>
-              <CaretRight />
-            </button>
-            {admin && blueprint && (
-              <div className="flex order">
-                <button
-                  className="icon"
-                  disabled={i === 0 || busy}
-                  aria-label={'Move ' + a.stage + ' up'}
-                  onClick={() => reorder(i, i - 1)}
-                >
-                  <ArrowUp />
-                </button>
-                <button
-                  className="icon"
-                  disabled={i === agents.length - 1 || busy}
-                  aria-label={'Move ' + a.stage + ' down'}
-                  onClick={() => reorder(i, i + 1)}
-                >
-                  <ArrowDown />
-                </button>
-              </div>
-            )}
+          <div key={a.stage} className={blueprint ? 'blueprintStage' : 'agentStage'}>
+            <div className="stageRow">
+              <button className="row" onClick={() => open('Agent', i)}>
+                <span className="mini">
+                  {blueprint ? <Machine i={i % 5} /> : <AgentAvatar name={a.name} size={40} />}
+                </span>
+                <div className="grow">
+                  <b>
+                    {blueprint ? a.stage : a.name}
+                    {!blueprint && <span className="agentRole"> · {a.stage}</span>}
+                    {a.visual && (
+                      <span className="agentRole">
+                        {' '}
+                        · Visual check{a.visual.video ? ' + video' : ''}
+                      </span>
+                    )}
+                  </b>
+                  <Markdown compact>
+                    {blueprint
+                      ? a.name +
+                        ' · ' +
+                        (a.write ? 'Can edit' : 'Read only') +
+                        (a.optional ? ' · Optional' : '') +
+                        (together(agents, i)
+                          ? ' · Parallel with ' + agents[i - 1].stage
+                          : together(agents, i + 1)
+                            ? ' · Starts parallel group'
+                            : '')
+                      : a.instructions}
+                  </Markdown>
+                </div>
+                <span className="desktop">
+                  {cliName(a.cli)}
+                  {a.model ? ' · ' + a.model : ''}
+                </span>
+                <small>
+                  {!a.enabled
+                    ? 'Disabled'
+                    : a.gate
+                      ? 'Approval required'
+                      : clarifies(a)
+                        ? 'Clarifies scope'
+                        : 'Automatic'}
+                </small>
+                <CaretRight />
+              </button>
+              {admin && blueprint && (
+                <div className="flex order">
+                  <button
+                    className="icon"
+                    disabled={i === 0 || busy}
+                    aria-label={'Move ' + a.stage + ' up'}
+                    onClick={() => reorder(i, i - 1)}
+                  >
+                    <ArrowUp />
+                  </button>
+                  <button
+                    className="icon"
+                    disabled={i === agents.length - 1 || busy}
+                    aria-label={'Move ' + a.stage + ' down'}
+                    onClick={() => reorder(i, i + 1)}
+                  >
+                    <ArrowDown />
+                  </button>
+                </div>
+              )}
+            </div>
+            {!blueprint && <AgentProfile agent={a} />}
           </div>
         ))}
       </section>
@@ -1204,9 +1290,7 @@ function Grade({ s }) {
 }
 function Benchmark() {
   const { f, perform, open } = useApp()
-  const candidates = f.runs.filter(
-    (r) => r.status === 'Completed' && !r.benchmark && !r.reviewOnly && r.base,
-  )
+  const candidates = f.runs.filter(replayable)
   const [runId, R] = useState(candidates[0]?.id),
     [cli, C] = useState(primary(f.config).cli || 'codex'),
     [model, M] = useState(primary(f.config).model)
@@ -1259,6 +1343,7 @@ function Benchmark() {
 function Benchmarks() {
   const { f, open } = useApp()
   const rows = f.runs.filter((r) => r.benchmark)
+  const ready = f.runs.some(replayable)
   return (
     <section className="panel">
       <div className="between">
@@ -1292,10 +1377,14 @@ function Benchmarks() {
         <Empty>
           <Flask size={32} />
           Replay a completed task to compare cost, duration and quality.
-          <button className="btn" onClick={() => open('New benchmark')}>
-            <Play />
-            Choose a task
-          </button>
+          {ready ? (
+            <button className="btn" onClick={() => open('New benchmark')}>
+              <Play />
+              Choose a task
+            </button>
+          ) : (
+            <p>Complete an original pipeline run first. Improvement reviews can’t be replayed.</p>
+          )}
         </Empty>
       )}
     </section>
@@ -1712,7 +1801,6 @@ export function Run({ id, full = false }) {
   const { f, open, perform, busy, notify, root, displayName, activityText, activityAgent } = useApp()
   const [r, R] = useState(),
     [feedback, F] = useState(''),
-    [patch, P] = useState(null),
     [problem, E] = useState('')
   const path = f.id + '/runs/' + id
   const [sequence, setSequence] = useState(0)
@@ -1752,7 +1840,6 @@ export function Run({ id, full = false }) {
     perform(
       () => api(path, { action, feedback, shipDraft, expected: r.updated }),
       () => {
-        P(null)
         F('')
         setSequence((v) => v + 1)
       },
@@ -1800,6 +1887,92 @@ export function Run({ id, full = false }) {
   const refresh = () => setSequence((v) => v + 1)
   const discussion = <Discussion run={r} refresh={refresh} />
   const earlier = r.discussion?.filter((t) => t.pause !== r.updated)
+  const reviewing = waiting && !r.intake
+  const changes = r.hasPatch && <ChangeReview key={id + '-' + r.updated} path={path} number={r.number} />
+  const decisions = (
+    <>
+      {r.intake ? (
+        <p className="warning">
+          {r.proposal
+            ? 'Review the proposed task before starting a separate run.'
+            : 'External request. Check the instructions before allowing agents to access your repository.'}
+        </p>
+      ) : (
+        (waiting || retry) && (
+          <>
+            <h3>
+              {waiting ? stageLabel + ' approval' : steps.length > 1 ? 'Retry group' : 'Retry stage'}
+            </h3>
+            <textarea
+              rows={3}
+              placeholder={
+                waiting ? 'Describe requested changes…' : 'Additional instructions (optional)…'
+              }
+              value={feedback}
+              onChange={(e) => F(e.target.value)}
+            />
+          </>
+        )
+      )}
+      <div ref={approvalRef} className="reviewActions">
+        {beforeShip(r) && mergeDependents.length > 0 && (
+          <section className="mergeReview">
+            <strong>
+              {mergeDependents.length === 1 ? 'Run' : 'Runs'} {mergeDependents.join(', ')}{' '}
+              {mergeDependents.length === 1 ? 'needs' : 'need'} this PR to merge
+            </strong>
+            <p>
+              {preferDraft
+                ? 'Ship will open a draft PR for your review. Merge it to release this dependency.'
+                : 'The runner owner must publish this patch and the PR must merge to release this dependency.'}
+            </p>
+            {preferDraft && draftButton}
+          </section>
+        )}
+        <div className="actions wrap">
+          {canStop && (
+            <button
+              className="btn danger"
+              disabled={busy || !!r.asking}
+              onClick={() => action('cancel')}
+            >
+              {r.intake && r.proposal ? 'Decline' : 'Cancel run'}
+            </button>
+          )}
+          {!r.intake && (waiting || retry) && (
+            <button
+              className={'btn ' + (retry ? 'primary' : '')}
+              disabled={busy || !!r.asking || (waiting && !feedback.trim())}
+              onClick={() => action('retry')}
+            >
+              {retry ? (steps.length > 1 ? 'Retry group' : 'Retry stage') : 'Request changes'}
+            </button>
+          )}
+          {waiting && (
+            <button
+              className={preferDraft ? 'btn' : 'btn primary'}
+              disabled={busy || !!r.asking || !!feedback.trim()}
+              onClick={() => action('approve')}
+            >
+              <Check />
+              {r.intake && r.proposal
+                ? 'Approve follow-up'
+                : preferDraft
+                  ? 'Approve without PR'
+                  : 'Approve'}
+            </button>
+          )}
+          {!preferDraft && draftButton}
+          {operator && (finished || retry) && (
+            <button className="btn" onClick={() => open('New run', r.prompt)}>
+              Run again
+            </button>
+          )}
+        </div>
+      </div>
+    </>
+  )
+  const preview = <Preview key={r.id} run={r} refresh={refresh} />
   return (
     <RunFrame id={id} number={r.number} full={full}>
       <div className="runSummary">
@@ -1889,6 +2062,28 @@ export function Run({ id, full = false }) {
           </p>
         )}
       </div>
+      {reviewing && (
+        <section className="reviewDesk panel pad" aria-label="Review and decide">
+          <div className="between wrap">
+            <h2>Review and decide</h2>
+            <button
+              className="link"
+              onClick={() => approvalRef.current?.scrollIntoView({ block: 'center' })}
+            >
+              Go to approval <ArrowDown />
+            </button>
+          </div>
+          <Findings run={r} />
+          {changes || <p>No file changes to review at this stage.</p>}
+          {preview}
+          <p className="small">
+            {canDraft
+              ? 'Approve continues to Ship without publishing. Choose the draft option to let Ship open a GitHub PR.'
+              : 'Approval continues the pipeline. Request changes to send feedback to the agents.'}
+          </p>
+          {decisions}
+        </section>
+      )}
       <div className="runColumns">
         <div className="runContext">
           {r.status === 'Running' && (
@@ -1931,7 +2126,7 @@ export function Run({ id, full = false }) {
               )}
             </section>
           )}
-          <Preview key={r.id} run={r} refresh={refresh} />
+          {!reviewing && preview}
           {asking ? (
             <Questions key={r.updated} run={r} after={refresh}>
               {discussion}
@@ -1946,17 +2141,6 @@ export function Run({ id, full = false }) {
                 <Exchange key={i} turn={t} agent={r.config.agents[t.step]} />
               ))}
             </details>
-          )}
-          {waiting && (
-            <div className="runLive between">
-              <b>{stageLabel} needs your review</b>
-              <button
-                className="link"
-                onClick={() => approvalRef.current?.scrollIntoView({ block: 'center' })}
-              >
-                Go to approval <ArrowDown />
-              </button>
-            </div>
           )}
           {full && <Dependencies run={r} refresh={refresh} />}
           <Proof r={r} />
@@ -1988,7 +2172,11 @@ export function Run({ id, full = false }) {
           {r.history.map((h, i) => {
             const Icon = icons[h.step % 5]
             return (
-              <details className="entry" key={i} open={i === r.history.length - 1 || h.user}>
+              <details
+                className="entry"
+                key={i}
+                open={(!reviewing && i === r.history.length - 1) || h.user}
+              >
                 <summary>
                   {h.user ? (
                     <Icon color={shades[h.step % 5]} />
@@ -2045,33 +2233,7 @@ export function Run({ id, full = false }) {
           })}
 
           {r.error && <div className="warning">{r.error}</div>}
-          {r.hasPatch && (
-            <>
-              <button
-                className="btn"
-                onClick={() => (patch === null ? perform(() => api(path + '/patch'), P) : P(null))}
-              >
-                <Code />
-                {patch === null ? 'Review changes' : 'Hide changes'}
-              </button>
-              {patch !== null && (
-                <>
-                  <pre>
-                    {patch.slice(0, 100000)}
-                    {patch.length > 100000 ? '\nPreview truncated' : ''}
-                  </pre>
-                  <a
-                    className="link"
-                    href={'data:text/plain;charset=utf-8,' + encodeURIComponent(patch)}
-                    download={'foundry-' + r.number + '.patch'}
-                  >
-                    <DownloadSimple />
-                    Download patch
-                  </a>
-                </>
-              )}
-            </>
-          )}
+          {!reviewing && changes}
           {r.scores.map((s) => (
             <div key={s.name} className="panel pad">
               <div className="between">
@@ -2110,85 +2272,7 @@ export function Run({ id, full = false }) {
             f.github &&
             r.branch &&
             !r.benchmark && <Shipping run={r} path={path} refresh={() => setSequence((v) => v + 1)} />}
-          {r.intake ? (
-            <p className="warning">
-              {r.proposal
-                ? 'Review the proposed task before starting a separate run.'
-                : 'External request. Check the instructions before allowing agents to access your repository.'}
-            </p>
-          ) : (
-            (waiting || retry) && (
-              <>
-                <h3>
-                  {waiting ? stageLabel + ' approval' : steps.length > 1 ? 'Retry group' : 'Retry stage'}
-                </h3>
-                <textarea
-                  rows={3}
-                  placeholder={
-                    waiting ? 'Describe requested changes…' : 'Additional instructions (optional)…'
-                  }
-                  value={feedback}
-                  onChange={(e) => F(e.target.value)}
-                />
-              </>
-            )
-          )}
-          <div ref={approvalRef} className="reviewActions">
-            {beforeShip(r) && mergeDependents.length > 0 && (
-              <section className="mergeReview">
-                <strong>
-                  {mergeDependents.length === 1 ? 'Run' : 'Runs'} {mergeDependents.join(', ')}{' '}
-                  {mergeDependents.length === 1 ? 'needs' : 'need'} this PR to merge
-                </strong>
-                <p>
-                  {preferDraft
-                    ? 'Ship will open a draft PR for your review. Merge it to release this dependency.'
-                    : 'The runner owner must publish this patch and the PR must merge to release this dependency.'}
-                </p>
-                {preferDraft && draftButton}
-              </section>
-            )}
-            <div className="actions wrap">
-              {canStop && (
-                <button
-                  className="btn danger"
-                  disabled={busy || !!r.asking}
-                  onClick={() => action('cancel')}
-                >
-                  {r.intake && r.proposal ? 'Decline' : 'Cancel run'}
-                </button>
-              )}
-              {!r.intake && (waiting || retry) && (
-                <button
-                  className={'btn ' + (retry ? 'primary' : '')}
-                  disabled={busy || !!r.asking || (waiting && !feedback.trim())}
-                  onClick={() => action('retry')}
-                >
-                  {retry ? (steps.length > 1 ? 'Retry group' : 'Retry stage') : 'Request changes'}
-                </button>
-              )}
-              {waiting && (
-                <button
-                  className={preferDraft ? 'btn' : 'btn primary'}
-                  disabled={busy || !!r.asking || !!feedback.trim()}
-                  onClick={() => action('approve')}
-                >
-                  <Check />
-                  {r.intake && r.proposal
-                    ? 'Approve follow-up'
-                    : preferDraft
-                      ? 'Approve without PR'
-                      : 'Approve'}
-                </button>
-              )}
-              {!preferDraft && draftButton}
-              {operator && (finished || retry) && (
-                <button className="btn" onClick={() => open('New run', r.prompt)}>
-                  Run again
-                </button>
-              )}
-            </div>
-          </div>
+          {!reviewing && decisions}
           {finished && !r.benchmark && (
             <Outcome run={r} path={path} refresh={() => setSequence((v) => v + 1)} />
           )}

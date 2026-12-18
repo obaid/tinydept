@@ -14,6 +14,8 @@ A worktree is a separate working folder for a Git revision. It lets one agent ed
 
 Only the merge condition verifies that another ticket's code is present. With manual confirmation, make sure the changes are committed on the right branch before releasing a new run. Put any required decisions in its task. Ordering alone does not pass a report or patch between tickets.
 
+If the prerequisite was cancelled, choose a replacement run or use **When I confirm it’s ready**. Only clear the blocker once you have checked that the required work is available.
+
 ## Walk through auth and voting
 
 1. Create the auth run. Give it responsibility for sign-up, sign-in and sign-out. Note its run number.

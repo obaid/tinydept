@@ -152,6 +152,11 @@ try {
   await click('Approve')
   await wait('Verify + Accessibility approval')
   assert.deepEqual(await dialog.locator('.runAgents b').allTextContents(), ['Lens', 'Echo'])
+  await click('Review changes')
+  const changes = dialog.getByLabel('File changes', { exact: true })
+  await changes.waitFor()
+  assert.match(await changes.innerText(), /result\.txt/)
+  await click('Hide changes')
   await click('Approve')
   await wait('Completed')
   await dialog.getByText('Outcome and follow-up', { exact: true }).click()
@@ -301,7 +306,7 @@ try {
     'Runs',
     'Inbox',
     'Activity',
-    'Skills',
+    'Skills & MCP',
     'Blueprint',
     'Agents',
     'Automations',
@@ -469,6 +474,7 @@ try {
   await page.setViewportSize({ width: 1280, height: 900 })
   await click('Send answers')
   await button('Review').waitFor({ timeout: 15000 })
+  await page.locator('.earlierThread summary').click()
   const history = page.getByRole('region', { name: 'Earlier messages' })
   await history.getByText('Copy only', { exact: true }).waitFor()
   await history.getByText('Keep the original heading', { exact: true }).waitFor()
@@ -490,7 +496,7 @@ try {
   await page.reload()
   assert.equal(await limit.inputValue(), '3')
   console.log('Verified mobile questions, answers, gates, history and per-factory run settings')
-  await click('Skills')
+  await click('Skills & MCP')
   await page.getByLabel('Team name').fill('Web QA')
   await click('Add skill')
   await page.getByLabel('Skill name').fill('Test skill')
@@ -546,7 +552,7 @@ try {
   assert.equal(await dialog.locator('.route').count(), 0)
   await advanced.waitFor()
   await click('Close')
-  await click('Skills')
+  await click('Skills & MCP')
   await page.locator('input[type=file]').setInputFiles({
     name: 'SKILL.md',
     mimeType: 'text/markdown',

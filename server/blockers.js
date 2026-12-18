@@ -43,6 +43,10 @@ export function addBlockers(f, r, input, by, source = 'human') {
   const additions = requested.map((b) => {
     const parent = f.runs.find((a) => a.number === b.run)
     if (!parent || parent.benchmark || parent.intake) throw Error('Select another run in this factory.')
+    if (parent.status === 'Cancelled' && b.until !== 'confirmed')
+      throw Error(
+        'Cancelled runs require manual confirmation. Choose a different run or change the release condition.',
+      )
     if (b.until === 'merged' && (!f.github || r.base || r.status === 'Running' || source !== 'human'))
       throw Error('Choose a GitHub merge dependency before the first stage starts.')
     if (seen.has(b.run)) throw Error('Run #' + b.run + ' is already a blocker.')
@@ -176,6 +180,8 @@ export function triageBlockers(text, context) {
 export function waitForMerge(f, r, number, by, reason) {
   const item = r.blockers?.find((b) => b.run === number)
   if (!item || !f.github || r.status !== 'Blocked' || r.base) throw Error('Merge condition unavailable.')
+  if (f.runs.find((a) => a.id === item.id)?.status === 'Cancelled')
+    throw Error('Cancelled runs cannot wait for a PR merge.')
   const updated = link.parse({ run: number, reason: reason ?? item.reason, until: 'merged' })
   r.blockers = r.blockers.map((b) => (b === item ? { ...item, ...updated, source: 'human', by } : b))
   event(r, by + ' set #' + number + ' to wait for PR merge · ' + updated.reason, by)

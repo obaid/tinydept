@@ -12,6 +12,8 @@ Start with a change your team shipped recently. Write down who clarified it, wha
 
 In **Blueprint**, choose **Add agent** or open an existing stage. **Agents** lets you edit the assigned worker, instructions, provider and model. Name the stage for the job and the agent for the person you want to address in the Inbox. You can change who does the job without changing the process.
 
+Expand **Profile** under an agent to check its instructions, tools, skills and recent reports. Open a report to see the run it came from.
+
 ## Give each agent a clear handoff
 
 Specify the input, the decision, what the next agent needs and when to stop. A read-only reviewer could use this brief.
@@ -37,15 +39,15 @@ For example, a code reviewer and accessibility reviewer can inspect the same pat
 ## Choose instructions, skills or tools
 
 - **Shared instructions** describe conventions every run should follow.
-- **Skills** are reusable directions for selected stages. In **Skills**, use **Add skill** or **Import .md**, review the text, select stages and save. Try attaching the review checklist above to Verify.
+- **Skills** are reusable directions for selected stages. In **Skills & MCP**, use **Add skill** or **Import .md**, review the text, select stages and save. Try attaching the review checklist above to Verify.
 - **References** are supporting files for a single task. Attach a mockup to that task instead of making every future stage read it.
 - **MCP tools** let an agent get data or perform a specific action through a connected service. MCP stands for Model Context Protocol. For example, a design tool could provide the current spacing rules for one component.
 
-In **Skills**, connect an approved server, select **Discover tools**, choose the individual tool and assign it to the stages that need it. **Before stage** runs with saved arguments. **During stage** lets the agent choose when to call it and what inputs to send. Save changes and inspect the next run's tool log. A read-only checkout does not prevent a tool from changing an external service. Prefer read-only tools for reviewers.
+In **Skills & MCP**, connect an approved server, select **Discover tools**, choose the individual tool and assign it to the stages that need it. **Before stage** runs with saved arguments. **During stage** lets the agent choose when to call it and what inputs to send. Save changes and inspect the next run's tool log. A read-only checkout does not prevent a tool from changing an external service. Prefer read-only tools for reviewers.
 
 ## Share and improve the process
 
-For a folder-based project, review the shared YAML in Git. To share a **live queue** with teammates, use a team server and workspace membership. A team name in Skills is only a label. On a team server, an admin can save a loop in **Blueprint → Workspace loops** and make it the default for new factories. Existing factories keep their own settings.
+For a folder-based project, review the shared YAML in Git. To share a **live queue** with teammates, use a team server and workspace membership. A team name in **Skills & MCP** is only a label. On a team server, an admin can save a loop in **Blueprint → Workspace loops** and make it the default for new factories. Existing factories keep their own settings.
 
 Change one thing at a time. If reviews keep finding missing tests, add a regression-test requirement to the builder's instructions. Compare a few similar runs before and after.
 

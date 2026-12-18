@@ -107,7 +107,7 @@ On **Blueprint** or **Agents**, choose **Add agent**. Fill in the stage name, ag
 
 To add a team, choose **Blueprint library**. Expand a stage to read its instructions. Confirm the agents and their permissions before adding them. The new stages follow your existing pipeline. Existing runs keep their configuration. For reusable team configurations, use **Workspace loops**.
 
-For a first read-only run, choose **Try a read-only task** in the setup guide. Review the draft before submitting it. You can dismiss the guide at any time. Use **Skills** to attach reusable instructions and MCP tools.
+For a first read-only run, choose **Try a read-only task** in the setup guide. Review the draft before submitting it. You can dismiss the guide at any time. Use **Skills & MCP** to attach reusable instructions and MCP tools.
 
 ## Open the factory from a worktree
 

@@ -1,0 +1,531 @@
+/* Cabinet labels and the inbox queue */
+.attention small,
+.runId,
+.settingsNav button,
+.diffStat,
+.fileMenu,
+.agentProfile summary,
+.noMetric {
+  font:
+    12px/1.5 Mono,
+    monospace;
+}
+.attention h2,
+.reviewDesk h2 {
+  font:
+    26px/1 Terminal,
+    monospace;
+  color: var(--title);
+  letter-spacing: 0;
+}
+.attention h2 small {
+  color: var(--amber);
+  background: var(--amber-bg);
+  padding: 2px 7px;
+  border-radius: 5px;
+  vertical-align: middle;
+}
+.attentionRow {
+  display: grid;
+  width: 100%;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  padding: 13px 22px;
+  text-align: left;
+  align-items: center;
+  border-top: 1px solid var(--edge);
+}
+.attentionRow:hover,
+.profileRun:hover,
+.settingsNav button:hover,
+.fileMenu button:hover {
+  background: var(--hover);
+}
+.attentionRow b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 550;
+}
+.attentionRow small {
+  display: block;
+  color: var(--muted);
+  margin-top: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.attentionRow > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 560;
+  font-size: 13px;
+  color: var(--lime);
+}
+.runId {
+  color: var(--muted);
+}
+.task {
+  gap: 7px;
+}
+.attention .link svg,
+.attentionRow svg:not(.bot),
+.profileRun svg {
+  width: 16px;
+}
+.noMetric {
+  padding: 28px 16px;
+  background: var(--field);
+  color: var(--soft);
+  text-align: center;
+  border-radius: 7px;
+}
+.costGap .btn {
+  white-space: normal;
+  height: auto;
+  min-height: 34px;
+}
+.panel.attention {
+  overflow: hidden;
+}
+.attention > .between {
+  padding: 15px 22px;
+}
+/* A column is an execution group. The two rails split and rejoin its branches. */
+.flowMap {
+  align-items: center;
+  gap: 34px;
+  padding: 8px 3% 28px;
+  scroll-snap-type: x proximity;
+}
+.flowColumn {
+  flex: 1 0 116px;
+  min-width: 0;
+  position: relative;
+  scroll-snap-align: center;
+}
+.flowColumn.branches {
+  flex-basis: 162px;
+}
+.flowColumn .machine {
+  width: 100%;
+  flex: none;
+  justify-content: center;
+}
+.flowColumn .connector {
+  left: 100%;
+  width: 34px;
+  top: 50%;
+  border-color: #77927f;
+  color: #acd9b9;
+}
+.flowColumn .connector svg {
+  right: 0;
+}
+.branchGroup {
+  position: relative;
+  display: grid;
+  gap: 10px;
+}
+.branches .branchGroup {
+  padding: 0 12px;
+}
+.branches .branchGroup:before {
+  content: '';
+  position: absolute;
+  inset: calc(50% / var(--count)) 0;
+  border-inline: 1px solid #80b690;
+}
+.branches .machine {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 6px;
+  text-align: left;
+  padding: 5px;
+  background: #10291f;
+  border: 1px solid #39674b;
+  border-radius: 7px;
+  min-height: 76px;
+}
+.branches .machine::before,
+.branches .machine::after {
+  content: '';
+  position: absolute;
+  width: 12px;
+  top: 50%;
+  border-top: 1px solid #80b690;
+}
+.branches .machine::before {
+  right: 100%;
+}
+.branches .machine::after {
+  left: 100%;
+}
+.branches .machine .art {
+  grid-row: 1/4;
+  width: 44px;
+}
+.branches .machine b,
+.branches .machine small,
+.branches .machine .operator {
+  margin: 0;
+  max-width: 100%;
+  font-size: 11px;
+  grid-column: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.branches .machine b {
+  font-size: 12px;
+}
+.gateFlag,
+.forkLabel {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font:
+    11px/1.45 Mono,
+    monospace;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #96e6ad;
+}
+.forkLabel {
+  bottom: calc(100% + 3px);
+}
+.gateFlag {
+  top: calc(100% + 4px);
+  color: #ffcd83;
+}
+.gateFlag:before {
+  content: '◆ ';
+  font-size: 10px;
+}
+.flowMap:has(.branches) {
+  padding-block: 24px 32px;
+}
+.blueprintStage .stageRow .grow .mdCompact,
+.blueprintStage .stageRow .grow .mdCompact p {
+  white-space: normal;
+  display: block;
+  overflow-wrap: anywhere;
+  max-height: none;
+}
+/* Review desk */
+.reviewDesk,
+.findings,
+.changeReview,
+.fileDiff,
+.fileMenu,
+.diffBrowser,
+.agentProfile > div {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.reviewDesk {
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+}
+.reviewDesk h3,
+.reviewDesk p {
+  margin: 0;
+}
+.reviewDesk .reviewActions .btn {
+  white-space: normal;
+  min-height: 34px;
+  height: auto;
+  padding-block: 7px;
+}
+.inboxItem > .findings {
+  margin: 0 var(--inset) 18px;
+}
+.findings details {
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--field);
+  min-width: 0;
+}
+.findings summary {
+  padding: 12px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--soft);
+}
+.findings summary .bot {
+  margin: 0 7px;
+}
+.findings summary > span:last-child {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 6px 0 0 22px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.findings details[open] summary > span:last-child {
+  display: none;
+}
+.findings summary:hover {
+  color: var(--lime);
+}
+.findings .md {
+  padding: 0 14px 10px;
+}
+.changeReview {
+  container-type: inline-size;
+}
+.diffBrowser {
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  padding: 12px;
+  background: var(--field);
+  align-items: start;
+}
+.fileMenu select {
+  max-width: 100%;
+  width: 100%;
+  min-width: 0;
+}
+.fileMenu nav {
+  display: none;
+}
+.fileDiff b {
+  font:
+    500 12px/1.6 Mono,
+    monospace;
+  overflow-wrap: anywhere;
+}
+.fileDiff pre {
+  padding: 0;
+  margin: 0;
+  max-height: min(55dvh, 560px);
+  background: var(--card);
+  font:
+    12px/1.65 Mono,
+    monospace;
+  white-space: pre-wrap;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.fileDiff pre span {
+  display: block;
+  padding-inline: 9px;
+}
+.diffStat span:first-child {
+  color: var(--positive);
+}
+.diffStat span:last-child {
+  color: var(--negative);
+}
+.fileDiff .addition {
+  background: var(--accent-bg);
+  color: var(--positive);
+}
+.fileDiff .deletion {
+  background: var(--error-bg);
+  color: var(--negative);
+}
+.fileDiff .hunk {
+  background: var(--blue-bg);
+  color: var(--blue);
+}
+@container (min-width:650px) {
+  .diffBrowser {
+    grid-template-columns: minmax(160px, 26%) minmax(0, 1fr);
+  }
+  .fileMenu nav {
+    display: grid;
+    max-height: 52dvh;
+    overflow: auto;
+    align-content: start;
+    gap: 3px;
+  }
+  .fileMenu select {
+    display: none;
+  }
+  .fileMenu button {
+    padding: 9px;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border-radius: 5px;
+  }
+  .fileMenu button[aria-current] {
+    background: var(--accent-bg);
+    color: var(--lime);
+  }
+}
+.agentProfile {
+  padding: 0 20px 14px 86px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.agentProfile summary {
+  cursor: pointer;
+  color: var(--lime);
+}
+.agentProfile > div {
+  margin-top: 12px;
+  padding: 16px;
+  background: var(--field);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+}
+.profileRun {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px;
+  text-align: left;
+}
+.profileRun small {
+  color: var(--muted);
+}
+.settingsNav {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 7px;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  background: var(--card);
+}
+.settingsNav button {
+  padding: 6px 9px;
+  border-radius: 5px;
+  color: var(--soft);
+}
+form:has(> .settingsNav) > footer,
+.content > form:has(.team) footer:last-child {
+  position: sticky;
+  bottom: 0;
+  background: var(--base);
+  border-top: 1px solid var(--edge);
+  padding: 12px 0;
+  z-index: 2;
+}
+.settingsNav ~ section {
+  scroll-margin-block: 16px 72px;
+}
+@media (max-width: 720px) {
+  .attentionRow {
+    gap: 9px;
+    padding: 11px 12px;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .attentionRow > span:last-child {
+    grid-column: 2;
+    min-height: 20px;
+  }
+  .attentionRow b {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow-wrap: anywhere;
+  }
+  .attentionRow small {
+    font-size: 11px;
+  }
+  .attention > .between {
+    padding: 12px;
+    flex-wrap: wrap;
+  }
+  .attention h2,
+  .reviewDesk h2 {
+    font-size: 23px;
+  }
+  .agentProfile {
+    padding: 0 12px 12px;
+  }
+  .flowMap,
+  .flowMap:has(.branches) {
+    flex-direction: column;
+    gap: 22px;
+    padding: 4px 14px 18px;
+  }
+  .flowMap .flowColumn {
+    flex: none;
+    width: 100%;
+  }
+  .flowColumn .connector {
+    top: 100%;
+    left: 50%;
+    height: 22px;
+    width: 0;
+    border-top: 0;
+    border-left: 1px solid #77927f;
+  }
+  .flowColumn .connector svg {
+    top: 9px;
+    right: -5px;
+    transform: rotate(90deg);
+  }
+  .flowColumn .machine,
+  .branches .machine {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    gap: 2px 9px;
+    padding: 3px 6px;
+    min-height: 50px;
+    text-align: left;
+  }
+  .flowColumn .machine .art {
+    grid-row: 1/3;
+    width: 40px;
+  }
+  .flowColumn .machine b,
+  .flowColumn .machine .operator {
+    margin: 0;
+    grid-column: 2;
+    font-size: 12px;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .flowColumn .machine small {
+    grid-column: 3;
+    grid-row: 1/3;
+    margin: 0;
+    font-size: 11px;
+    max-width: none;
+  }
+  .flowColumn .machine:has(.operator:last-child) {
+    grid-template-columns: 42px minmax(0, 1fr);
+  }
+  .flowColumn .machine:not(:has(small)) .art {
+    grid-row: 1/3;
+  }
+  .branches .branchGroup {
+    padding: 0;
+    gap: 5px;
+  }
+  .branches .branchGroup:before,
+  .branches .machine:before,
+  .branches .machine:after {
+    display: none;
+  }
+  .flowColumn.branches {
+    border: 1px solid #39674b;
+    padding: 6px;
+    border-radius: 8px;
+  }
+  .gateFlag,
+  .forkLabel {
+    display: block;
+    position: static;
+    transform: none;
+    text-align: center;
+    font-size: 10px;
+  }
+  .forkLabel {
+    margin-bottom: 4px;
+  }
+  .gateFlag {
+    margin-top: 5px;
+  }
+}

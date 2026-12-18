@@ -3,7 +3,7 @@ import { attribution } from './attribution'
 import AgentAvatar from './AgentAvatar'
 import { BuildGuide, showBuilder } from './BuildGuide'
 import { readRoute, routePath } from './routes'
-import { needsAttention } from './delivery'
+import { needsAttention, matchesRun, replayable } from './delivery'
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -35,7 +35,7 @@ import {
   ArrowsClockwise,
 } from '@phosphor-icons/react'
 import { api, Context, useApp, Empty, Modal, Status } from './common'
-import { Metrics, Range, NewRun, Pipeline, Table, Runs } from './Overview'
+import { Attention, Metrics, Range, NewRun, Pipeline, Table, Runs } from './Overview'
 const Inbox = React.lazy(() => import('./Inbox').then((m) => ({ default: m.Inbox })))
 const QueueInfo = React.lazy(() => import('./Inbox').then((m) => ({ default: m.QueueInfo })))
 const Setup = React.lazy(() => import('./Setup'))
@@ -44,6 +44,8 @@ const Page = React.lazy(() => import('./controls').then((m) => ({ default: m.Pag
 const Popup = React.lazy(() => import('./controls').then((m) => ({ default: m.Popup })))
 import './theme.css'
 import './styles.css'
+import './dashboard.css'
+const pageLabel = (name) => (name === 'Skills' ? 'Skills & MCP' : name)
 const groups = [
   ['Workspace', { Overview: SquaresFour, Runs: PlayCircle, Inbox: Tray, Activity: ListBullets }],
   ['Factory', { Blueprint: Graph, Agents: Robot, Skills: Books, Automations: Lightning }],
@@ -155,7 +157,7 @@ function Sidebar({ offline }) {
           {Object.entries(items).map(([p, Icon]) => (
             <button key={p} className={'nav ' + (page === p ? 'current' : '')} onClick={() => go(p)}>
               <Icon weight={page === p ? 'fill' : 'regular'} />
-              {p}
+              {pageLabel(p)}
               {p === 'Inbox' && waiting > 0 && <small>{waiting}</small>}
             </button>
           ))}
@@ -183,17 +185,12 @@ function Search({ notifications }) {
   const { f, open, go } = useApp()
   const [q, set] = useState('')
   const matches = (t) => t.toLowerCase().includes(q.toLowerCase())
+  const foundPages = Object.entries(pages).filter(([name]) => matches(pageLabel(name)))
   const agents =
     !notifications && q.trim()
       ? f.config.agents.map((a, i) => ({ ...a, i })).filter((a) => matches(a.name))
       : []
-  const runs = f.runs
-    .filter((r) =>
-      notifications
-        ? needsAttention(r)
-        : matches([r.title, r.number, ...(r.agentNames || [])].join(' ')),
-    )
-    .slice(0, 12)
+  const runs = f.runs.filter((r) => (notifications ? needsAttention(r) : matchesRun(r, q))).slice(0, 12)
   return (
     <Modal title={notifications ? 'Notifications' : 'Search'}>
       {!notifications && (
@@ -217,24 +214,22 @@ function Search({ notifications }) {
           </button>
         ))}
         {!notifications &&
-          Object.entries(pages)
-            .filter(([name]) => matches(name))
-            .map(([name, I]) => (
-              <button key={name} onClick={() => go(name)}>
-                <I />
-                {name}
-              </button>
-            ))}
+          foundPages.map(([name, I]) => (
+            <button key={name} onClick={() => go(name)}>
+              <I />
+              {pageLabel(name)}
+            </button>
+          ))}
         {runs.map((r) => (
           <button key={r.id} onClick={() => open('Run', r.id)}>
             <span>
-              {r.title}
+              <span className="runId">#{r.number}</span> {r.title}
               {!!r.agentNames?.length && <small className="runNow">{r.agentNames.join(' + ')}</small>}
             </span>
             <Status s={r.status} questions={r.questions?.length} />
           </button>
         ))}
-        {!runs.length && !agents.length && (
+        {!runs.length && !agents.length && (notifications || !foundPages.length) && (
           <Empty>{notifications ? 'All caught up.' : 'No matching runs.'}</Empty>
         )}
       </div>
@@ -614,7 +609,7 @@ function App() {
                       Runs
                     </button>
                   ) : (
-                    <span>{page}</span>
+                    <span>{pageLabel(page)}</span>
                   )}
                   <button className="find" onClick={() => open('Search')} aria-label="Search">
                     <MagnifyingGlass size={16} />
@@ -650,7 +645,11 @@ function App() {
                   )}
                   <div className="between heading">
                     <h1>
-                      {run ? (currentRun ? 'Run #' + currentRun.number : 'Run unavailable') : page}
+                      {run
+                        ? currentRun
+                          ? 'Run #' + currentRun.number
+                          : 'Run unavailable'
+                        : pageLabel(page)}
                     </h1>
                     <div className="actions">
                       {(home || page === 'Metrics') && <Range />}
@@ -678,6 +677,7 @@ function App() {
                         ['Overview', 'Runs', 'Inbox', 'Blueprint'].includes(page) && <NewRun />}
                       {(admin || (!viewer && page === 'Benchmarks')) &&
                         (!root.project || page !== 'Settings') &&
+                        (page !== 'Benchmarks' || f.runs.some(replayable)) &&
                         ['Automations', 'Scorers', 'Benchmarks', 'Settings'].includes(page) && (
                           <button
                             className="btn primary"
@@ -718,6 +718,7 @@ function App() {
                     )
                   ) : home ? (
                     <>
+                      <Attention />
                       <Metrics />
                       <Pipeline />
                       <Table

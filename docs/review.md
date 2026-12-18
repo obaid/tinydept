@@ -2,6 +2,8 @@
 
 Use **Runs** to see everything in progress. Use **Inbox** when you want to know which decision will move a ticket forward. A run can pause several times. Each pause has a different purpose.
 
+From **Overview → Needs your attention**, select a run to open its Inbox thread. The current decision appears first. Expand earlier messages for context. To find a specific run, type its number with a hash, such as `#12`, in Search or on the Runs page.
+
 ## Decide what kind of response to give
 
 | You see | Next action | What happens |
@@ -61,7 +63,11 @@ Approve once the agent can tell a passing result from a failing one. A question 
 
 ## Review the patch
 
-Open the run and inspect **Review changes**, each agent's report and any [visual evidence](verification.md). Use these questions to make your decision.
+1. Open the run and find **Review and decide**. Expand each agent’s report to read the full findings.
+2. Select **Review changes** and choose a file. For long diffs, use the arrows to move through 200 lines at a time. **Download patch** saves all files together, including binary changes.
+3. Check any [visual evidence](verification.md) before you approve or request changes.
+
+Use these questions to make your decision.
 
 - Does the change stay inside the agreed scope?
 - Which checks actually ran? Which were only suggested?

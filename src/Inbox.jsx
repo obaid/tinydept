@@ -1,3 +1,4 @@
+import { Findings } from './Review'
 import { Preview } from './Preview'
 import { Discussion, Exchange, useDraft } from './Discussion'
 import Markdown from './Markdown'
@@ -230,7 +231,7 @@ function History({ run, detail, retry }) {
     </section>
   )
   const count = entries.reduce((n, h) => n + (h.decisions?.length || 1), 0)
-  if (count <= 3 || !needsAttention(run)) return messages
+  if (!needsAttention(run)) return messages
   return (
     <details className="earlierThread">
       <summary>View {count} earlier messages</summary>
@@ -289,7 +290,7 @@ function request(r) {
         action: 'Review',
         body: r.intake
           ? 'Review the external request before starting agents.'
-          : r.reviewers?.join(' + ') + ' submitted work for review.',
+          : (r.reviewers?.join(' + ') || 'The team') + ' submitted work for review.',
       }
     }
   }
@@ -440,6 +441,12 @@ function Thread({ run }) {
   const { open } = useApp()
   const { icon: Icon, label, action, body, tone } = request(run)
   const [detail, refresh] = useThread(run)
+  const ready =
+    detail &&
+    detail.updated === run.updated &&
+    !run.intake &&
+    run.status === 'Waiting' &&
+    !run.questions?.length
   const discussion = detail && detail.updated === run.updated && (
     <Discussion run={detail} refresh={refresh} />
   )
@@ -462,6 +469,21 @@ function Thread({ run }) {
       </div>
       {run.proposal && run.intake && run.status === 'Waiting' && <Proposal run={run} detail={detail} />}
       {run.status === 'Blocked' && run.blockers?.length > 0 && <BlockingRuns run={run} />}
+      {body && (
+        <div className="threadNote">
+          <Icon />
+          <Markdown>{body}</Markdown>
+          <Time at={run.updated} />
+        </div>
+      )}
+      {ready && <Findings run={detail} />}
+      {category(run) === 'Questions' ? (
+        <Questions key={run.updated} run={run}>
+          {discussion}
+        </Questions>
+      ) : (
+        discussion
+      )}
       <Preview
         key={run.id}
         run={
@@ -472,20 +494,6 @@ function Thread({ run }) {
         refresh={refresh}
       />
       <History run={run} detail={detail} retry={refresh} />
-      {body && (
-        <div className="threadNote">
-          <Icon />
-          <Markdown>{body}</Markdown>
-          <Time at={run.updated} />
-        </div>
-      )}
-      {category(run) === 'Questions' ? (
-        <Questions key={run.updated} run={run}>
-          {discussion}
-        </Questions>
-      ) : (
-        discussion
-      )}
     </article>
   )
 }

@@ -34,7 +34,7 @@ export function Brand({ name }) {
 export function Integrations() {
   const { f, open } = useApp()
   return (
-    <section className="panel connections">
+    <section id="settings-integrations" tabIndex={-1} className="panel connections">
       <div className="between">
         <h2>Integrations</h2>
         <a className="link" target="_blank" rel="noreferrer" href="/docs/integrations">
@@ -477,6 +477,7 @@ export function Actions({ a, set, status }) {
 export function AutomationLog() {
   const { f, fullRun } = useApp()
   const events = f.automationHistory || []
+  const runs = new Map(f.runs.map((r) => [r.id, r]))
   if (!events.length) return null
   return (
     <section className="panel pad triggerLog">
@@ -488,6 +489,7 @@ export function AutomationLog() {
             <div className="grow">
               <b>{e.name}</b>
               <p>{e.message}</p>
+              {runs.has(e.id) && <small>Current status · {runs.get(e.id).status}</small>}
             </div>
             {e.id && (
               <button className="link" onClick={() => fullRun(e.id)}>
