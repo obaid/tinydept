@@ -1,7 +1,17 @@
 import React, { useState, useEffect } from 'react'
-import { ArrowUpRight, Browser, Camera, Play, Stop } from '@phosphor-icons/react'
+import {
+  ArrowUpRight,
+  Browser,
+  Camera,
+  Play,
+  Stop,
+  CheckCircle,
+  XCircle,
+  MinusCircle,
+} from '@phosphor-icons/react'
 import { api, useApp, Toggle, Select } from './common'
 import { groups } from './groups'
+import { checklist } from './checklist'
 import './preview.css'
 
 export const defaultCheck = { path: '/', steps: '', mobile: false, video: false }
@@ -141,7 +151,14 @@ function Media({ path, video }) {
   return (
     <>
       {video ? (
-        <video controls src={url} />
+        <video
+          autoPlay
+          muted
+          playsInline
+          controls
+          src={url}
+          aria-label="Browser verification recording"
+        />
       ) : (
         <a href={url} target="_blank" rel="noopener noreferrer">
           <img src={url} alt="Browser screenshot from this run" />
@@ -153,17 +170,75 @@ function Media({ path, video }) {
     </>
   )
 }
+function VerificationSteps({ item }) {
+  const rows = checklist(item)
+  const [expanded, setExpanded] = useState(false)
+  if (!rows.length) return <p>Page capture only. No browser steps were specified.</p>
+  const passed = rows.filter((r) => r.state === 'Passed').length
+  const failure = rows.findIndex((r) => r.state === 'Failed')
+  const compact = rows.length > 5
+  const start =
+    expanded || !compact
+      ? 0
+      : failure < 0
+        ? rows.length - 3
+        : Math.max(0, Math.min(failure - 1, rows.length - 3))
+  const list = expanded || !compact ? rows : rows.slice(start, start + 3)
+  return (
+    <section className="verificationSteps" aria-label="Verification checklist">
+      <div className="between">
+        <strong>
+          {rows.some((r) => r.state === 'Unknown')
+            ? 'Steps unconfirmed'
+            : passed + ' of ' + rows.length + ' steps passed'}
+        </strong>
+        {compact && (
+          <button
+            type="button"
+            className="link"
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
+          >
+            {expanded ? 'Show fewer' : 'Show all steps'}
+          </button>
+        )}
+      </div>
+      <ol start={start + 1}>
+        {list.map(({ label, state }, i) => {
+          const Icon = state === 'Passed' ? CheckCircle : state === 'Failed' ? XCircle : MinusCircle
+          return (
+            <li key={start + i} data-state={state}>
+              <Icon size={16} weight="fill" aria-hidden="true" />
+              <span>
+                {start + i + 1}. {label}
+              </span>
+              <small>{state}</small>
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  )
+}
 function Evidence({ path, item, stale }) {
   const [video, set] = useState(false)
   return (
     <div className="runEvidence">
       <div className="between">
         <strong>
-          {item.error ? 'Check failed' : item.plan.steps ? 'Steps passed' : 'Captured'} · {item.by}
+          {item.by} · {item.stage}
         </strong>
         {item.plan.video && (
           <button type="button" className="link" onClick={() => set(!video)}>
-            {video ? 'Screenshot' : 'Play video'} <Play />
+            {video ? (
+              <>
+                <Camera /> Screenshot
+              </>
+            ) : (
+              <>
+                <Play weight="fill" /> Play video
+              </>
+            )}
           </button>
         )}
       </div>
@@ -174,9 +249,11 @@ function Evidence({ path, item, stale }) {
       />
       {stale && <p role="alert">From an earlier or separate stage snapshot</p>}
       {item.error && <p role="alert">{item.error}</p>}
+      <VerificationSteps item={item} />
       <details>
         <summary>
-          {item.stage} · {item.plan.mobile ? 'Mobile' : 'Desktop'} · {new Date(item.at).toLocaleString()}
+          Check details · {item.plan.mobile ? 'Mobile' : 'Desktop'} ·{' '}
+          {new Date(item.at).toLocaleString()}
         </summary>
         <pre>{item.plan.path + '\n' + item.plan.steps}</pre>
         <p>Git tree · {item.tree.slice(0, 10)}</p>

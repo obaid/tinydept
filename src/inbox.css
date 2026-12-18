@@ -570,3 +570,46 @@ dialog .questions {
   padding-block: 6px;
   max-width: 100%;
 }
+
+.blockingRuns {
+  display: grid;
+  gap: 14px;
+  padding: var(--inset);
+}
+.blockingRun {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  background: var(--base);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  min-width: 0;
+}
+.blockingRun .between {
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.blockingRun .between:first-child span:last-child {
+  color: #f4c983;
+}
+.blockingRun h3 {
+  line-height: 1.45;
+  margin: 0;
+}
+.blockingRun .md p,
+.blockingRun > p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--soft);
+}
+.blockingRun > p {
+  color: var(--muted);
+}
+.blockingRun .btn {
+  white-space: normal;
+  height: auto;
+  min-height: 36px;
+}

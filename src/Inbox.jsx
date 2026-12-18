@@ -260,23 +260,6 @@ function request(r) {
         icon: LockSimple,
         label: 'Blocked by ' + r.blockers.map((b) => '#' + b.run).join(', '),
         action: 'Manage blockers',
-        body: r.blockers
-          .map(
-            (b) =>
-              '#' +
-              b.run +
-              ' · ' +
-              b.reason +
-              ' · ' +
-              b.by +
-              ' · ' +
-              (b.until === 'merged'
-                ? 'Wait for PR merge'
-                : b.until === 'confirmed'
-                  ? 'Manual confirmation'
-                  : 'Wait for success'),
-          )
-          .join('\n'),
       }
     case 'Questions':
       return { icon: ChatsCircle, label: 'Needs answers', action: 'Open run' }
@@ -353,6 +336,50 @@ function Threads({ rows, selected, select, drafts }) {
   )
 }
 
+function BlockingRuns({ run }) {
+  const { f, open } = useApp()
+  return (
+    <div className="blockingRuns">
+      {run.blockers.map((b) => {
+        const parent = f.runs.find((r) => r.id === b.id)
+        const merged = b.until === 'merged'
+        const state =
+          parent?.status === 'Waiting'
+            ? parent.questions?.length
+              ? 'Needs answers'
+              : 'Needs approval'
+            : parent?.status
+        const condition = merged
+          ? !parent?.pr
+            ? 'Waiting for a draft PR. This dependency clears after the merge.'
+            : 'Waiting for PR #' + parent.pr.split('/').at(-1) + ' to merge.'
+          : b.until === 'confirmed'
+            ? 'Requires manual confirmation.'
+            : 'Clears when this run succeeds.'
+        return (
+          <section className="blockingRun" key={b.id}>
+            <div className="between">
+              <span>Run #{b.run}</span>
+              <span>{state || 'Unavailable'}</span>
+            </div>
+            <h3>{parent?.title || 'Run unavailable'}</h3>
+            <Markdown>{b.reason}</Markdown>
+            <p>{merged && run.blockers.length === 1 && run.mergeWait ? run.mergeWait : condition}</p>
+            <div className="between">
+              {parent && (
+                <button type="button" className="btn primary" onClick={() => open('Run', parent.id)}>
+                  Review blocking run{run.blockers.length > 1 ? ' #' + b.run : ''} <ArrowUpRight />
+                </button>
+              )}
+              <span>Added by {b.by}</span>
+            </div>
+          </section>
+        )
+      })}
+    </div>
+  )
+}
+
 function Thread({ run }) {
   const { open } = useApp()
   const { icon: Icon, label, action, body, tone } = request(run)
@@ -377,7 +404,16 @@ function Thread({ run }) {
           {action} <ArrowUpRight />
         </button>
       </div>
-      <Preview key={run.id} run={run} refresh={refresh} />
+      {run.status === 'Blocked' && run.blockers?.length > 0 && <BlockingRuns run={run} />}
+      <Preview
+        key={run.id}
+        run={
+          run.status === 'Blocked' && detail?.id === run.id && detail.updated === run.updated
+            ? detail
+            : run
+        }
+        refresh={refresh}
+      />
       <History run={run} detail={detail} retry={refresh} />
       {body && (
         <div className="threadNote">

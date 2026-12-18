@@ -1393,6 +1393,28 @@ export function Run({ id, full = false }) {
   const mergeDependents = f.runs
     .filter((other) => other.blockers?.some((b) => b.id === r.id && b.until === 'merged'))
     .map((o) => '#' + o.number)
+  const canDraft = root.actor.owner && f.github && f.deliveryMode !== 'patch' && beforeShip(r)
+  const preferDraft = canDraft && mergeDependents.length > 0
+  const draftButton = canDraft && (
+    <button
+      className={preferDraft ? 'btn primary' : 'btn'}
+      disabled={busy || !!r.asking || !!feedback.trim()}
+      onClick={() => {
+        if (
+          confirm(
+            'Approve this patch and allow Ship to push a branch and open a draft PR on ' +
+              f.github +
+              ' against ' +
+              r.branch +
+              '? You will review the PR separately.',
+          )
+        )
+          action('approve', true)
+      }}
+    >
+      {preferDraft ? 'Approve and create draft PR' : 'Approve and create draft after Ship'}
+    </button>
+  )
   const stageLabel = steps.map((i) => r.config.agents[i].stage).join(' + ')
   const operator = root.actor.role !== 'viewer'
   const asking = !!r.questions?.length
@@ -1694,66 +1716,57 @@ export function Run({ id, full = false }) {
               </>
             )
           )}
-          {beforeShip(r) && mergeDependents.length > 0 && (
-            <p className="warning">
-              Waiting for this PR to merge · {mergeDependents.join(', ')}. Approve alone leaves PR
-              creation manual.
-            </p>
-          )}
-          <div ref={approvalRef} className="actions wrap">
-            {canStop && (
-              <button
-                className="btn danger"
-                disabled={busy || !!r.asking}
-                onClick={() => action('cancel')}
-              >
-                Cancel run
-              </button>
+          <div ref={approvalRef} className="reviewActions">
+            {beforeShip(r) && mergeDependents.length > 0 && (
+              <section className="mergeReview">
+                <strong>
+                  {mergeDependents.length === 1 ? 'Run' : 'Runs'} {mergeDependents.join(', ')}{' '}
+                  {mergeDependents.length === 1 ? 'needs' : 'need'} this PR to merge
+                </strong>
+                <p>
+                  {preferDraft
+                    ? 'Ship will open a draft PR for your review. Merge it to release this dependency.'
+                    : 'The runner owner must publish this patch and the PR must merge to release this dependency.'}
+                </p>
+                {preferDraft && draftButton}
+              </section>
             )}
-            {!r.intake && (waiting || retry) && (
-              <button
-                className={'btn ' + (retry ? 'primary' : '')}
-                disabled={busy || !!r.asking || (waiting && !feedback.trim())}
-                onClick={() => action('retry')}
-              >
-                {retry ? (steps.length > 1 ? 'Retry group' : 'Retry stage') : 'Request changes'}
-              </button>
-            )}
-            {waiting && (
-              <button
-                className="btn primary"
-                disabled={busy || !!r.asking || !!feedback.trim()}
-                onClick={() => action('approve')}
-              >
-                <Check />
-                Approve
-              </button>
-            )}
-            {root.actor.owner && f.github && f.deliveryMode !== 'patch' && beforeShip(r) && (
-              <button
-                className="btn"
-                disabled={busy || !!r.asking}
-                onClick={() => {
-                  if (
-                    confirm(
-                      'Approve this patch and allow Ship to push a branch and open a draft PR on ' +
-                        f.github +
-                        ' against ' +
-                        r.branch +
-                        '? You will review the PR separately.',
-                    )
-                  )
-                    action('approve', true)
-                }}
-              >
-                Approve and create draft after Ship
-              </button>
-            )}
-            {operator && (finished || retry) && (
-              <button className="btn" onClick={() => open('New run', r.prompt)}>
-                Run again
-              </button>
-            )}
+            <div className="actions wrap">
+              {canStop && (
+                <button
+                  className="btn danger"
+                  disabled={busy || !!r.asking}
+                  onClick={() => action('cancel')}
+                >
+                  Cancel run
+                </button>
+              )}
+              {!r.intake && (waiting || retry) && (
+                <button
+                  className={'btn ' + (retry ? 'primary' : '')}
+                  disabled={busy || !!r.asking || (waiting && !feedback.trim())}
+                  onClick={() => action('retry')}
+                >
+                  {retry ? (steps.length > 1 ? 'Retry group' : 'Retry stage') : 'Request changes'}
+                </button>
+              )}
+              {waiting && (
+                <button
+                  className={preferDraft ? 'btn' : 'btn primary'}
+                  disabled={busy || !!r.asking || !!feedback.trim()}
+                  onClick={() => action('approve')}
+                >
+                  <Check />
+                  {preferDraft ? 'Approve without PR' : 'Approve'}
+                </button>
+              )}
+              {!preferDraft && draftButton}
+              {operator && (finished || retry) && (
+                <button className="btn" onClick={() => open('New run', r.prompt)}>
+                  Run again
+                </button>
+              )}
+            </div>
           </div>
           {finished && !r.benchmark && (
             <Outcome run={r} path={path} refresh={() => setSequence((v) => v + 1)} />

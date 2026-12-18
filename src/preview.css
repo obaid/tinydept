@@ -71,3 +71,47 @@
 .inboxItem > .runPreview {
   margin: 16px 22px;
 }
+
+.verificationSteps {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--base);
+}
+.verificationSteps ol {
+  display: grid;
+  gap: 9px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.verificationSteps li {
+  display: grid;
+  align-items: start;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  gap: 8px;
+  color: var(--soft);
+  line-height: 1.4;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.verificationSteps li svg {
+  margin-top: 1px;
+}
+.verificationSteps li small {
+  font-size: 12px;
+}
+.verificationSteps li :is(svg, small) {
+  color: var(--muted);
+}
+.verificationSteps [data-state='Passed'] :is(svg, small) {
+  color: #80e5ac;
+}
+.verificationSteps [data-state='Failed'] :is(svg, small) {
+  color: #ffad96;
+}
+.runEvidence > .between .link {
+  color: var(--lime);
+}

@@ -2222,3 +2222,31 @@ fieldset.stageFields {
     width: 32px;
   }
 }
+
+.reviewActions,
+.mergeReview {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  scroll-margin-top: 24px;
+}
+.mergeReview {
+  border: 1px solid #414d34;
+  background: #20251d;
+  border-radius: 10px;
+  padding: 16px;
+  gap: 8px;
+}
+.mergeReview p,
+.body .mergeReview p {
+  margin: 0;
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.mergeReview .btn {
+  margin-top: 6px;
+  white-space: normal;
+  height: auto;
+  min-height: 38px;
+}
