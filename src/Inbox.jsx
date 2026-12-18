@@ -98,8 +98,9 @@ export function Questions({ run, after }) {
   )
 }
 
-const categories = ['All', 'Questions', 'Approvals', 'Failures', 'Answered']
+const categories = ['All', 'Questions', 'Approvals', 'Blocked', 'Failures', 'Answered']
 function category(r) {
+  if (r.status === 'Blocked') return 'Blocked'
   if (r.questions?.length) return 'Questions'
   if (r.status === 'Failed' || r.shipError) return 'Failures'
   return 'Approvals'
@@ -144,7 +145,8 @@ export function Inbox() {
         </div>
       )}
       {rows.map((r) => {
-        const ask = !answered && category(r) === 'Questions',
+        const blocked = !answered && r.status === 'Blocked',
+          ask = !answered && category(r) === 'Questions',
           failed = !answered && category(r) === 'Failures',
           pr = needsPr(r)
         const Icon = answered
@@ -156,17 +158,19 @@ export function Inbox() {
               : pr
                 ? GitPullRequest
                 : Clock
-        const label = answered
-          ? 'Answered'
-          : ask
-            ? 'Needs answers'
-            : failed
-              ? 'Needs attention'
-              : pr
-                ? 'PR #' + r.pr.split('/').at(-1)
-                : r.intake
-                  ? 'Intake approval'
-                  : (r.stages || [r.stage]).join(' + ') + ' approval'
+        const label = blocked
+          ? 'Blocked by ' + r.blockers.map((b) => '#' + b.run).join(', ')
+          : answered
+            ? 'Answered'
+            : ask
+              ? 'Needs answers'
+              : failed
+                ? 'Needs attention'
+                : pr
+                  ? 'PR #' + r.pr.split('/').at(-1)
+                  : r.intake
+                    ? 'Intake approval'
+                    : (r.stages || [r.stage]).join(' + ') + ' approval'
         return (
           <article className="panel inboxItem" key={r.id}>
             <div className="inboxHeader">
@@ -181,13 +185,15 @@ export function Inbox() {
                 <h2>{r.title}</h2>
               </div>
               <button className="btn" onClick={() => open('Run', r.id)}>
-                {ask || answered
-                  ? 'Open run'
-                  : failed
-                    ? 'Inspect failure'
-                    : pr
-                      ? 'Review PR #' + r.pr.split('/').at(-1)
-                      : 'Review'}{' '}
+                {blocked
+                  ? 'Manage blockers'
+                  : ask || answered
+                    ? 'Open run'
+                    : failed
+                      ? 'Inspect failure'
+                      : pr
+                        ? 'Review PR #' + r.pr.split('/').at(-1)
+                        : 'Review'}{' '}
                 <ArrowUpRight />
               </button>
             </div>
@@ -195,15 +201,29 @@ export function Inbox() {
               <Questions key={r.updated} run={r} />
             ) : (
               <p>
-                {answered
-                  ? r.answered + ' answered request' + (r.answered === 1 ? '' : 's') + ' · ' + r.status
-                  : failed
-                    ? r.shipError || r.error
-                    : pr
-                      ? 'Check the current revision and CI results before approving.'
-                      : r.intake
-                        ? 'Review the external request before starting agents.'
-                        : r.reviewers?.join(' + ') + ' submitted work for review.'}
+                {blocked
+                  ? r.blockers
+                      .map(
+                        (b) =>
+                          '#' +
+                          b.run +
+                          ' · ' +
+                          b.reason +
+                          ' · ' +
+                          b.by +
+                          ' · ' +
+                          (b.until === 'confirmed' ? 'Manual confirmation' : 'Wait for success'),
+                      )
+                      .join('\n')
+                  : answered
+                    ? r.answered + ' answered request' + (r.answered === 1 ? '' : 's') + ' · ' + r.status
+                    : failed
+                      ? r.shipError || r.error
+                      : pr
+                        ? 'Check the current revision and CI results before approving.'
+                        : r.intake
+                          ? 'Review the external request before starting agents.'
+                          : r.reviewers?.join(' + ') + ' submitted work for review.'}
               </p>
             )}
           </article>
@@ -216,6 +236,7 @@ export function Inbox() {
 export function QueueInfo() {
   const { f, open, go, root } = useApp()
   const limit = f.config.maxConcurrentRuns
+  const blocked = f.runs.filter((r) => r.status === 'Blocked')
   const queued = f.runs.filter((r) => r.status === 'Queued')
   const held = f.config.holdForReview && f.runs.find((r) => r.status === 'Waiting' && !r.intake)
   const running = f.runs.filter((r) => r.status === 'Running' || r.shipping).length
@@ -224,6 +245,11 @@ export function QueueInfo() {
       <span>
         {running} of {limit} running · {queued.length} queued
       </span>
+      {!!blocked.length && (
+        <button className="link" onClick={() => go('Runs', { status: 'Blocked' })}>
+          {blocked.length} blocked <ArrowRight />
+        </button>
+      )}
       {!!queued.length && held && (
         <button className="link" onClick={() => open('Run', held.id)}>
           Run #{held.number} needs input <ArrowRight />

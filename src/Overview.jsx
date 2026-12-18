@@ -329,6 +329,11 @@ export function Table({ rows, title, recent }) {
               <Source s={r.source} />
               <span>
                 {r.title}
+                {r.status === 'Blocked' && (
+                  <small className="runNow">
+                    Waiting for {r.blockers.map((b) => '#' + b.run).join(', ')}
+                  </small>
+                )}
                 {r.status === 'Running' && (
                   <small className="runNow">
                     {r.stages?.join(' + ') || r.stage} · {r.latest || 'In progress'}
@@ -375,7 +380,7 @@ export function Runs({ approval }) {
         ? needsApproval(r)
         : !status ||
           (status === 'Active'
-            ? ['Queued', 'Running', 'Waiting'].includes(r.status)
+            ? ['Queued', 'Running', 'Waiting', 'Blocked'].includes(r.status)
             : r.status === status)) &&
       (r.title + ' ' + r.number + ' ' + r.source + ' ' + (r.pr || ''))
         .toLowerCase()

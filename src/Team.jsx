@@ -559,6 +559,7 @@ const types = {
   skill: 'Skill',
   task: 'Task',
   status: 'Status',
+  dependency: 'Dependency',
   question: 'Question',
   answer: 'Answer',
   action: 'Action',

@@ -1,3 +1,4 @@
+import { BlockerPicker, Dependencies } from './Blockers'
 import { Questions } from './Inbox'
 import { Shipping } from './Shipping'
 import { beforeShip } from './delivery.js'
@@ -1012,6 +1013,8 @@ function NewFactory() {
 }
 function NewRun({ value }) {
   const { f, perform, open, root, go } = useApp()
+  const [blockers, setBlockers] = useState([])
+  const [drafting, setDrafting] = useState(false)
   const [batch, B] = useState(false)
   const [prompt, P] = useState(value || ''),
     [skipSpec, S] = useState(false),
@@ -1046,7 +1049,9 @@ function NewRun({ value }) {
             () =>
               api(
                 f.id + '/runs',
-                batch ? { tasks, requestId } : { prompt, skipSpec, requestId, cli: cli || undefined },
+                batch
+                  ? { tasks, requestId, blockers }
+                  : { prompt, skipSpec, requestId, blockers, cli: cli || undefined },
               ),
             (r) => (batch ? go('Runs') : open('Run', r.id)),
           )
@@ -1085,6 +1090,31 @@ function NewRun({ value }) {
               : 'Up to ' + f.config.maxConcurrentRuns + ' tasks can run at once.'}
           </p>
         )}
+        {blockers.map((b) => (
+          <div className="dependency" key={b.run}>
+            <strong>
+              Blocked by #{b.run} ·{' '}
+              {b.until === 'completed' ? 'Wait for success' : 'Manual confirmation'}
+            </strong>
+            <p>{b.reason}</p>
+            <button
+              type="button"
+              className="link"
+              onClick={() => setBlockers((items) => items.filter((item) => item.run !== b.run))}
+            >
+              Remove blocker #{b.run}
+            </button>
+          </div>
+        ))}
+        {batch && blockers.length > 0 && <p>These blockers apply to every task in this batch.</p>}
+        <BlockerPicker
+          items={blockers}
+          drafting={setDrafting}
+          add={(b, done) => {
+            setBlockers((items) => [...items, b])
+            done()
+          }}
+        />
         {!batch && <CliSelect value={cli} set={C} blueprint={configured.map(cliName).join(' + ')} />}
         {!batch && f.config.agents.some((a) => a.enabled && a.optional) && (
           <Toggle value={skipSpec} set={S}>
@@ -1120,7 +1150,9 @@ function NewRun({ value }) {
             settings apply. Publishing is manual.
           </p>
         )}
-        <Submit disabled={!prompt.trim() || (batch && tasks.length > 12) || missing.length > 0}>
+        <Submit
+          disabled={drafting || !prompt.trim() || (batch && tasks.length > 12) || missing.length > 0}
+        >
           {batch ? 'Queue ' + tasks.length + (tasks.length === 1 ? ' task' : ' tasks') : 'Start run'}
         </Submit>
       </Form>
@@ -1146,7 +1178,7 @@ function Run({ id }) {
         if (alive) {
           R((old) => (old?.updated === data.updated && old?.status === 'Waiting' ? old : data))
           E('')
-          if (['Running', 'Queued', 'Waiting'].includes(data.status) || data.shipping)
+          if (['Running', 'Queued', 'Waiting', 'Blocked'].includes(data.status) || data.shipping)
             t = setTimeout(refresh, data.status === 'Waiting' ? 3500 : 1100)
         }
       } catch (err) {
@@ -1182,7 +1214,7 @@ function Run({ id }) {
   const waiting = operator && !asking && r.status === 'Waiting',
     retry = operator && ['Failed', 'Cancelled'].includes(r.status) && !r.intake,
     finished = r.status === 'Completed',
-    canStop = operator && (asking || waiting || ['Running', 'Queued'].includes(r.status))
+    canStop = operator && (asking || waiting || ['Running', 'Queued', 'Blocked'].includes(r.status))
   return (
     <Modal drawer title={'Run #' + r.number}>
       <div className="between">
@@ -1193,6 +1225,7 @@ function Run({ id }) {
         </span>
       </div>
       <h2 className="runTitle">{r.title}</h2>
+      <Dependencies run={r} refresh={() => setSequence((v) => v + 1)} />
       {r.pr && finished && r.hasPatch && f.github && r.branch && !r.benchmark && (
         <Shipping run={r} path={path} refresh={() => setSequence((v) => v + 1)} />
       )}
@@ -1606,7 +1639,7 @@ export function Popup() {
     case 'New run':
       return <NewRun value={value} />
     case 'Run':
-      return <Run id={value} />
+      return <Run key={value} id={value} />
     case 'Agent':
       return <EditAgent i={value} />
     case 'Workspace loops':

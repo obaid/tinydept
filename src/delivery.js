@@ -20,4 +20,5 @@ export const needsPr = (r) =>
   !!r.pr && !r.approval && (!r.pull || (r.pull.state === 'OPEN' && r.pull.matches))
 export const needsApproval = (r) => r.status === 'Waiting' || needsPr(r)
 
-export const needsAttention = (r) => needsApproval(r) || r.status === 'Failed' || !!r.shipError
+export const needsAttention = (r) =>
+  needsApproval(r) || r.status === 'Blocked' || r.status === 'Failed' || !!r.shipError

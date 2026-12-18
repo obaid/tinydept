@@ -1,3 +1,4 @@
+import { addBlockers, removeBlocker, resolveBlockers, park } from './blockers.js'
 import { pending, answer } from './inbox.js'
 import { projectMode } from './project.js'
 import { fileURLToPath } from 'node:url'
@@ -44,7 +45,8 @@ const requireItem = (item) => {
   return item
 }
 function enqueue(f, input, source = 'Manual', trial) {
-  if (f.runs.filter((r) => r.status === 'Queued').length >= 50) throw Error('Queue full')
+  if (f.runs.filter((r) => ['Queued', 'Blocked'].includes(r.status)).length >= 50)
+    throw Error('Queue full')
   const { prompt, skipSpec } = task.parse(input)
   const c = structuredClone(f.config)
   // A one-run override applies to every enabled stage and judge. Model IDs
@@ -64,7 +66,7 @@ function enqueue(f, input, source = 'Manual', trial) {
   }
   const r = {
     id: randomUUID(),
-    number: ++f.sequence,
+    number: f.sequence + 1,
     workspace: f.workspace,
     isolated: !!workerProfile(db.resources.get(f.workspace)),
     title: prompt.split('\n')[0].slice(0, 110),
@@ -89,6 +91,13 @@ function enqueue(f, input, source = 'Manual', trial) {
     version: f.version || 0,
   }
   move(r)
+  if (
+    source === 'Manual' &&
+    input.blockers !== undefined &&
+    (!Array.isArray(input.blockers) || input.blockers.length)
+  )
+    addBlockers(f, r, input.blockers, input.author)
+  f.sequence = r.number
   f.runs.unshift(r)
   return r
 }
@@ -97,11 +106,12 @@ function tick() {
     for (const a of f.automations)
       if (a.kind === 'Schedule' && a.enabled && a.next <= Date.now()) {
         if (f.config.mcp.some((b) => !db.resources.get(b.serverId)?.approved)) continue
-        if (f.runs.filter((r) => r.status === 'Queued').length >= 50) continue
+        if (f.runs.filter((r) => ['Queued', 'Blocked'].includes(r.status)).length >= 50) continue
         const r = enqueue(f, a, 'Schedule')
         a.next = Date.now() + a.hours * 3600000
         save(f, r)
       }
+    for (const r of f.runs) if (r.status === 'Blocked' && resolveBlockers(f, r)) save(f, r)
     const running = f.runs.filter((r) => active(r.id)).length
     let slots = f.config.maxConcurrentRuns - running
     if (f.config.holdForReview) {
@@ -360,9 +370,10 @@ app.post('/api/:fid/runs', (req, res) => {
     if (!requestId || req.body.benchmark) throw Error('Invalid task batch')
     const existing = f.runs.filter((r) => r.batch === requestId && r.author === req.actor.name)
     if (existing.length) return res.json({ ids: existing.reverse().map((r) => r.id) })
-    if (f.runs.filter((r) => r.status === 'Queued').length + tasks.length > 50) throw Error('Queue full')
+    if (f.runs.filter((r) => ['Queued', 'Blocked'].includes(r.status)).length + tasks.length > 50)
+      throw Error('Queue full')
     const runs = tasks.map((prompt) => {
-      const r = enqueue(f, { prompt })
+      const r = enqueue(f, { prompt, blockers: req.body.blockers, author: req.actor.name })
       r.batch = requestId
       r.author = req.actor.name
       return r
@@ -378,7 +389,12 @@ app.post('/api/:fid/runs', (req, res) => {
   if (original && (original.status !== 'Completed' || original.benchmark || !original.base))
     throw Error('Select a completed original run.')
   if (original) trial.base = original.base
-  const r = enqueue(f, original || req.body, trial ? 'Benchmark' : 'Manual', trial)
+  const r = enqueue(
+    f,
+    original || { ...req.body, author: req.actor.name },
+    trial ? 'Benchmark' : 'Manual',
+    trial,
+  )
   r.author = req.actor.name
   r.requestId = requestId
   save(f, r)
@@ -472,7 +488,14 @@ app.post('/api/:fid/runs/:rid', async (req, res) => {
           .join(' + ')
     if (pending(r).length && ['approve', 'retry'].includes(action))
       throw Error('Answer the agent questions before continuing.')
-    if (action === 'answer') {
+    if (action === 'block' || action === 'unblock') {
+      if (req.body.expected !== r.updated) throw Error('Refresh the run before editing blockers.')
+      if (action === 'block') addBlockers(f, r, req.body.blockers, req.actor.name)
+      else {
+        if (!['Blocked', 'Running'].includes(r.status)) throw Error('Run is not blocked.')
+        removeBlocker(r, req.body.run, req.actor.name)
+      }
+    } else if (action === 'answer') {
       answer(r, req.body, req.actor.name)
     } else if (action === 'outcome' && r.status === 'Completed' && !r.benchmark) {
       const result = z
@@ -498,11 +521,13 @@ app.post('/api/:fid/runs/:rid', async (req, res) => {
       })
       save(f, r)
       return res.json({ id: r.id })
-    } else if (action === 'cancel' && ['Queued', 'Running', 'Waiting'].includes(r.status)) {
+    } else if (action === 'cancel' && ['Queued', 'Running', 'Waiting', 'Blocked'].includes(r.status)) {
       if (active(r.id)) stop(r)
       else {
         r.status = 'Cancelled'
         delete r.questions
+        delete r.blockedFrom
+        delete r.blockers
       }
     } else if (action === 'approve' && r.status === 'Waiting') {
       if (req.body.shipDraft === true) {
@@ -554,6 +579,7 @@ app.post('/api/:fid/runs/:rid', async (req, res) => {
         })
       delete r.questions
       r.status = 'Queued'
+      park(r)
       r.error = null
       r.scores = []
     } else throw Error('This action is no longer available.')

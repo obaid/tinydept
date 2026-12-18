@@ -164,3 +164,55 @@
     font-size: 18px;
   }
 }
+.Blocked,
+.dependency span {
+  color: #f4c983;
+}
+.dependencies,
+.dependency,
+.blockerPicker {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.dependencies:empty {
+  display: none;
+}
+.dependencies .link,
+.dependency .link {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  justify-self: start;
+}
+.blockerPicker,
+.dependency {
+  padding: 16px;
+  background: var(--card);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+}
+.blockerPicker .select,
+.blockerPicker select {
+  width: 100%;
+  min-width: 0;
+}
+.dependency span,
+.dependency p,
+.blockerPicker p {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.dependency .btn {
+  justify-self: start;
+}
+.dependency p,
+.blockerPicker p {
+  margin: 0;
+  color: var(--soft);
+}
+.blockerPicker label {
+  gap: 7px;
+}

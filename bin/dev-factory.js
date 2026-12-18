@@ -159,7 +159,9 @@ Keep the dashboard running for run, status and logs. Ctrl+C stops the server.`)
           r.questions?.length ? 'Needs answers' : r.status,
           r.stages?.join(' + ') || r.stage,
           r.title,
-          r.latest || '',
+          r.blockers?.length
+            ? 'Waiting for ' + r.blockers.map((b) => '#' + b.run).join(', ')
+            : r.latest || '',
           r.worktree || '',
         )
     }

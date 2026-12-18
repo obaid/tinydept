@@ -584,3 +584,91 @@ test('default queue keeps two runs working while questions and approvals wait', 
         await api(path, { action: 'cancel' })
   }
 })
+
+test('human and triage blockers persist, prevent cycles and never skip an approval', async () => {
+  const { id } = await api('factories', { name: 'Prerequisites', repo, cli: 'codex' })
+  const base = id + '/runs'
+  const launch = async (prompt, blockers) => base + '/' + (await api(base, { prompt, blockers })).id
+  const first = await launch('service contract')
+  const triage = await launch('requires service')
+  const last = await launch('needs two runs', [
+    { run: 1, reason: 'Needs first' },
+    { run: 2, reason: 'Needs second' },
+  ])
+  const other = await launch('independent task')
+  const gate = await until(first, 'Waiting')
+  const paused = await until(triage, 'Blocked')
+  assert.equal(paused.blockers[0].source, 'triage')
+  assert.equal(paused.blockers[0].reason, 'Needs the approved contract')
+  assert.equal((await api(last)).base, undefined)
+  await until(other, 'Waiting')
+  await api(
+    first,
+    { action: 'block', expected: gate.updated, blockers: [{ run: 3, reason: 'would cycle' }] },
+    'POST',
+    400,
+  )
+  await api(
+    first,
+    { action: 'block', expected: gate.updated, blockers: [{ run: 1, reason: 'self' }] },
+    'POST',
+    400,
+  )
+  await api(
+    first,
+    { action: 'block', expected: gate.updated, blockers: [{ run: 9999, reason: 'unknown' }] },
+    'POST',
+    400,
+  )
+  await api(first, {
+    action: 'block',
+    expected: gate.updated,
+    blockers: [{ run: 4, reason: 'Need a product decision' }],
+  })
+  await api(first, { action: 'approve' }, 'POST', 400)
+  await stop()
+  await start()
+  const held = await api(first)
+  assert.equal(held.status, 'Blocked')
+  await api(other, { action: 'cancel' })
+  await wait(1200)
+  assert.equal((await api(first)).status, 'Blocked')
+  await api(first, { action: 'unblock', expected: gate.updated, run: 4 }, 'POST', 400)
+  await api(first, { action: 'unblock', expected: held.updated, run: 4 })
+  assert.equal((await api(first)).status, 'Waiting')
+  await api(first, { action: 'approve' })
+  await until(first, 'Waiting')
+  await api(first, { action: 'approve' })
+  await until(first, 'Completed')
+  for (let i = 0; i < 35 && (await api(last)).blockers.length === 2; i++) await wait(100)
+  assert.deepEqual(
+    (await api(last)).blockers.map((b) => b.run),
+    [2],
+  )
+  assert.equal((await api(triage)).status, 'Blocked')
+  git(
+    '-c',
+    'user.name=Test',
+    '-c',
+    'user.email=test@example.invalid',
+    'commit',
+    '--allow-empty',
+    '-qm',
+    'contract merged',
+  )
+  await api(triage, { action: 'unblock', expected: paused.updated, run: 1 })
+  const resumed = await until(triage, 'Waiting')
+  assert.equal(resumed.base, git('rev-parse', 'HEAD'))
+  assert.notEqual(paused.base, resumed.base)
+  assert.equal(resumed.step, 1)
+  await api(triage, { action: 'approve' })
+  await until(triage, 'Waiting')
+  await api(triage, { action: 'approve' })
+  await until(triage, 'Completed')
+  const released = await until(last, 'Waiting')
+  assert.equal(released.blockers.length, 0)
+  assert.ok(
+    released.activity.some((a) => a.kind === 'dependency' && a.text.includes('All blockers cleared')),
+  )
+  await api(last, { action: 'cancel' })
+})

@@ -44,6 +44,16 @@ Open **Inbox** from the sidebar or bell. Questions, stage approvals, pending PRs
 - **Settings → Run settings** sets the factory-wide limit to 1–4 running tasks. The default is two. When a task pauses for questions or stage approval, another queued task can start. Enable **Keep a slot while waiting for answers or approval** to reserve capacity for paused work. Intake requests that have not started and PR review after completion use no slot.
 - The scheduler takes the lowest run number ready to start, including resumed tasks. Reducing the limit leaves running tasks alone. The limit applies to runs in a factory, independently of parallel stages. Each factory has its own queue. The YAML keys are `maxConcurrentRuns` and `holdForReview` under `config`.
 
+### Blocking runs
+
+Keep two runs working in parallel and order only the tasks that depend on each other. Open **New run → Add blocker** or open the dependent run and choose **Add blocker**. Pick the prerequisite by number, explain why it matters and choose a release condition. Each batch can share the same prerequisites. For a running task, the current stage group finishes before the pause. A final stage already in progress cannot be put on hold.
+
+- **When the run succeeds** is for ordering. The scheduler releases the dependency after successful completion. It never imports a patch. Failed or cancelled prerequisites stay blocked until resolved or explicitly cleared.
+- **When I confirm it’s ready** is for changes that must actually be available. Apply or merge the prerequisite and update your local checkout before clearing the blocker. A new run starts from the latest committed HEAD. Previously started runs keep their pinned checkout, except for the initial Triage case below.
+- A read-only **Triage** stage sees the numbers, titles and states of up to 60 other active runs in the same factory. It can pause its own run with a reason. If it requests confirmation during initial Triage, clearing that dependency refreshes the untouched checkout from the same branch before repeating Triage. No approval or existing patch is moved onto new code. For a run already past planning, start a new run if you need a different base.
+- Use **Inbox → Blocked** to review the reason, author and prerequisite. Open the run to inspect its dependencies or clear an incorrect blocker. The prerequisite also lists the runs it blocks. Clear every blocker to resume. Pending questions and approvals remain pending. Use **Activity → Dependency** for the audit trail.
+- Blocked tasks consume no execution slots. The scheduler skips them when looking for ready work. The server rejects cycles, duplicate prerequisites and references outside the current factory. Only an operator or admin can override a blocker.
+
 ### Project files and worktrees
 
 - Review and optionally commit `.factory/factory.yaml` and `.factory/.gitignore`. The YAML contains the project name, delivery policy, instructions, selected skill text, tool bindings, agents and gates. Treat it as trusted code. Keep credentials out of it. Dashboard edits update YAML. Restart after editing the file externally.

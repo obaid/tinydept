@@ -6,6 +6,7 @@ import {
   XCircle,
   PauseCircle,
   Hourglass,
+  LockSimple,
   MinusCircle,
   Tray,
   FileText,
@@ -67,6 +68,7 @@ export const statusIcons = {
   Completed: CheckCircle,
   Failed: XCircle,
   Queued: Hourglass,
+  Blocked: LockSimple,
   Cancelled: MinusCircle,
 }
 export function Status({ s, questions }) {
