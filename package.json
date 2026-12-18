@@ -1,6 +1,6 @@
 {
   "name": "@obaidahmed/foundry",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "description": "Run a software factory in your Git project with Claude Code or Codex, isolated worktrees, approvals and a local dashboard.",
   "license": "UNLICENSED",
   "keywords": [

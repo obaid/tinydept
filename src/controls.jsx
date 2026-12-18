@@ -301,7 +301,7 @@ function Settings() {
             <p>
               Agents can read this project’s blueprint, run titles and recent stage events. To connect an
               external MCP client, configure it to run{' '}
-              <code>npx --yes @obaidahmed/foundry@0.2.7 mcp</code> in this project while the dashboard is
+              <code>npx --yes @obaidahmed/foundry@0.2.8 mcp</code> in this project while the dashboard is
               running.{' '}
               <a
                 className="link"

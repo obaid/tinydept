@@ -84,7 +84,7 @@ After release, try the same refresh on the deployed board. If the right request 
 
 ## Upgrading from dev-factory
 
-Existing projects need no migration. `npx dev-factory` remains available as a compatibility launcher. Both commands use the same `.factory/` folder and running dashboard. If you’re on 0.2.4 or earlier, wait for active work to finish, stop the dashboard with Ctrl+C and run `npx @obaidahmed/foundry@0.2.7` in the same project. Keep your existing MCP server name and [update its command](docs/setup.md#connect-claude-code-or-codex-to-this-factory).
+Existing projects need no migration. `npx dev-factory` remains available as a compatibility launcher. Both commands use the same `.factory/` folder and running dashboard. If you’re on 0.2.4 or earlier, wait for active work to finish, stop the dashboard with Ctrl+C and run `npx @obaidahmed/foundry@0.2.8` in the same project. Keep your existing MCP server name and [update its command](docs/setup.md#connect-claude-code-or-codex-to-this-factory).
 
 For future updates, select **Update available → Update and restart** in the local dashboard. Keep the terminal open. Foundry [checks the download](docs/setup.md#check-for-updates) and reloads the same page when the new version is ready.
 

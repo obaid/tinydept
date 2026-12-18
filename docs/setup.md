@@ -22,7 +22,7 @@ The launcher finds the Git root, prints the dashboard address and opens it. If y
 
 ## Upgrade an existing project
 
-If you used `npx dev-factory`, keep your `.factory/` directory. Both launchers reuse the same configuration, history and local connections. Wait until active work finishes and stop the dashboard with Ctrl+C. Start `npx @obaidahmed/foundry@0.2.7` in the same folder. If you leave an older instance running, the launcher will reopen that instance.
+If you used `npx dev-factory`, keep your `.factory/` directory. Both launchers reuse the same configuration, history and local connections. Wait until active work finishes and stop the dashboard with Ctrl+C. Start `npx @obaidahmed/foundry@0.2.8` in the same folder. If you leave an older instance running, the launcher will reopen that instance.
 
 For a global installation, use `npm install -g @obaidahmed/foundry`, then run `foundry` from your project. Always include the scope when using npx.
 
@@ -65,14 +65,14 @@ Already working in another terminal? You can ask Claude Code or Codex to check w
 
 Finish setup with `npx @obaidahmed/foundry` and keep that terminal running. Use the same release for the dashboard and the MCP command. In **Settings → Project MCP server**, keep **Suggest** for Inbox approvals or choose **Observe** for read-only access. Foundry's own stage agents get their tools automatically. For other sessions, configure each client once from the repository root. Initializing a factory leaves your client configuration alone.
 
-**Already connected?** Existing `npx dev-factory mcp` entries still work. To upgrade, edit the existing `factory` entry in `.mcp.json` or `.codex/config.toml`. Keep the command as `npx` and set its arguments to `["--yes", "@obaidahmed/foundry@0.2.7", "mcp"]`. Restart the client and check the tools below. A version pin keeps using that release until you change it.
+**Already connected?** Existing `npx dev-factory mcp` entries still work. To upgrade, edit the existing `factory` entry in `.mcp.json` or `.codex/config.toml`. Keep the command as `npx` and set its arguments to `["--yes", "@obaidahmed/foundry@0.2.8", "mcp"]`. Restart the client and check the tools below. A version pin keeps using that release until you change it.
 
 ### Claude Code
 
 From the project root, run this once to add the server to the project's `.mcp.json` file.
 
 ```sh
-claude mcp add --transport stdio --scope project factory -- npx --yes @obaidahmed/foundry@0.2.7 mcp
+claude mcp add --transport stdio --scope project factory -- npx --yes @obaidahmed/foundry@0.2.8 mcp
 claude mcp get factory
 ```
 
@@ -85,7 +85,7 @@ Add the following table to `.codex/config.toml` under the repository root. Creat
 ```toml
 [mcp_servers.factory]
 command = "npx"
-args = ["--yes", "@obaidahmed/foundry@0.2.7", "mcp"]
+args = ["--yes", "@obaidahmed/foundry@0.2.8", "mcp"]
 ```
 
 Start Codex in this repository. Project configuration applies only to trusted projects. Review the repository and the command before trusting them. Run `codex mcp get factory` from the same folder to check the entry.
@@ -106,7 +106,7 @@ Look in **Inbox → Approvals** for a proposal from **External MCP client**. Rev
 
 - If the dashboard restarts, reconnect the server or restart the client. If the tools are missing, check that the dashboard is running, access is enabled and your session loaded the project configuration. Run `npx @obaidahmed/foundry status` from the same directory to verify the target.
 - Linked worktrees can reach the main checkout's factory when the client configuration is available there. Run the client inside the worktree so the launcher can find the project. A separate clone needs its own running dashboard.
-- The examples pin the MCP launcher to 0.2.7. Update the pin deliberately when upgrading. Share reviewed `.mcp.json` and `.codex/config.toml` entries if the team wants the same setup. Keep secrets and `.factory/.local/` private. Each teammate connects to their own local history.
+- The examples pin the MCP launcher to 0.2.8. Update the pin deliberately when upgrading. Share reviewed `.mcp.json` and `.codex/config.toml` entries if the team wants the same setup. Keep secrets and `.factory/.local/` private. Each teammate connects to their own local history.
 
 See [reviewing follow-ups](review.md) for approval rules and limits.
 
