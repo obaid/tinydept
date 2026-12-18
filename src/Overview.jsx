@@ -128,7 +128,7 @@ function stats(rows) {
   ]
 }
 const names = ['Total runs', 'PRs opened', 'Success rate', 'Est. cost per PR']
-const colors = ['#bbf885', '#ba9aff', '#6ebaff', '#ffad70']
+const colors = ['var(--lime)', 'var(--purple)', 'var(--blue)', 'var(--amber)']
 export function Metrics({ expanded }) {
   const { f, days, go, metric, setMetric } = useApp()
   const span = days * day,

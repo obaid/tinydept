@@ -33,7 +33,7 @@
   overflow-wrap: anywhere;
 }
 .runPreview [role='alert'] {
-  color: #ffad96;
+  color: var(--negative);
 }
 .runPreview .btn,
 .runPreview a {
@@ -107,10 +107,10 @@
   color: var(--muted);
 }
 .verificationSteps [data-state='Passed'] :is(svg, small) {
-  color: #80e5ac;
+  color: var(--positive);
 }
 .verificationSteps [data-state='Failed'] :is(svg, small) {
-  color: #ffad96;
+  color: var(--negative);
 }
 .runEvidence > .between .link {
   color: var(--lime);

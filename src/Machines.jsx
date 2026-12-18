@@ -8,7 +8,7 @@ const palettes = [
   ['#462a21', '#924825', '#da722e', '#ffa953', '#ffe1ac'],
   ['#273b18', '#507f28', '#8cc744', '#b8f765', '#eaffbc'],
 ]
-export const shades = palettes.map((p) => p[3])
+export const shades = ['var(--teal)', 'var(--purple)', 'var(--blue)', 'var(--amber)', 'var(--lime)']
 const ink = '#0b0c11',
   iron = '#363b47',
   steel = '#6c7482',

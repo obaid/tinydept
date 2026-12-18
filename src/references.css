@@ -8,17 +8,17 @@
 }
 .taskBox,
 .runRefs {
-  background: #111214;
-  border: 1px solid #32343a;
+  background: var(--field);
+  border: 1px solid var(--border);
   border-radius: 8px;
   overflow: hidden;
 }
 .taskBox:focus-within {
-  border-color: #777d89;
+  border-color: var(--muted);
 }
 .dropping .taskBox {
   border-color: var(--lime);
-  background: #1d2619;
+  background: var(--accent-bg);
 }
 .taskBox textarea {
   display: block;
@@ -59,7 +59,7 @@
 .refBar button:hover,
 .refList button:hover,
 .dropping .refBar button {
-  background: #262a25;
+  background: var(--accent-bg);
   color: var(--lime);
 }
 .refList {

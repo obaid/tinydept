@@ -484,7 +484,7 @@ export function AutomationLog() {
       <div>
         {events.map((e, i) => (
           <div key={i}>
-            {e.error ? <WarningCircle color="#ffce80" /> : <CheckCircle color="var(--lime)" />}
+            {e.error ? <WarningCircle color="var(--amber)" /> : <CheckCircle color="var(--lime)" />}
             <div className="grow">
               <b>{e.name}</b>
               <p>{e.message}</p>

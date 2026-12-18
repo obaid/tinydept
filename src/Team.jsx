@@ -542,7 +542,7 @@ export function Proof({ r }) {
     <div className="panel pad proof">
       <div className="between">
         <b className="flex">
-          <ShieldCheck color={complete ? 'var(--lime)' : '#ffce80'} />
+          <ShieldCheck color={complete ? 'var(--lime)' : 'var(--amber)'} />
           Claude Code · {[...new Set(checks.map((a) => a.account))].join(', ')}
         </b>
         <span className={'status ' + (complete ? 'Completed' : 'Waiting')}>

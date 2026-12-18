@@ -31,7 +31,7 @@
   height: 66px;
 }
 .guideLogo {
-  color: #fff;
+  color: var(--ink);
   font-size: 20px;
   font-weight: 610;
   letter-spacing: -0.6px;
@@ -41,7 +41,7 @@
   color: var(--soft);
   font-weight: 450;
   letter-spacing: -0.25px;
-  border-left: 1px solid #3b3e42;
+  border-left: 1px solid var(--border);
   padding-left: 14px;
   margin-left: 4px;
 }
@@ -85,7 +85,7 @@
   background: var(--card);
   padding: 0 10px;
   height: 38px;
-  border: 1px solid #38393d;
+  border: 1px solid var(--border);
   border-radius: 8px;
   color: var(--muted);
 }
@@ -125,7 +125,7 @@
 }
 .guideNav a[aria-current] {
   color: var(--lime);
-  background: #222d1e;
+  background: var(--accent-bg);
   font-weight: 520;
 }
 .guideNav small,
@@ -168,7 +168,7 @@
   color: var(--lime);
 }
 .guideKicker span {
-  color: #66705e;
+  color: var(--muted);
   margin: 0 5px;
 }
 .guide article h1 {
@@ -196,7 +196,7 @@
 }
 .guide .guideLead .md {
   font-size: 17px;
-  color: #d6d7db;
+  color: var(--ink);
   line-height: 1.6;
 }
 .guide .md li + li {
@@ -210,12 +210,12 @@
   padding: 12px 14px;
 }
 .guide .mdTable td:first-child {
-  color: #e3e4e9;
+  color: var(--ink);
 }
 .guide .md .guideExample {
   margin: 18px 0;
-  background: #16181b;
-  border: 1px solid #303337;
+  background: var(--field);
+  border: 1px solid var(--edge);
   border-radius: 10px;
   overflow: hidden;
 }
@@ -247,7 +247,7 @@
 }
 .guideLoop {
   border-radius: 12px;
-  border: 1px solid #32343a;
+  border: 1px solid var(--border);
   background: var(--card);
   overflow: hidden;
   margin: 18px 0;
@@ -257,7 +257,7 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 18px 14px;
   gap: 6px;
-  background: radial-gradient(#343438 0.7px, transparent 0.8px) 0 0 / 15px 15px;
+  background: radial-gradient(var(--edge) 0.7px, transparent 0.8px) 0 0 / 15px 15px;
 }
 .guideStages button {
   border-radius: 8px;
@@ -280,7 +280,7 @@
   background: color-mix(in srgb, var(--shade) 8%, transparent);
 }
 .guideStageDetail {
-  border-top: 1px solid #323438;
+  border-top: 1px solid var(--edge);
   padding: 16px 20px;
   font-size: 14px;
   line-height: 1.6;
@@ -303,7 +303,7 @@
 }
 .guidePager a {
   font-weight: 500;
-  color: #e5e6ea;
+  color: var(--ink);
   gap: 12px;
 }
 .guidePager a:has(span:first-child) {
@@ -398,5 +398,34 @@
   }
   .guide article {
     max-width: none;
+  }
+}
+
+.guideBar .appearance {
+  margin-left: auto;
+}
+.guideDashboard {
+  margin-left: 10px;
+}
+.guideLogo,
+.guide article h1 {
+  font:
+    400 32px/1 Terminal,
+    monospace;
+  color: var(--title);
+  letter-spacing: 0;
+}
+.guide article h1 {
+  font-size: clamp(38px, 4vw, 52px);
+}
+@media (max-width: 620px) {
+  .guideLogo {
+    font-size: 26px;
+  }
+  .guideDashboard {
+    margin-left: 0;
+  }
+  .guideLogo span {
+    display: none;
   }
 }

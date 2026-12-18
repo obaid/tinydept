@@ -1,3 +1,4 @@
+import Appearance from './Appearance'
 import { attribution } from './attribution'
 import AgentAvatar from './AgentAvatar'
 import { BuildGuide, showBuilder } from './BuildGuide'
@@ -41,6 +42,7 @@ const Setup = React.lazy(() => import('./Setup'))
 const RunPage = React.lazy(() => import('./controls').then((m) => ({ default: m.Run })))
 const Page = React.lazy(() => import('./controls').then((m) => ({ default: m.Page })))
 const Popup = React.lazy(() => import('./controls').then((m) => ({ default: m.Popup })))
+import './theme.css'
 import './styles.css'
 const groups = [
   ['Workspace', { Overview: SquaresFour, Runs: PlayCircle, Inbox: Tray, Activity: ListBullets }],
@@ -256,7 +258,10 @@ function Login({ done }) {
           done()
         }}
       >
-        <img src="/mark.svg" alt="" />
+        <div className="between">
+          <img src="/mark.svg" alt="" />
+          <Appearance />
+        </div>
         <h1>Sign in to Foundry</h1>
         <label>
           Access key
@@ -547,6 +552,7 @@ function App() {
                     <img width="24" src="/mark.svg" alt="" />
                     Foundry
                   </b>
+                  <Appearance />
                   <button className="btn" onClick={() => open('Workspaces')}>
                     <Stack />
                     Workspaces
@@ -617,6 +623,7 @@ function App() {
                       <Command size={12} />K
                     </kbd>
                   </button>
+                  <Appearance />
                   <button className="icon bell" aria-label="Notifications" onClick={() => go('Inbox')}>
                     <Bell size={20} />
                     {waiting > 0 && <i />}

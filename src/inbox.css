@@ -33,7 +33,7 @@
 }
 .inboxTabs button:hover,
 .inboxTabs button[aria-pressed='true'] {
-  color: white;
+  color: var(--ink);
 }
 .inboxTabs button[aria-pressed='true'] {
   border-color: var(--lime);
@@ -47,7 +47,7 @@
 }
 .inboxTabs button[aria-pressed='true'] span {
   color: var(--lime);
-  background: #29351f;
+  background: var(--accent-bg);
 }
 .inboxContent {
   display: grid;
@@ -79,7 +79,7 @@
 }
 .threadList button[aria-current] {
   background: var(--hover);
-  border-color: #38393e;
+  border-color: var(--border);
 }
 .threadList time,
 .askMeta small {
@@ -137,7 +137,7 @@
   flex-wrap: nowrap;
   font-size: 12px;
   font-weight: 510;
-  color: #f4c983;
+  color: var(--amber);
   gap: 5px;
 }
 .inboxHeader .inboxLabel {
@@ -158,7 +158,7 @@
   font-size: 13px;
 }
 .inboxLabel.fail {
-  color: #ff9386;
+  color: var(--negative);
 }
 .inboxLabel.done,
 .askAdvice b,
@@ -194,7 +194,7 @@
   bottom: -17px;
   left: calc(var(--inset) + var(--sprite) / 2);
   width: 1px;
-  background: #383a40;
+  background: var(--border);
 }
 .threadSprite {
   display: grid;
@@ -214,7 +214,7 @@
 .askMeta b {
   font-size: 14px;
   font-weight: 570;
-  color: #f4f5f7;
+  color: var(--ink);
 }
 .askMeta span {
   color: var(--agent);
@@ -225,7 +225,7 @@
   background: color-mix(in srgb, var(--agent) 10%, transparent);
 }
 .ask .questionTitle .md {
-  color: #f4f5f7;
+  color: var(--ink);
   font-weight: 560;
   font-size: 16px;
   line-height: 1.4;
@@ -255,7 +255,7 @@
   top: calc(var(--sprite) + 5px);
   bottom: -36px;
   width: calc(var(--sprite) / 2 + var(--indent) - 7px);
-  border: solid #383a40;
+  border: solid var(--border);
   border-width: 0 0 1px 1px;
   border-radius: 0 0 0 10px;
 }
@@ -302,7 +302,7 @@
 .askFooter {
   margin-top: 22px;
   border-top: 1px solid var(--edge);
-  background: #ffffff03;
+  background: var(--stripe);
 }
 .askFooter > div {
   flex: 1 1 190px;
@@ -323,7 +323,7 @@
   padding-bottom: 22px;
 }
 .sentReply {
-  background: #212327;
+  background: var(--hover);
   border-radius: 9px;
   padding: 12px 15px;
 }
@@ -331,7 +331,7 @@
   color: var(--lime);
 }
 .sentReply > .md {
-  color: #f4f5f7;
+  color: var(--ink);
 }
 .threadNote {
   display: flex;
@@ -372,7 +372,7 @@ dialog .questions {
 }
 .inboxEmpty h2 {
   margin-top: 12px;
-  color: white;
+  color: var(--ink);
 }
 .queueInfo {
   margin: 0 0 18px;
@@ -434,7 +434,7 @@ dialog .questions {
 }
 .Blocked,
 .dependency span {
-  color: #f4c983;
+  color: var(--amber);
 }
 .dependencies,
 .dependency,
@@ -591,7 +591,7 @@ dialog .questions {
   color: var(--muted);
 }
 .blockingRun .between:first-child span:last-child {
-  color: #f4c983;
+  color: var(--amber);
 }
 .blockingRun h3 {
   line-height: 1.45;

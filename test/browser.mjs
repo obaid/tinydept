@@ -25,7 +25,8 @@ try {
     channel:
       process.env.CHROME_CHANNEL || (existsSync(chromium.executablePath()) ? undefined : 'chrome'),
   })
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+  const page = await context.newPage()
   page.setDefaultTimeout(6000)
   const errors = []
   page.on('console', (m) => {
@@ -59,6 +60,35 @@ try {
   await dialog.getByLabel('Local Git repository').fill(repo)
   await click('Create factory')
   await page.locator('.runner').getByText('Codex signed in').waitFor()
+  const appearance = page.getByRole('combobox', { name: 'Appearance' })
+  const surface = () => page.locator('body').evaluate((el) => getComputedStyle(el).backgroundColor)
+  assert.equal(await appearance.inputValue(), 'system')
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.locator('html[data-theme=dark]').waitFor()
+  const dark = await surface()
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.locator('html[data-theme=light]').waitFor()
+  const light = await surface()
+  assert.notEqual(dark, light)
+  assert.equal(
+    await page.locator('.pipeline').evaluate((el) => getComputedStyle(el).colorScheme),
+    'dark',
+  )
+  await appearance.selectOption('dark')
+  await page.reload()
+  assert.equal(await appearance.inputValue(), 'dark')
+  assert.equal(await surface(), dark)
+  const guide = await page.context().newPage()
+  await guide.goto(new URL('/docs', page.url()).href)
+  const guideMode = guide.getByRole('combobox', { name: 'Appearance' })
+  assert.equal(await guideMode.inputValue(), 'dark')
+  await guideMode.selectOption('light')
+  await page.locator('html[data-theme=light]').waitFor()
+  assert.equal(await surface(), light)
+  assert.equal(await appearance.inputValue(), 'light')
+  await guide.close()
+  await appearance.selectOption('system')
+  console.log('Verified light and dark themes, system changes, reload and guide sync')
   await click('CLI sign-ins')
   await wait('Using ChatGPT on this machine.')
   await wait('Using Claude Max on this machine.')

@@ -32,6 +32,10 @@ Use the buttons on the monitor bezel to turn on sound or pause the animations. S
 
 Check **Agents** to confirm who plans, edits and reviews. Each provider uses its own signed-in account. Subscription limits and extra usage settings still apply. Keep credentials out of tasks, files and instructions.
 
+## Choose a dashboard theme
+
+In version 0.2.0, open **Appearance** next to Search. On small screens, look for the monitor, sun, or moon icon. **System** follows your device, including changes during the day. Choose **Light** or **Dark** to keep a fixed theme. The dashboard and Documentation share the setting in this browser at the same address. It stays out of the project’s configuration.
+
 ## Connect Claude Code or Codex to this factory
 
 Already working in another terminal? You can ask Claude Code or Codex to check what the factory is doing or propose a follow-up without leaving that session. Each client launches a small MCP process that talks to the same local dashboard.

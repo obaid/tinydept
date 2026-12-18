@@ -1,3 +1,4 @@
+import Appearance from './Appearance'
 import React, { useState, useEffect, useRef } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -302,6 +303,7 @@ export default function Guide() {
             <img width={29} src="/mark.svg" alt="" />
             Foundry <span>Guide</span>
           </a>
+          <Appearance />
           <a className="guideDashboard" href="/">
             Dashboard <ArrowUpRight />
           </a>
