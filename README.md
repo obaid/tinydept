@@ -1,5 +1,7 @@
 # Foundry
 
+**New here?** Start with the [Foundry user guide](docs/README.md). Learn [what to automate](docs/design.md), [set up your first project](docs/setup.md) or [walk through a first run](docs/first-run.md). In the dashboard, open **Documentation** to search the guide and try the interactive factory loop.
+
 A single-host software factory for trusted Git projects. The control panel, queue, scheduler and CLI runner share one Node process. No Warp account is required. New installations start with an empty Personal workspace. Existing projects and run histories are retained on upgrade.
 
 ## Start from your own project

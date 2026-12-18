@@ -1,0 +1,47 @@
+# What is a software factory?
+
+A software factory is a repeatable way to turn a request into a tested change, release it, and learn whether it helped. In Foundry, you set the process for your project. Agents do specific jobs within it. You decide what counts as success and where work needs your approval.
+
+## Why use one?
+
+Imagine a customer reports that refreshing a feedback board loses their place. You could ask an agent to fix it. But who decides whether the selection should survive a refresh, a new session, or a shared link? Who checks the result on a phone? How will you know the deployed fix worked?
+
+A factory gives each question a place in the process. Once you have a good answer to “How do we review changes to this board?”, you can reuse it on the next ticket. Each run keeps its own work, decisions and evidence.
+
+**Start with work you can check.** A reproducible bug or a small improvement is a good first run. If the team is still deciding which customer problem matters, talk to users first. Give the factory a concrete question when you have one.
+
+## Follow one change
+
+| Stage | What happens on the feedback board |
+| --- | --- |
+| Triage | Scout asks which state should survive a refresh. You choose the selected request on this device. |
+| Spec | Quill defines a passing check and what happens if the request was deleted. You review the scope. |
+| Implement | Patch edits the board in a separate Git worktree. |
+| Verify | Lens checks the refresh behavior while Echo reviews keyboard navigation. You inspect the changes and evidence. |
+| Ship | Comet prepares a summary, rollout and rollback plan. You decide whether to publish the change. |
+
+After release, repeat the original steps on the deployed version. If the board restores the right request but loses keyboard focus, record that observation and turn it into the next task. **That return from real use to a new decision closes the loop.**
+
+## What belongs where?
+
+| If you want to… | Use… |
+| --- | --- |
+| Change how this team handles every ticket | The **blueprint**, the saved order of stages and approval points |
+| Give one stage a job, model or permission | An **agent**, the named worker assigned to that stage |
+| Reuse your team's review checklist | A **skill**, instructions you assign to selected stages |
+| Supply a screenshot or brief for one change | A **reference** attached to the task |
+| See the work on one ticket | A **run**, one execution with a checkout, history and result |
+| Answer a question or make a decision | The **Inbox**, with one thread per run |
+
+## How to tell whether it helps
+
+Pick one recurring type of change. For the next few tickets, note how long it took to reach a reviewable patch, how many times you sent work back and what users reported after release. Count the time you spent reviewing, too. More completed runs can still mean more work for you.
+
+If every spec needs the same clarification, improve the task template. If the same bug escapes twice, add a check. If a stage never changes a decision, try removing it. Make one change at a time so you can tell what helped.
+
+## Choose a starting point
+
+- **New to Foundry?** [Set up a project](setup.md) and [create your first run](first-run.md).
+- **Already running?** [Review work in the Inbox](review.md), [verify a change in the browser](verification.md) or [ship and follow up](shipping.md).
+- **Organizing a backlog?** [Connect dependent tickets](dependencies.md) and [design a team pipeline](design.md).
+- **Stuck?** [Find the next step](troubleshooting.md).

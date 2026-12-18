@@ -140,11 +140,11 @@ function Sidebar() {
           <GearSix />
           Settings
         </button>
-        <button className="nav" onClick={() => open('Documentation')}>
+        <a className="nav" href="/docs" target="_blank" rel="noopener">
           <BookOpen />
           Documentation
           <ArrowUpRight size={14} />
-        </button>
+        </a>
         <button className="runner" onClick={() => open('Local runner')}>
           <i className={Object.values(root.runners).some((r) => r.ready) ? '' : 'missing'} />
           {Object.values(root.runners).some((r) => r.ready) ? 'Runner online' : 'Runner setup'}
@@ -536,6 +536,10 @@ function App() {
                       CLI sign-ins
                     </button>
                   )}
+                  <a className="btn" href="/docs" target="_blank" rel="noopener">
+                    <BookOpen />
+                    Documentation
+                  </a>
                 </div>
               </section>
             </div>
@@ -697,4 +701,14 @@ function App() {
     </IconContext.Provider>
   )
 }
-createRoot(document.getElementById('root')).render(<App />)
+const Guide = React.lazy(() => import('./Guide'))
+const docs = location.pathname === '/docs' || location.pathname.startsWith('/docs/')
+createRoot(document.getElementById('root')).render(
+  docs ? (
+    <React.Suspense fallback={<p>Loading guide…</p>}>
+      <Guide />
+    </React.Suspense>
+  ) : (
+    <App />
+  ),
+)

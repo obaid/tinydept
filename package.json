@@ -11,7 +11,7 @@
     "build": "vite build",
     "start": "node server/index.js",
     "test": "node --test test/*.test.js",
-    "test:browser": "npm run build && node test/browser.mjs && node test/ship-browser.mjs",
+    "test:browser": "npm run build && node test/browser.mjs && node test/ship-browser.mjs && node test/guide.mjs",
     "key": "node server/key.js",
     "test:live": "node test/live.mjs",
     "worker:build": "docker build -t foundry-worker:1 worker",
@@ -50,6 +50,7 @@
   "files": [
     "bin",
     "dist",
+    "docs",
     "server",
     "src/groups.js",
     "src/delivery.js",

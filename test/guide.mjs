@@ -1,0 +1,101 @@
+import { chromium } from 'playwright'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { existsSync, mkdtempSync, rmSync, readdirSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import assert from 'node:assert/strict'
+const work = mkdtempSync(join(tmpdir(), 'guide-test-'))
+const port = 31000 + Math.floor(Math.random() * 20000)
+const base = 'http://127.0.0.1:' + port
+const chapters = readdirSync('docs').filter((name) => name.endsWith('.md'))
+const server = spawn(process.execPath, ['server/index.js'], {
+  env: {
+    ...process.env,
+    PORT: String(port),
+    FOUNDRY_HOME: work,
+    FOUNDRY_CODEX: resolve('test/fake-codex'),
+    FOUNDRY_CLAUDE: resolve('test/fake-claude'),
+  },
+  stdio: ['ignore', 'pipe', 'inherit'],
+})
+let browser
+try {
+  await once(server.stdout, 'data', { signal: AbortSignal.timeout(5000) })
+  browser = await chromium.launch({
+    channel:
+      process.env.CHROME_CHANNEL || (existsSync(chromium.executablePath()) ? undefined : 'chrome'),
+  })
+  const page = await browser.newPage({
+    viewport: { width: 1303, height: 1050 },
+    permissions: ['clipboard-read', 'clipboard-write'],
+  })
+  page.setDefaultTimeout(4000)
+  const errors = []
+  page.on('pageerror', (e) => {
+    console.error(e.message)
+    errors.push(e.message)
+  })
+  await page.goto(base)
+  const docs = page.getByRole('link', { name: 'Documentation' })
+  await docs.waitFor()
+  assert.equal(await docs.getAttribute('href'), '/docs')
+  await page.goto(base + '/docs')
+  const nav = page.getByRole('navigation', { name: 'Guide chapters' })
+  await nav.waitFor()
+  assert.equal(await nav.getByRole('link').count(), chapters.length)
+  const loop = page.getByRole('group', { name: 'Explore the starter loop' })
+  await loop.getByRole('button', { name: 'Verify' }).click()
+  await page.getByText(/Lens checks the refresh/).waitFor()
+  await page.getByRole('searchbox').fill('sign in')
+  await nav.getByRole('link', { name: /Walk through setup/ }).waitFor()
+  assert.equal(await nav.getByRole('link', { name: /What belongs where/ }).count(), 0)
+  await page.getByRole('searchbox').fill('worktree')
+  await nav.getByRole('link', { name: /Dependent tickets.*Connect dependent tickets/i }).click()
+  await page.getByRole('heading', { name: 'Connect dependent tickets' }).waitFor()
+  await page.getByRole('link', { name: 'ask Lens to record a vote' }).click()
+  await page.getByText('Record a vote with Lens', { exact: true }).first().waitFor()
+  await page
+    .locator('article section')
+    .filter({ hasText: 'Record a vote with Lens' })
+    .getByRole('button', { name: 'Copy', exact: true })
+    .click()
+  assert.match(
+    await page.evaluate(() => navigator.clipboard.readText()),
+    /click Vote\nexact Withdraw vote/,
+  )
+  for (const file of chapters) {
+    const md = readFileSync(join('docs', file), 'utf8')
+    const url = base + '/docs' + (file === 'README.md' ? '' : '/' + file.slice(0, -3))
+    for (const [, link] of md.matchAll(/\]\(([^)]+)\)/g))
+      assert.ok(chapters.includes(link), file + ' has broken link ' + link)
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 860 })
+      await page.goto(url)
+      await page.locator('article h1').waitFor()
+      assert.equal(await page.locator('article h1').innerText(), md.split('\n')[0].slice(2))
+      assert.equal(
+        await page.locator('article section .md a').count(),
+        [...md.matchAll(/\]\(([^)]+)\)/g)].length,
+      )
+      assert.ok(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        file + ' overflow at ' + width,
+      )
+    }
+  }
+  await page.getByRole('button', { name: 'Chapters and search' }).click()
+  await nav.getByRole('link', { name: 'Your first run' }).click()
+  await page.getByRole('heading', { name: 'Create your first run' }).waitFor()
+  assert.deepEqual(errors, [])
+  console.log(
+    'Passed ' +
+      chapters.length +
+      ' guide chapters, links, desktop and mobile layouts, search, stage explorer and clipboard',
+  )
+} finally {
+  await browser?.close()
+  server.kill()
+  if (server.exitCode === null && !server.signalCode) await once(server, 'exit')
+  rmSync(work, { recursive: true, force: true })
+}

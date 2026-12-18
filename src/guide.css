@@ -1,0 +1,402 @@
+.guide {
+  --guideWidth: 1320px;
+  --guideSpace: clamp(22px, 3.8vw, 60px);
+  min-height: 100vh;
+}
+.guideBar {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--base);
+  border-bottom: 1px solid var(--edge);
+}
+.guideBar > div,
+.guideGrid {
+  max-width: var(--guideWidth);
+  margin: 0 auto;
+  padding: 0 32px;
+}
+.guideBar > div,
+.guideBar a,
+.guidePager a,
+.guideSearch,
+.guideExample > div,
+.guideExample button,
+.guideStageDetail {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.guideBar > div {
+  height: 66px;
+}
+.guideLogo {
+  color: #fff;
+  font-size: 20px;
+  font-weight: 610;
+  letter-spacing: -0.6px;
+}
+.guideLogo span {
+  font-size: 15px;
+  color: var(--soft);
+  font-weight: 450;
+  letter-spacing: -0.25px;
+  border-left: 1px solid #3b3e42;
+  padding-left: 14px;
+  margin-left: 4px;
+}
+.guideDashboard {
+  margin-left: auto;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 500;
+}
+.guideDashboard:hover,
+.guidePager a:hover,
+.guideNav a:hover,
+.guideOnPage a:hover,
+.guideExample button:hover {
+  color: var(--lime);
+}
+.guideMenu {
+  display: none;
+}
+.guideGrid {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr) 185px;
+  gap: var(--guideSpace);
+  align-items: start;
+}
+.guideNav,
+.guideOnPage {
+  position: sticky;
+  top: 67px;
+  max-height: calc(100dvh - 67px);
+  overflow-y: auto;
+  padding: 36px 0 48px;
+  scrollbar-width: thin;
+}
+.guideNav {
+  padding-right: 16px;
+  border-right: 1px solid var(--edge);
+  min-height: calc(100dvh - 67px);
+}
+.guideSearch {
+  background: var(--card);
+  padding: 0 10px;
+  height: 38px;
+  border: 1px solid #38393d;
+  border-radius: 8px;
+  color: var(--muted);
+}
+.guideSearch:focus-within {
+  border-color: var(--lime);
+}
+.guideSearch input[type='search'] {
+  border: none;
+  padding: 0;
+  background: transparent;
+  width: 100%;
+  outline: none;
+}
+.guideSearch input::-webkit-search-cancel-button {
+  display: none;
+}
+.guide nav h2,
+.guideKicker {
+  font-size: 11.5px;
+  font-weight: 580;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.guideNav h2 {
+  margin: 29px 0 9px 10px;
+}
+.guideNav a,
+.guideOnPage a {
+  display: block;
+  padding: 9px 10px;
+  border-radius: 7px;
+  color: var(--soft);
+  font-size: 13.5px;
+  line-height: 1.42;
+  margin-bottom: 1px;
+}
+.guideNav a[aria-current] {
+  color: var(--lime);
+  background: #222d1e;
+  font-weight: 520;
+}
+.guideNav small,
+.guidePager small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+.guideNav p {
+  font-size: 13px;
+  color: var(--soft);
+  line-height: 1.6;
+  padding: 8px;
+}
+.guideOnPage {
+  padding-top: 49px;
+}
+.guideOnPage h2 {
+  margin: 0 0 14px;
+}
+.guideOnPage a {
+  padding: 6px 0 6px 13px;
+  color: var(--muted);
+  font-size: 13px;
+  border-radius: 0;
+  border-left: 1px solid var(--edge);
+  margin: 0;
+}
+.guideOnPage a[aria-current] {
+  color: var(--lime);
+  border-color: var(--lime);
+}
+.guide article {
+  padding: 48px 0 72px;
+  min-width: 0;
+  max-width: 750px;
+}
+.guideKicker {
+  color: var(--lime);
+}
+.guideKicker span {
+  color: #66705e;
+  margin: 0 5px;
+}
+.guide article h1 {
+  font-size: clamp(30px, 3vw, 39px);
+  line-height: 1.17;
+  letter-spacing: -0.045em;
+  margin: 12px 0 16px;
+}
+.guide article h2 {
+  scroll-margin-top: 92px;
+  margin: 36px 0 12px;
+  font-size: 22px;
+  letter-spacing: -0.03em;
+}
+.guide article h2 a {
+  color: inherit;
+}
+.guide article h2 a:hover:after {
+  content: ' #';
+  color: var(--muted);
+}
+.guide .md {
+  font-size: 15px;
+  line-height: 1.73;
+}
+.guide .guideLead .md {
+  font-size: 17px;
+  color: #d6d7db;
+  line-height: 1.6;
+}
+.guide .md li + li {
+  margin-top: 10px;
+}
+.guide .md .mdTable {
+  margin: 16px 0 20px;
+}
+.guide .mdTable th,
+.guide .mdTable td {
+  padding: 12px 14px;
+}
+.guide .mdTable td:first-child {
+  color: #e3e4e9;
+}
+.guide .md .guideExample {
+  margin: 18px 0;
+  background: #16181b;
+  border: 1px solid #303337;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.guideExample > div {
+  padding: 10px 14px;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--edge);
+}
+.guideExample button {
+  color: var(--soft);
+  font-size: 13px;
+  gap: 5px;
+}
+.guide .md .guideExample pre,
+.guide .md .guideExample pre code {
+  border: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  border-radius: 0;
+  margin: 0;
+  background: none;
+  line-height: 1.7;
+}
+.guide .md .guideExample pre {
+  padding: 16px;
+}
+.guideLoop {
+  border-radius: 12px;
+  border: 1px solid #32343a;
+  background: var(--card);
+  overflow: hidden;
+  margin: 18px 0;
+}
+.guideStages {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 18px 14px;
+  gap: 6px;
+  background: radial-gradient(#343438 0.7px, transparent 0.8px) 0 0 / 15px 15px;
+}
+.guideStages button {
+  border-radius: 8px;
+  font-weight: 510;
+  font-size: 13px;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  color: var(--soft);
+  border: 1px solid transparent;
+}
+.guideStages svg {
+  width: min(64px, 80%);
+  height: 48px;
+}
+.guideStages button:is(:hover, [aria-pressed='true']) {
+  color: var(--shade);
+  border-color: color-mix(in srgb, var(--shade) 48%, transparent);
+  background: color-mix(in srgb, var(--shade) 8%, transparent);
+}
+.guideStageDetail {
+  border-top: 1px solid #323438;
+  padding: 16px 20px;
+  font-size: 14px;
+  line-height: 1.6;
+  align-items: baseline;
+  gap: 17px;
+}
+.guideStageDetail b {
+  font:
+    12px Mono,
+    monospace;
+  white-space: nowrap;
+}
+.guidePager {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  border-top: 1px solid var(--edge);
+  padding-top: 22px;
+  margin-top: 40px;
+}
+.guidePager a {
+  font-weight: 500;
+  color: #e5e6ea;
+  gap: 12px;
+}
+.guidePager a:has(span:first-child) {
+  text-align: right;
+  margin-left: auto;
+}
+@media (max-width: 1100px) {
+  .guideGrid {
+    grid-template-columns: 212px minmax(0, 1fr);
+  }
+  .guideOnPage {
+    display: none;
+  }
+}
+@media (max-width: 780px) {
+  .guideGrid {
+    display: block;
+  }
+  .guideGrid,
+  .guideBar > div {
+    padding-inline: 20px;
+  }
+  .guideMenu {
+    display: block;
+    font-size: 21px;
+    padding: 5px 5px 5px 0;
+  }
+  .guideLogo {
+    font-size: 17px;
+    gap: 6px;
+  }
+  .guideLogo span {
+    font-size: 13px;
+    padding-left: 10px;
+  }
+  .guideDashboard {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .guideNav {
+    display: none;
+    position: fixed;
+    inset: 67px 0 0;
+    z-index: 3;
+    background: var(--base);
+    padding: 20px;
+    border: 0;
+  }
+  .guideOpen .guideNav {
+    display: block;
+  }
+  .guide article {
+    padding-top: 30px;
+  }
+  .guide .md {
+    font-size: 14.5px;
+  }
+  .guide .guideLead .md {
+    font-size: 16px;
+  }
+  .guideStages {
+    padding: 10px 5px;
+    gap: 1px;
+  }
+  .guideStages button {
+    font-size: clamp(10px, 2.7vw, 13px);
+    gap: 4px;
+  }
+  .guideStages svg {
+    width: 80%;
+    height: 40px;
+  }
+  .guideStageDetail {
+    padding: 14px;
+    gap: 10px;
+    font-size: 13.5px;
+  }
+  .guidePager a {
+    font-size: 13px;
+  }
+}
+@media print {
+  .guideNav,
+  .guideBar,
+  .guideOnPage,
+  .guidePager,
+  .guideExample button {
+    display: none;
+  }
+  .guideGrid {
+    display: block;
+  }
+  .guide article {
+    max-width: none;
+  }
+}

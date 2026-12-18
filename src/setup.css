@@ -40,12 +40,6 @@
   color: var(--muted);
   font-weight: 400;
 }
-.setupFrame > header small span {
-  width: 7px;
-  height: 7px;
-  background: var(--lime);
-  border-radius: 50%;
-}
 .setupBody {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);

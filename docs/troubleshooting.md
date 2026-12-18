@@ -1,0 +1,50 @@
+# Find the next step
+
+Start with the run’s status and most recent event. Open the full run, read **Command activity**, and check **Inbox** before starting a duplicate task.
+
+## The dashboard won't open
+
+From the project root, run `npx --offline dev-factory doctor`. If the command isn't available, follow the [private installation steps](setup.md). Start the dashboard with `npx --offline dev-factory --no-open` and visit the printed address. Each project can have its own port. Confirm the repository name before creating a run.
+
+## Create run is disabled
+
+Enter a task, finish or discard an unfinished blocker, and check any sign-in warning. Select **Check sign-ins** to connect the missing account. Docker and local sessions are separate. If the team allows a different provider, choose it under **Advanced options** for one run. Check batch size and attachment limits.
+
+## Work looks stuck
+
+| Status | What to check |
+| --- | --- |
+| Queued | Is the runner online? Are all slots occupied or reserved for reviews? Check **Settings → Run settings**. |
+| Blocked | Open **Inbox → Blocked**. Check the exact dependency condition and [the prerequisite's PR](dependencies.md). |
+| Running | Check the active agent, elapsed time and command log. A parallel group waits for all its agents. |
+| Needs answers | Submit the requested answers. A follow-up conversation by itself keeps the run paused. |
+| Needs approval | Inspect the report and patch. Approve or request changes. A draft PR can require another decision later. |
+| Failed | Read the first failed action. Resolve the missing account, tool or test requirement before retrying. |
+
+If a restart interrupted active work, inspect the run and its patch before retrying. A retry may repeat external tool calls. If you edited the worktree by hand, preserve those edits separately before starting another run.
+
+## My changes are missing
+
+Check the **Git worktree** path and base revision on the run. The factory works from committed files. Unsaved editor changes and uncommitted changes in your original folder are outside that snapshot. A completed patch stays in its own worktree until you deliberately deliver it.
+
+If you changed the blueprint after creating the task, the run generally keeps its original configuration. Check **Run configuration**. A new run picks up new defaults.
+
+## I can't see a video
+
+Open [visual verification](verification.md). Confirm that the right stage reached its check, video was enabled, and the preview starts offline. Check Docker, the runtime image, the configured port, Chromium and FFmpeg. If a step failed, inspect its screenshot and the first failure. Repeating a capture after a manual preview starts with fresh state.
+
+## A PR or merge is missing
+
+Look for the GitHub link. **Completed** means the factory finished its stages. For a local patch, check whether the owner enabled draft delivery. If the PR exists, refresh GitHub and check required reviews, checks and the approved revision. A closed PR is different from a merged one. Follow [the delivery steps](shipping.md).
+
+## Check progress from a terminal
+
+Keep the dashboard running. In a second terminal in the same project, substitute your run number for `3`.
+
+```sh
+npx --offline dev-factory status
+npx --offline dev-factory logs 3 --follow
+npx --offline dev-factory worktrees
+```
+
+Press Ctrl+C in the log terminal to stop following. Share the run link, failing stage, error and reproduction steps with a teammate who has access. Remove private data from screenshots and logs.

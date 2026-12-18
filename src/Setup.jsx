@@ -106,7 +106,9 @@ export default function Setup() {
             dev-factory
           </div>
           <small>
-            <span /> Local setup
+            <a href="/docs/setup" target="_blank" rel="noopener">
+              Setup guide ↗
+            </a>
           </small>
         </header>
         <div className="setupBody">

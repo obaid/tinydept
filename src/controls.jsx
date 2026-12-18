@@ -1856,38 +1856,11 @@ export function Run({ id, full = false }) {
     </RunFrame>
   )
 }
-function Help({ runner }) {
+function RunnerDialog() {
   const { root, open, f } = useApp()
   return (
-    <Modal title={runner ? 'CLI sign-ins' : 'Documentation'}>
-      {runner ? (
-        <Signins />
-      ) : (
-        <>
-          <h3>1. Choose a factory</h3>
-          <p>
-            Use the sidebar to connect a repository or switch workspaces. Each factory has its own
-            blueprint and activity history.
-          </p>
-          <h3>2. Configure the blueprint</h3>
-          <p>
-            Add stages and choose edit permissions. To run agents together, select a stage and enable Run
-            in parallel. A group shares one approval. In Skills, choose whether MCP tools run before a
-            stage or on demand during it. Open Definition to edit the YAML.
-          </p>
-          <h3>3. Run and review</h3>
-          <p>
-            Start a run with a task or configure a trigger in Automations. Open Inbox to answer questions
-            or accept the spec or request changes. Review the patch before publishing. GitHub delivery
-            requires Git push access and a signed-in GitHub CLI.
-          </p>
-          <h3>4. Measure and improve</h3>
-          <p>
-            Set token prices in Settings. Define a scoring rubric and compare completed tasks in
-            Benchmarks. Open a failed evaluation to apply the judge’s suggestion to future runs.
-          </p>
-        </>
-      )}
+    <Modal title="CLI sign-ins">
+      <Signins />
       {!root.actor.local && (
         <div className="between">
           <span>
@@ -1950,7 +1923,9 @@ export function Popup() {
       return <Scorer i={value} />
     case 'New benchmark':
       return <Benchmark />
+    case 'Local runner':
+      return <RunnerDialog />
     default:
-      return <Help runner={type === 'Local runner'} />
+      return null
   }
 }
