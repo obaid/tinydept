@@ -486,6 +486,61 @@ test('Ship opens a draft after owner opt-in, binds approval to the revision, and
   assert.equal(r.activity.at(-1).note, 'accepted')
 })
 
+test('read-only discussion preserves decisions, rejects stale posts, and survives restarts', async () => {
+  const { id } = await api('factories', { name: 'Follow-ups', template: 'standard', repo, cli: 'codex' })
+  const base = id + '/runs'
+  const url = base + '/' + (await api(base, { prompt: 'inbox fixture' })).id
+  const original = await until(url, 'Waiting')
+  const first = {
+    action: 'ask',
+    step: original.step,
+    expected: original.updated,
+    turn: 0,
+    question: 'Compare options',
+  }
+  async function done() {
+    for (let i = 0; i < 100; i++) {
+      const r = await api(url)
+      if (!r.asking) return r
+      await wait(100)
+    }
+    assert.fail('follow-up did not finish')
+  }
+  for (const override of [{ step: 0 }, { question: ' ' }, { expected: 1 }, { turn: 1 }])
+    await api(url, { ...first, ...override }, 'POST', 400)
+  await api(url, first)
+  await api(url, first, 'POST', 400)
+  const r = await done()
+  assert.match(r.discussion[0].reply, /Safer change/)
+  assert.equal(r.tokens, original.tokens + 70)
+  assert.equal(r.updated, original.updated)
+  assert.deepEqual(r.questions, original.questions)
+  assert.deepEqual(r.history, original.history)
+  assert.equal((await api(id)).runs[0].discussion, undefined)
+  await stop()
+  await start()
+  await api(url, first, 'POST', 400)
+  await api(url, { ...first, turn: 1, question: 'What about that?' })
+  assert.match((await done()).discussion[1].reply, /earlier question/)
+  await api(url, { ...first, turn: 2, question: 'fail please' })
+  assert.ok((await done()).discussion[2].error)
+  await api(url, { ...first, turn: 3, question: 'simulate interruption' })
+  await api(url, { action: 'answer', answers: ['a', 'b'], expected: r.updated }, 'POST', 400)
+  await api(url, { ...first, action: 'stop-asking', turn: 4 })
+  const paused = await done()
+  assert.equal(paused.status, 'Waiting')
+  assert.deepEqual(paused.questions, original.questions)
+  await api(url, { action: 'answer', answers: ['a', 'b'], expected: r.updated })
+  const gate = await until(url, 'Waiting')
+  assert.equal(gate.questions.length, 0)
+  await api(url, { ...first, expected: gate.updated, turn: 4, question: 'Can I review this?' })
+  const review = await done()
+  assert.equal(review.status, 'Waiting')
+  assert.ok(review.discussion[4].reply)
+  assert.ok(!review.history.some((h) => h.approvedGroup))
+  await api(url, { action: 'cancel' })
+  await api(url, { ...first, expected: (await api(url)).updated, turn: 5 }, 'POST', 400)
+})
 test('questions survive restart, hold the queue and resume without approving', async () => {
   const { id } = await api('factories', { name: 'Inbox', template: 'standard', repo, cli: 'codex' })
   const f = await api(id)
@@ -671,4 +726,44 @@ test('human and triage blockers persist, prevent cycles and never skip an approv
     released.activity.some((a) => a.kind === 'dependency' && a.text.includes('All blockers cleared')),
   )
   await api(last, { action: 'cancel' })
+})
+
+test('parallel review follow-up selects the pinned Claude agent and preserves the staged patch', async () => {
+  const { id } = await api('factories', {
+    name: 'Parallel discussion',
+    repo,
+    template: 'loop',
+    cli: 'codex',
+  })
+  const f = await api(id)
+  f.config.agents[4].cli = 'claude'
+  await api(id + '/config', f, 'PUT')
+  const { id: rid } = await api(id + '/runs', { prompt: 'Check the page' })
+  const path = id + '/runs/' + rid
+  const spec = await until(path, 'Waiting')
+  await api(path, { action: 'approve', expected: spec.updated })
+  const gate = await until(path, 'Waiting')
+  const diff = await api(path + '/patch')
+  assert.equal(gate.step, 3)
+  await api(path, {
+    action: 'ask',
+    step: 4,
+    expected: gate.updated,
+    turn: 0,
+    question: 'What about keyboard navigation?',
+  })
+  let result
+  for (let i = 0; i < 100; i++) {
+    result = await api(path)
+    if (!result.asking) break
+    await wait(100)
+  }
+  assert.equal(result.discussion[0].cli, 'claude')
+  assert.equal(result.discussion[0].account, 'Claude Max')
+  assert.equal(result.discussion[0].step, 4)
+  assert.equal(result.activity.findLast((a) => a.kind === 'auth').apiKeySource, 'none')
+  assert.equal(result.status, 'Waiting')
+  assert.deepEqual(result.history, gate.history)
+  assert.equal(await api(path + '/patch'), diff)
+  await api(path, { action: 'cancel' })
 })

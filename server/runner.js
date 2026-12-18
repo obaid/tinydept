@@ -1,5 +1,5 @@
 import { addBlockers, park, triageContext, triageBlockers } from './blockers.js'
-import { inboxPrompt, parseQuestions } from './inbox.js'
+import { inboxPrompt, parseQuestions, discussionPrompt, finishDiscussion } from './inbox.js'
 import { gh, event, sync } from './github.js'
 import { createHash } from 'node:crypto'
 import { spawn, execFile } from 'node:child_process'
@@ -786,6 +786,41 @@ async function batch(f, r, signal, save, db) {
     await rm(root, { recursive: true, force: true })
   }
 }
+// This call shares the scheduler, checkout and authentication path with
+// stages, but has no write tools, MCP bridge or stage transition.
+export async function discuss(r, save, db) {
+  const ctrl = new AbortController()
+  running.set(r.id, ctrl)
+  const { step } = r.discussion.at(-1)
+  const agent = r.config.agents[step]
+  const branch = {
+    ...r,
+    step,
+    tokens: 0,
+    cost: null,
+    isolated: !!workerProfile(db.resources.get(r.workspace)),
+  }
+  r.asking = 'running'
+  save()
+  try {
+    await checkTree(r)
+    ctrl.signal.throwIfAborted()
+    const prompt = context(r) + '\n\n' + discussionPrompt(r, agent)
+    const { text, ...info } = await call(branch, agent, prompt, false, ctrl.signal, save)
+    ctrl.signal.throwIfAborted()
+    finishDiscussion(r, { ...info, reply: text, tokens: branch.tokens, cost: branch.cost })
+  } catch (e) {
+    finishDiscussion(r, {
+      error: ctrl.signal.aborted ? 'Follow-up interrupted.' : String(e.message || e).slice(-1200),
+    })
+  } finally {
+    r.tokens += branch.tokens
+    if (branch.cost != null) r.cost = (r.cost || 0) + branch.cost
+    running.delete(r.id)
+    save()
+  }
+}
+
 export async function run(f, r, save, db) {
   const ctrl = new AbortController()
   running.set(r.id, ctrl)

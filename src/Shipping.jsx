@@ -1,3 +1,4 @@
+import Markdown from './Markdown'
 import React, { useState } from 'react'
 import { GitPullRequest, ArrowUpRight } from '@phosphor-icons/react'
 import { useApp, api } from './common'
@@ -46,6 +47,12 @@ export function Shipping({ run: r, path, refresh }) {
               onChange={(e) => setDescription(e.target.value)}
             />
           </label>
+          {description && (
+            <details className="entry">
+              <summary>Preview PR description</summary>
+              <Markdown>{description}</Markdown>
+            </details>
+          )}
           <button
             className="btn"
             disabled={busy || !description.trim()}

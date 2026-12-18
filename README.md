@@ -36,7 +36,11 @@ Use Ctrl+C to leave the log stream. The dashboard must be running for `status`, 
 
 ### Inbox and run settings
 
-Open **Inbox** from the sidebar or bell. Each run has a thread for questions, replies, stage approvals, blockers, pending PRs and failures. Select a thread in the list or use the run selector on small screens. **Answered** shows runs with saved replies. Unsent drafts stay in memory while switching threads or filters and clear when you leave Inbox or reload. An operator or administrator can answer questions. Viewers can read them.
+Open **Inbox** from the sidebar or bell. Each run has a thread for questions, replies, stage approvals, blockers, pending PRs and failures. Select a thread in the list or use the run selector on small screens. **Answered** shows runs with saved replies. Unsent drafts stay in memory across the inbox, run drawer and full page for the same decision. Reloading or switching factories clears them. An operator or administrator can answer questions. Viewers can read them.
+
+Choose **Full page** in the drawer for a dedicated run URL. **Copy link** copies that address. The same URL is printed by `dev-factory run`. The dashboard must be running at the linked address. Thread selection and filters are also recorded in the browser URL.
+
+While a stage waits for answers or approval, use **Ask agent** to clarify a question. In a parallel group, choose which agent should reply. Each turn uses the configured CLI and model in read-only mode with the stage report, pending questions and recent conversation. It uses a runner slot and counts toward usage. External MCP tools are disabled for follow-ups. Anyone who can view the run can read the discussion. **Stop follow-up** leaves the decision pending. Only submitted answers and explicit review actions advance the run.
 
 - An agent can pause any normal stage to ask for input. Choose a suggested response or type your own answer for each question. Select **Send answers** to save them in run history and resume. Leave credentials out of replies. The answers are passed to subsequent agents.
 - When one or more parallel agents ask for input, all questions arrive together. Temporary edits from that group are discarded. All its stages run again against the same input with the answers. Existing approved changes from earlier groups remain intact. A replay can repeat external tool calls, so use read-only or idempotent tools.

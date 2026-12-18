@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { mkdirSync } from 'node:fs'
 import { upgrade } from './schema.js'
+import { finishDiscussion } from './inbox.js'
 
 // One scheduler owns the database. Fail fast if another process holds it.
 export function storage(home) {
@@ -80,7 +81,10 @@ export function storage(home) {
   const all = (type) => Array.from(resources.values()).filter((x) => x.type === type)
   for (const f of factories)
     for (const r of f.runs)
-      if (r.status === 'Running') {
+      if (r.asking) {
+        finishDiscussion(r, { error: 'Follow-up interrupted by restart. Ask again to retry.' })
+        save(f, r)
+      } else if (r.status === 'Running') {
         r.status = 'Failed'
         r.error = 'Runner interrupted. Review the checkout before retrying this stage.'
         delete r.activeSteps

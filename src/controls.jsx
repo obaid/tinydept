@@ -1,3 +1,5 @@
+import { Discussion, Exchange } from './Discussion'
+import Markdown from './Markdown'
 import { BlockerPicker, Dependencies } from './Blockers'
 import { Questions } from './Inbox'
 import { Shipping } from './Shipping'
@@ -6,7 +8,6 @@ import { StartingLoop, Loops, Outcome } from './Loops'
 import { Signins } from './Signins'
 import { groups, group } from './groups'
 import React, { useState, useEffect } from 'react'
-import Markdown from 'react-markdown'
 import { parse, stringify } from 'yaml'
 import {
   ArrowUp,
@@ -304,7 +305,7 @@ function Agents({ blueprint }) {
               </span>
               <div className="grow">
                 <b>{blueprint ? a.stage : a.name}</b>
-                <p>
+                <Markdown compact>
                   {blueprint
                     ? a.name +
                       ' · ' +
@@ -316,7 +317,7 @@ function Agents({ blueprint }) {
                           ? ' · Starts parallel group'
                           : '')
                     : a.instructions}
-                </p>
+                </Markdown>
               </div>
               <span className="desktop">
                 {cliName(a.cli)}
@@ -777,7 +778,7 @@ function Scorers() {
               <Target />
               <div className="grow">
                 <b>{s.name}</b>
-                <p>{s.rubric}</p>
+                <Markdown compact>{s.rubric}</Markdown>
               </div>
               <small>
                 {!s.enabled
@@ -808,9 +809,7 @@ function Scorers() {
           <button key={i} className="row" onClick={() => open('Run', r.id)}>
             <div className="grow">
               <b>{r.title}</b>
-              <p>
-                {s.name} · {s.note}
-              </p>
+              <Markdown compact>{s.name + ' · ' + s.note}</Markdown>
             </div>
             <Grade s={s} />
             <CaretRight />
@@ -1096,7 +1095,7 @@ function NewRun({ value }) {
               Blocked by #{b.run} ·{' '}
               {b.until === 'completed' ? 'Wait for success' : 'Manual confirmation'}
             </strong>
-            <p>{b.reason}</p>
+            <Markdown>{b.reason}</Markdown>
             <button
               type="button"
               className="link"
@@ -1159,7 +1158,33 @@ function NewRun({ value }) {
     </Modal>
   )
 }
-function Run({ id }) {
+function RunFrame({ full, id, number, children }) {
+  const { runHref, fullRun } = useApp()
+  if (full) return <div className="fullRun">{children}</div>
+  return (
+    <Modal
+      drawer
+      title={number ? 'Run #' + number : 'Run'}
+      tools={
+        <a
+          className="btn expandRun"
+          href={runHref(id)}
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+            e.preventDefault()
+            fullRun(id)
+          }}
+        >
+          Full page <ArrowUpRight />
+        </a>
+      }
+    >
+      {children}
+    </Modal>
+  )
+}
+
+export function Run({ id, full = false }) {
   const { f, open, perform, busy, notify, root } = useApp()
   const [r, R] = useState(),
     [feedback, F] = useState(''),
@@ -1176,10 +1201,17 @@ function Run({ id }) {
       try {
         const data = await api(path)
         if (alive) {
-          R((old) => (old?.updated === data.updated && old?.status === 'Waiting' ? old : data))
+          R((old) =>
+            old?.updated === data.updated &&
+            old?.status === 'Waiting' &&
+            old.asking === data.asking &&
+            old.discussion?.length === data.discussion?.length
+              ? old
+              : data,
+          )
           E('')
           if (['Running', 'Queued', 'Waiting', 'Blocked'].includes(data.status) || data.shipping)
-            t = setTimeout(refresh, data.status === 'Waiting' ? 3500 : 1100)
+            t = setTimeout(refresh, data.status === 'Waiting' && !data.asking ? 3500 : 1100)
         }
       } catch (err) {
         if (alive) E(err.message)
@@ -1203,9 +1235,9 @@ function Run({ id }) {
   const save = useConfig()
   if (!r)
     return (
-      <Modal drawer title="Run">
+      <RunFrame id={id} full={full}>
         <Empty>{problem || 'Loading run…'}</Empty>
-      </Modal>
+      </RunFrame>
     )
   const steps = group(r)
   const stageLabel = steps.map((i) => r.config.agents[i].stage).join(' + ')
@@ -1215,349 +1247,374 @@ function Run({ id }) {
     retry = operator && ['Failed', 'Cancelled'].includes(r.status) && !r.intake,
     finished = r.status === 'Completed',
     canStop = operator && (asking || waiting || ['Running', 'Queued', 'Blocked'].includes(r.status))
+  const refresh = () => setSequence((v) => v + 1)
+  const discussion = <Discussion run={r} refresh={refresh} />
+  const earlier = r.discussion?.filter((t) => t.pause !== r.updated)
   return (
-    <Modal drawer title={'Run #' + r.number}>
-      <div className="between">
-        <Status questions={asking} s={r.status} />
-        <span className="flex small">
-          <Source s={r.source} />
-          {r.source} · {ago(r.created)}
-        </span>
-      </div>
-      <h2 className="runTitle">{r.title}</h2>
-      <Dependencies run={r} refresh={() => setSequence((v) => v + 1)} />
-      {r.pr && finished && r.hasPatch && f.github && r.branch && !r.benchmark && (
-        <Shipping run={r} path={path} refresh={() => setSequence((v) => v + 1)} />
-      )}
+    <RunFrame id={id} number={r.number} full={full}>
+      <div className="runSummary">
+        <div className="between">
+          <Status questions={asking} s={r.status} />
+          <span className="flex small">
+            <Source s={r.source} />
+            {r.source} · {ago(r.created)}
+          </span>
+        </div>
+        <h2 className="runTitle">{r.title}</h2>
+        {!full && <Dependencies run={r} refresh={refresh} />}
+        {r.pr && finished && r.hasPatch && f.github && r.branch && !r.benchmark && (
+          <Shipping run={r} path={path} refresh={() => setSequence((v) => v + 1)} />
+        )}
 
-      {r.prompt !== r.title && <p className="prompt">{r.prompt}</p>}
+        {r.prompt !== r.title && <Markdown>{r.prompt}</Markdown>}
 
-      <div className="stats">
-        <div>
-          Stage<b>{steps.length > 1 ? steps.length + ' parallel' : stageLabel}</b>
+        <div className="stats">
+          <div>
+            Stage<b>{steps.length > 1 ? steps.length + ' parallel' : stageLabel}</b>
+          </div>
+          <div>
+            Duration<b>{duration(r)}</b>
+          </div>
+          <div>
+            Cost<b>{money(r.cost)}</b>
+          </div>
+          <div>
+            Tokens<b>{r.tokens?.toLocaleString() || '—'}</b>
+          </div>
         </div>
-        <div>
-          Duration<b>{duration(r)}</b>
-        </div>
-        <div>
-          Cost<b>{money(r.cost)}</b>
-        </div>
-        <div>
-          Tokens<b>{r.tokens?.toLocaleString() || '—'}</b>
-        </div>
+        {steps.length > 1 && (
+          <div className="route">
+            {steps.map((i) => (
+              <span className="parallelRoute" key={i}>
+                {r.config.agents[i].stage}
+                {r.activeSteps?.includes(i) ? ' · Running' : ''}
+              </span>
+            ))}
+          </div>
+        )}
+        {problem && <p className="warning">{problem}</p>}
+        {r.base && (
+          <p className="small">
+            Base · {r.branch} / {r.base.slice(0, 10)}
+          </p>
+        )}
       </div>
-      {steps.length > 1 && (
-        <div className="route">
-          {steps.map((i) => (
-            <span className="parallelRoute" key={i}>
-              {r.config.agents[i].stage}
-              {r.activeSteps?.includes(i) ? ' · Running' : ''}
-            </span>
-          ))}
-        </div>
-      )}
-      {problem && <p className="warning">{problem}</p>}
-      {r.base && (
-        <p className="small">
-          Base · {r.branch} / {r.base.slice(0, 10)}
-        </p>
-      )}
-      {r.status === 'Running' && (
-        <section className="runLive" aria-label="Agent activity">
-          <div className="between">
-            <strong>Live activity</strong>
-            {!!r.activity?.length && (
+      <div className="runColumns">
+        <div className="runContext">
+          {r.status === 'Running' && (
+            <section className="runLive" aria-label="Agent activity">
+              <div className="between">
+                <strong>Live activity</strong>
+                {!!r.activity?.length && (
+                  <button
+                    className="link"
+                    onClick={() => {
+                      const log = logRef.current
+                      log.open = true
+                      log.scrollIntoView({ block: 'center' })
+                      const pre = log.querySelector('pre')
+                      pre.scrollTop = pre.scrollHeight
+                    }}
+                  >
+                    View log <ArrowDown />
+                  </button>
+                )}
+              </div>
+              {r.activeSteps?.length ? (
+                r.activeSteps.map((step) => {
+                  const agent = r.config.agents[step]
+                  const event = r.activity?.findLast((e) => e.step === step)
+                  return (
+                    <div className="liveStep" key={step}>
+                      <div className="between">
+                        <b>
+                          {agent.stage} · {agent.name}
+                        </b>
+                        {event && <time>{new Date(event.at).toLocaleTimeString()}</time>}
+                      </div>
+                      <code>{event?.text || 'Starting…'}</code>
+                    </div>
+                  )
+                })
+              ) : (
+                <div>{r.progress || stageLabel}</div>
+              )}
+            </section>
+          )}
+          {asking ? (
+            <Questions key={r.updated} run={r} after={refresh}>
+              {discussion}
+            </Questions>
+          ) : (
+            discussion
+          )}
+          {!!earlier?.length && (
+            <details className="entry">
+              <summary>Earlier follow-ups ({earlier.length})</summary>
+              {earlier.map((t, i) => (
+                <Exchange key={i} turn={t} agent={r.config.agents[t.step]} />
+              ))}
+            </details>
+          )}
+          {waiting && (
+            <div className="runLive between">
+              <b>{stageLabel} needs your review</b>
               <button
                 className="link"
-                onClick={() => {
-                  const log = logRef.current
-                  log.open = true
-                  log.scrollIntoView({ block: 'center' })
-                  const pre = log.querySelector('pre')
-                  pre.scrollTop = pre.scrollHeight
-                }}
+                onClick={() => approvalRef.current?.scrollIntoView({ block: 'center' })}
               >
-                View log <ArrowDown />
+                Go to approval <ArrowDown />
               </button>
-            )}
-          </div>
-          {r.activeSteps?.length ? (
-            r.activeSteps.map((step) => {
-              const agent = r.config.agents[step]
-              const event = r.activity?.findLast((e) => e.step === step)
-              return (
-                <div className="liveStep" key={step}>
-                  <div className="between">
-                    <b>
-                      {agent.stage} · {agent.name}
-                    </b>
-                    {event && <time>{new Date(event.at).toLocaleTimeString()}</time>}
-                  </div>
-                  <code>{event?.text || 'Starting…'}</code>
-                </div>
-              )
-            })
-          ) : (
-            <div>{r.progress || stageLabel}</div>
+            </div>
           )}
-        </section>
-      )}
-      {asking && <Questions key={r.updated} run={r} after={() => setSequence((v) => v + 1)} />}
-      {waiting && (
-        <div className="runLive between">
-          <b>{stageLabel} needs your review</b>
-          <button
-            className="link"
-            onClick={() => approvalRef.current?.scrollIntoView({ block: 'center' })}
-          >
-            Go to approval <ArrowDown />
-          </button>
+          {full && <Dependencies run={r} refresh={refresh} />}
+          <Proof r={r} />
+          {r.worktree && (
+            <div className="entry">
+              <h3>Git worktree</h3>
+              <code style={{ overflowWrap: 'anywhere' }}>{r.worktree}</code>
+              <button
+                className="link"
+                onClick={() =>
+                  navigator.clipboard.writeText(r.worktree).then(() => notify('Worktree path copied'))
+                }
+              >
+                Copy path <Copy />
+              </button>
+            </div>
+          )}
+          {r.activity?.length > 0 && (
+            <details ref={logRef} className="entry">
+              <summary>Command activity</summary>
+              <pre>
+                {r.activity
+                  .map(
+                    (a) =>
+                      new Date(a.at).toLocaleTimeString() +
+                      ' · ' +
+                      r.config.agents[a.step].stage +
+                      ' · ' +
+                      a.text,
+                  )
+                  .join('\n')}
+              </pre>
+            </details>
+          )}
         </div>
-      )}
-      <Proof r={r} />
-      {r.worktree && (
-        <div className="entry">
-          <h3>Git worktree</h3>
-          <code style={{ overflowWrap: 'anywhere' }}>{r.worktree}</code>
-          <button
-            className="link"
-            onClick={() =>
-              navigator.clipboard.writeText(r.worktree).then(() => notify('Worktree path copied'))
-            }
-          >
-            Copy path <Copy />
-          </button>
-        </div>
-      )}
-      {r.activity?.length > 0 && (
-        <details ref={logRef} className="entry">
-          <summary>Command activity</summary>
-          <pre>
-            {r.activity
-              .map(
-                (a) =>
-                  new Date(a.at).toLocaleTimeString() +
-                  ' · ' +
-                  r.config.agents[a.step].stage +
-                  ' · ' +
-                  a.text,
-              )
-              .join('\n')}
-          </pre>
-        </details>
-      )}
-      {r.history.map((h, i) => {
-        const Icon = icons[h.step % 5]
-        return (
-          <details className="entry" key={i} open={i === r.history.length - 1 || h.user}>
-            <summary>
-              <Icon color={shades[h.step % 5]} />{' '}
-              {h.user
-                ? (h.author || 'You') +
-                  ' · ' +
-                  (h.decisions
-                    ? 'Answers'
-                    : h.approvedGroup
-                      ? 'Approved ' + h.approvedGroup
-                      : 'Feedback')
-                : r.config.agents[h.step].name + (h.paused ? ' · Paused' : '')}{' '}
-              <span>{new Date(h.at).toLocaleTimeString()}</span>
-            </summary>
-            {h.duration != null && (
-              <div className="small usage">
-                {h.cli && (
-                  <>
-                    {cliName(h.cli)}
-                    {h.account ? ' · ' + h.account : ''}
-                    {h.model ? ' · ' + h.model : ''}
-                    <br />
-                  </>
+        <div className="runReports">
+          {full && <h2>Stage reports</h2>}
+          {full && !r.history.length && (
+            <p className="small">Reports appear as agents finish each stage.</p>
+          )}
+          {r.history.map((h, i) => {
+            const Icon = icons[h.step % 5]
+            return (
+              <details className="entry" key={i} open={i === r.history.length - 1 || h.user}>
+                <summary>
+                  <Icon color={shades[h.step % 5]} />{' '}
+                  {h.user
+                    ? (h.author || 'You') +
+                      ' · ' +
+                      (h.decisions
+                        ? 'Answers'
+                        : h.approvedGroup
+                          ? 'Approved ' + h.approvedGroup
+                          : 'Feedback')
+                    : r.config.agents[h.step].name + (h.paused ? ' · Paused' : '')}{' '}
+                  <span>{new Date(h.at).toLocaleTimeString()}</span>
+                </summary>
+                {h.duration != null && (
+                  <div className="small usage">
+                    {h.cli && (
+                      <>
+                        {cliName(h.cli)}
+                        {h.account ? ' · ' + h.account : ''}
+                        {h.model ? ' · ' + h.model : ''}
+                        <br />
+                      </>
+                    )}
+                    {duration({ elapsed: h.duration })}
+                    {h.cost != null ? ' · ' + money(h.cost) : ''}
+                    {h.tokens ? ' · ' + h.tokens.toLocaleString() + ' tokens' : ''}
+                  </div>
                 )}
-                {duration({ elapsed: h.duration })}
-                {h.cost != null ? ' · ' + money(h.cost) : ''}
-                {h.tokens ? ' · ' + h.tokens.toLocaleString() + ' tokens' : ''}
-              </div>
-            )}
-            <div className="md">
-              {h.decisions ? (
-                <div>
-                  {h.decisions.map((d, j) => (
-                    <div key={j}>
-                      <strong>{d.question}</strong>
-                      <p style={{ whiteSpace: 'pre-wrap' }}>{d.answer}</p>
+                {h.decisions ? (
+                  h.decisions.map((d, j) => (
+                    <div key={j} className="decision">
+                      <Markdown>{d.question}</Markdown>
+                      <Markdown>{d.answer}</Markdown>
                     </div>
-                  ))}
-                </div>
-              ) : (
-                <Markdown
-                  skipHtml
-                  components={{ img: () => null, a: ({ children }) => <span>{children}</span> }}
-                >
-                  {h.text}
-                </Markdown>
+                  ))
+                ) : (
+                  <Markdown>{h.text}</Markdown>
+                )}
+              </details>
+            )
+          })}
+
+          {r.error && <div className="warning">{r.error}</div>}
+          {r.hasPatch && (
+            <>
+              <button
+                className="btn"
+                onClick={() => (patch === null ? perform(() => api(path + '/patch'), P) : P(null))}
+              >
+                <Code />
+                {patch === null ? 'Review changes' : 'Hide changes'}
+              </button>
+              {patch !== null && (
+                <>
+                  <pre>
+                    {patch.slice(0, 100000)}
+                    {patch.length > 100000 ? '\nPreview truncated' : ''}
+                  </pre>
+                  <a
+                    className="link"
+                    href={'data:text/plain;charset=utf-8,' + encodeURIComponent(patch)}
+                    download={'foundry-' + r.number + '.patch'}
+                  >
+                    <DownloadSimple />
+                    Download patch
+                  </a>
+                </>
+              )}
+            </>
+          )}
+          {r.scores.map((s) => (
+            <div key={s.name} className="panel pad">
+              <div className="between">
+                <h3>{s.name}</h3>
+                <Grade s={s} />
+              </div>
+              <Markdown>{s.note}</Markdown>
+              {s.tokens > 0 && (
+                <p>
+                  {s.tokens.toLocaleString()} tokens · {money(s.cost)}
+                </p>
+              )}
+              {root.actor.role === 'admin' && s.suggestion && s.score < s.threshold && (
+                <>
+                  <h3>Suggested improvement</h3>
+                  <Markdown>{s.suggestion}</Markdown>
+                  <button
+                    className="link"
+                    disabled={busy}
+                    onClick={() => {
+                      const c = structuredClone(f.config)
+                      primary(c).instructions += '\n' + s.suggestion
+                      save(c, f.name, () => notify('Agent instructions updated'))
+                    }}
+                  >
+                    Add to primary agent instructions <Plus />
+                  </button>
+                </>
               )}
             </div>
-          </details>
-        )
-      })}
-
-      {r.error && <div className="warning">{r.error}</div>}
-      {r.hasPatch && (
-        <>
-          <button
-            className="btn"
-            onClick={() => (patch === null ? perform(() => api(path + '/patch'), P) : P(null))}
-          >
-            <Code />
-            {patch === null ? 'Review changes' : 'Hide changes'}
-          </button>
-          {patch !== null && (
-            <>
-              <pre>
-                {patch.slice(0, 100000)}
-                {patch.length > 100000 ? '\nPreview truncated' : ''}
-              </pre>
-              <a
-                className="link"
-                href={'data:text/plain;charset=utf-8,' + encodeURIComponent(patch)}
-                download={'foundry-' + r.number + '.patch'}
-              >
-                <DownloadSimple />
-                Download patch
-              </a>
-            </>
-          )}
-        </>
-      )}
-      {r.scores.map((s) => (
-        <div key={s.name} className="panel pad">
-          <div className="between">
-            <h3>{s.name}</h3>
-            <Grade s={s} />
-          </div>
-          <p>{s.note}</p>
-          {s.tokens > 0 && (
-            <p>
-              {s.tokens.toLocaleString()} tokens · {money(s.cost)}
+          ))}
+          {!r.pr &&
+            f.deliveryMode !== 'patch' &&
+            finished &&
+            r.hasPatch &&
+            f.github &&
+            r.branch &&
+            !r.benchmark && <Shipping run={r} path={path} refresh={() => setSequence((v) => v + 1)} />}
+          {r.intake ? (
+            <p className="warning">
+              External request. Check the instructions before allowing agents to access your repository.
             </p>
+          ) : (
+            (waiting || retry) && (
+              <>
+                <h3>
+                  {waiting ? stageLabel + ' approval' : steps.length > 1 ? 'Retry group' : 'Retry stage'}
+                </h3>
+                <textarea
+                  rows={3}
+                  placeholder={
+                    waiting ? 'Describe requested changes…' : 'Additional instructions (optional)…'
+                  }
+                  value={feedback}
+                  onChange={(e) => F(e.target.value)}
+                />
+              </>
+            )
           )}
-          {root.actor.role === 'admin' && s.suggestion && s.score < s.threshold && (
-            <>
-              <h3>Suggested improvement</h3>
-              <p>{s.suggestion}</p>
+          <div ref={approvalRef} className="actions wrap">
+            {canStop && (
               <button
-                className="link"
-                disabled={busy}
+                className="btn danger"
+                disabled={busy || !!r.asking}
+                onClick={() => action('cancel')}
+              >
+                Cancel run
+              </button>
+            )}
+            {!r.intake && (waiting || retry) && (
+              <button
+                className={'btn ' + (retry ? 'primary' : '')}
+                disabled={busy || !!r.asking || (waiting && !feedback.trim())}
+                onClick={() => action('retry')}
+              >
+                {retry ? (steps.length > 1 ? 'Retry group' : 'Retry stage') : 'Request changes'}
+              </button>
+            )}
+            {waiting && (
+              <button
+                className="btn primary"
+                disabled={busy || !!r.asking || !!feedback.trim()}
+                onClick={() => action('approve')}
+              >
+                <Check />
+                Approve
+              </button>
+            )}
+            {root.actor.owner && f.github && f.deliveryMode !== 'patch' && beforeShip(r) && (
+              <button
+                className="btn"
+                disabled={busy || !!r.asking}
                 onClick={() => {
-                  const c = structuredClone(f.config)
-                  primary(c).instructions += '\n' + s.suggestion
-                  save(c, f.name, () => notify('Agent instructions updated'))
+                  if (
+                    confirm(
+                      'Approve this patch and allow Ship to push a branch and open a draft PR on ' +
+                        f.github +
+                        ' against ' +
+                        r.branch +
+                        '? You will review the PR separately.',
+                    )
+                  )
+                    action('approve', true)
                 }}
               >
-                Add to primary agent instructions <Plus />
+                Approve and create draft after Ship
               </button>
-            </>
+            )}
+            {operator && (finished || retry) && (
+              <button className="btn" onClick={() => open('New run', r.prompt)}>
+                Run again
+              </button>
+            )}
+          </div>
+          {finished && !r.benchmark && (
+            <Outcome run={r} path={path} refresh={() => setSequence((v) => v + 1)} />
           )}
+          {r.author && <p>Started by {r.author}</p>}
+          {r.actions?.length > 0 && (
+            <details className="entry">
+              <summary>Action history</summary>
+              {r.actions.map((a, i) => (
+                <p key={i}>
+                  {a.by} · {a.action} {a.group} · {new Date(a.at).toLocaleString()}
+                </p>
+              ))}
+            </details>
+          )}
+          <details className="entry">
+            <summary>Run configuration</summary>
+            <pre>{stringify(r.config)}</pre>
+          </details>
         </div>
-      ))}
-      {!r.pr &&
-        f.deliveryMode !== 'patch' &&
-        finished &&
-        r.hasPatch &&
-        f.github &&
-        r.branch &&
-        !r.benchmark && <Shipping run={r} path={path} refresh={() => setSequence((v) => v + 1)} />}
-      {r.intake ? (
-        <p className="warning">
-          External request. Check the instructions before allowing agents to access your repository.
-        </p>
-      ) : (
-        (waiting || retry) && (
-          <>
-            <h3>
-              {waiting ? stageLabel + ' approval' : steps.length > 1 ? 'Retry group' : 'Retry stage'}
-            </h3>
-            <textarea
-              rows={3}
-              placeholder={
-                waiting ? 'Describe requested changes…' : 'Additional instructions (optional)…'
-              }
-              value={feedback}
-              onChange={(e) => F(e.target.value)}
-            />
-          </>
-        )
-      )}
-      <div ref={approvalRef} className="actions wrap">
-        {canStop && (
-          <button className="btn danger" disabled={busy} onClick={() => action('cancel')}>
-            Cancel run
-          </button>
-        )}
-        {!r.intake && (waiting || retry) && (
-          <button
-            className={'btn ' + (retry ? 'primary' : '')}
-            disabled={busy || (waiting && !feedback.trim())}
-            onClick={() => action('retry')}
-          >
-            {retry ? (steps.length > 1 ? 'Retry group' : 'Retry stage') : 'Request changes'}
-          </button>
-        )}
-        {waiting && (
-          <button
-            className="btn primary"
-            disabled={busy || !!feedback.trim()}
-            onClick={() => action('approve')}
-          >
-            <Check />
-            Approve
-          </button>
-        )}
-        {root.actor.owner && f.github && f.deliveryMode !== 'patch' && beforeShip(r) && (
-          <button
-            className="btn"
-            disabled={busy}
-            onClick={() => {
-              if (
-                confirm(
-                  'Approve this patch and allow Ship to push a branch and open a draft PR on ' +
-                    f.github +
-                    ' against ' +
-                    r.branch +
-                    '? You will review the PR separately.',
-                )
-              )
-                action('approve', true)
-            }}
-          >
-            Approve and create draft after Ship
-          </button>
-        )}
-        {operator && (finished || retry) && (
-          <button className="btn" onClick={() => open('New run', r.prompt)}>
-            Run again
-          </button>
-        )}
       </div>
-      {finished && !r.benchmark && (
-        <Outcome run={r} path={path} refresh={() => setSequence((v) => v + 1)} />
-      )}
-      {r.author && <p>Started by {r.author}</p>}
-      {r.actions?.length > 0 && (
-        <details className="entry">
-          <summary>Action history</summary>
-          {r.actions.map((a, i) => (
-            <p key={i}>
-              {a.by} · {a.action} {a.group} · {new Date(a.at).toLocaleString()}
-            </p>
-          ))}
-        </details>
-      )}
-      <details className="entry">
-        <summary>Run configuration</summary>
-        <pre>{stringify(r.config)}</pre>
-      </details>
-    </Modal>
+    </RunFrame>
   )
 }
 function Help({ runner }) {

@@ -1,3 +1,4 @@
+import Markdown from './Markdown'
 import React, { useState, useEffect, useRef } from 'react'
 import { Plus, Trash, Plugs, Books, DownloadSimple, ShieldCheck, GitBranch } from '@phosphor-icons/react'
 import { api, useApp, Form, Submit, Select, Empty } from './common'
@@ -324,7 +325,7 @@ function Servers({ config: c, set: S }) {
             {tool && (
               <details>
                 <summary>Tool input schema</summary>
-                <p>{tool.description}</p>
+                <Markdown>{tool.description}</Markdown>
                 <pre>{tool.schema}</pre>
               </details>
             )}
@@ -466,6 +467,12 @@ export function Team({ save }) {
                   maxLength={6000}
                   onChange={(e) => update(i, { instructions: e.target.value })}
                 />
+                {skill.instructions && (
+                  <details className="entry">
+                    <summary>Preview skill</summary>
+                    <Markdown>{skill.instructions}</Markdown>
+                  </details>
+                )}
                 <Bindings value={skill.stages} set={(stages) => update(i, { stages })} />
                 {!skill.stages.length && (
                   <p className="warning">Unassigned. Select a stage to use this skill.</p>
@@ -561,6 +568,7 @@ const types = {
   status: 'Status',
   dependency: 'Dependency',
   question: 'Question',
+  discussion: 'Follow-up',
   answer: 'Answer',
   action: 'Action',
   github: 'GitHub',
@@ -569,14 +577,15 @@ const types = {
   stage: 'Stage',
 }
 export function Activity() {
-  const { f, open } = useApp()
-  const [run, R] = useState(''),
-    [kind, K] = useState(''),
-    [data, D] = useState(null),
+  const { f, open, filters, setFilters } = useApp()
+  const { run = '', kind = '' } = filters
+  const R = (run) => setFilters({ ...filters, run }, false)
+  const K = (kind) => setFilters({ ...filters, kind }, false)
+  const [data, D] = useState(null),
     [err, E] = useState('')
   useEffect(() => {
     let alive = true
-    api(f.id + '/activity' + (run ? '?run=' + run : ''))
+    api(f.id + '/activity' + (run ? '?run=' + encodeURIComponent(run) : ''))
       .then((rows) => {
         if (alive) {
           D(rows)

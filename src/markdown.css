@@ -1,0 +1,153 @@
+.md {
+  min-width: 0;
+  max-width: 100%;
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 1.65;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.entry > .md,
+.decision {
+  margin-top: 14px;
+}
+.md :is(h1, h2, h3, h4, h5, h6) {
+  margin: 1.35em 0 0.55em;
+  font-size: 1.04em;
+  font-weight: 610;
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+  color: #f4f5f7;
+}
+.md h1 {
+  font-size: 1.38em;
+}
+.md h2 {
+  font-size: 1.18em;
+}
+.md strong {
+  color: #eceef2;
+  font-weight: 600;
+}
+.md a {
+  color: var(--lime);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.md :is(p, ol, ul, pre, blockquote, .mdTable) {
+  margin: 0.8em 0;
+  white-space: normal;
+}
+.md p {
+  color: inherit;
+  font-size: inherit;
+}
+.md > :first-child,
+.md :is(li, blockquote) > :first-child {
+  margin-top: 0;
+}
+.md > :last-child,
+.md :is(li, blockquote) > :last-child {
+  margin-bottom: 0;
+}
+.md :is(ol, ul) {
+  padding-left: 1.55em;
+}
+.md li + li {
+  margin-top: 0.36em;
+}
+.md li > :is(ol, ul) {
+  margin-top: 0.3em;
+}
+.md blockquote {
+  padding: 0.45em 1em;
+  border-left: 3px solid #71618e;
+  background: #b290fa0a;
+}
+.md hr {
+  border: 0;
+  border-top: 1px solid #383a40;
+  margin: 1.4em 0;
+}
+.md .task-list-item {
+  list-style: none;
+}
+.md .task-list-item input {
+  margin: 0 0.45em 0 -1.45em;
+  accent-color: var(--lime);
+}
+.md code {
+  font:
+    0.9em/1.55 Mono,
+    monospace;
+  padding: 1px 4px;
+  border-radius: 4px;
+  color: #e3e4ee;
+  white-space: pre-wrap;
+}
+.md pre {
+  white-space: pre;
+  overflow: auto;
+  padding: 12px 14px;
+  background: var(--base);
+}
+.md pre code {
+  white-space: pre;
+  font-size: 13px;
+  border: none;
+  padding: 0;
+  background: none;
+}
+.mdTable {
+  overflow-x: auto;
+  border: 1px solid #35373e;
+  border-radius: 8px;
+}
+.mdTable table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.95em;
+  line-height: 1.55;
+}
+.mdTable :is(th, td) {
+  text-align: left;
+  vertical-align: top;
+  padding: 9px 12px;
+  min-width: 8em;
+}
+.mdTable th {
+  background: #22242a;
+  color: #f0f1f6;
+  font-weight: 560;
+}
+.mdTable tr + tr,
+.mdTable thead:has(th:not(:empty)) + tbody {
+  border-top: 1px solid #34353b;
+}
+.mdTable thead:not(:has(th:not(:empty))) {
+  display: none;
+}
+.mdTable :is(td, th) + :is(td, th) {
+  border-left: 1px solid #34353b;
+}
+.mdTable tbody tr:nth-child(even) {
+  background: #ffffff03;
+}
+.md.mdCompact {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: 4px;
+}
+.md.mdCompact * {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  font-size: inherit;
+  white-space: nowrap;
+}
+.md.mdCompact :is(li, p, h1, h2, h3)::after {
+  content: ' ';
+}

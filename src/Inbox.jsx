@@ -1,3 +1,5 @@
+import { Discussion, Exchange, useDraft } from './Discussion'
+import Markdown from './Markdown'
 import React, { useEffect, useState } from 'react'
 import {
   ArrowBendUpLeft,
@@ -28,10 +30,6 @@ function Time({ at }) {
   )
 }
 
-function inlineCode(text) {
-  return text.split(/`([^`\n]+)`/).map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part))
-}
-
 function Question({ q, agent, at, index, count, children }) {
   const color = q.step % shades.length
   return (
@@ -51,12 +49,14 @@ function Question({ q, agent, at, index, count, children }) {
               </small>
             )}
           </div>
-          <h3>{inlineCode(q.question)}</h3>
-          {q.evidence && <p>{inlineCode(q.evidence)}</p>}
+          <div className="questionTitle">
+            <Markdown>{q.question}</Markdown>
+          </div>
+          {q.evidence && <Markdown>{q.evidence}</Markdown>}
           {q.recommendation && (
-            <p className="askAdvice">
-              <b>Recommendation</b> {inlineCode(q.recommendation)}
-            </p>
+            <div className="askAdvice">
+              <b>Recommendation</b> <Markdown>{q.recommendation}</Markdown>
+            </div>
           )}
         </div>
         {children && <div className="threadReply">{children}</div>}
@@ -65,19 +65,22 @@ function Question({ q, agent, at, index, count, children }) {
   )
 }
 
-export function Questions({ run, after, draft, onDraft }) {
+export function Questions({ run, after, children }) {
   const { f, perform, busy, root } = useApp()
-  const [local, setLocal] = useState([])
+  const [draft, save] = useDraft(run)
   const editable = root.actor.role !== 'viewer'
-  const answers = run.questions.map((_, i) => (draft ?? local)[i] || '')
+  const answers = run.questions.map((_, i) => draft.values?.[i] || '')
   const stages = run.stages ?? group(run).map((i) => run.config.agents[i].stage)
   const ready = answers.filter((v) => v.trim()).length
-  const update = (i, value) => (onDraft || setLocal)(answers.with(i, value))
+  const update = (i, value) => save({ values: answers.with(i, value) })
   const path = f.id + '/runs/' + run.id
   const submit = () =>
     perform(
       () => api(path, { action: 'answer', expected: run.updated, answers }),
-      after || (() => {}),
+      () => {
+        save(null)
+        after?.()
+      },
       'Answers saved. The stage will run again.',
     )
   return (
@@ -124,6 +127,7 @@ export function Questions({ run, after, draft, onDraft }) {
           )}
         </Question>
       ))}
+      {children}
       {editable ? (
         <div className="askFooter">
           <div>
@@ -133,7 +137,11 @@ export function Questions({ run, after, draft, onDraft }) {
             </b>
             <p>Sending restarts {stages.join(' + ') || 'the current stage group'}.</p>
           </div>
-          <button className="btn primary" onClick={submit} disabled={busy || ready !== answers.length}>
+          <button
+            className="btn primary"
+            onClick={submit}
+            disabled={busy || run.asking || ready !== answers.length}
+          >
             <PaperPlaneTilt /> Send answers
           </button>
         </div>
@@ -145,7 +153,7 @@ export function Questions({ run, after, draft, onDraft }) {
 }
 
 // Fetch only the selected run. Keep the factory polling response small.
-function History({ run }) {
+function useThread(run) {
   const { f } = useApp()
   const [detail, setDetail] = useState()
   const [retry, setRetry] = useState(0)
@@ -164,16 +172,20 @@ function History({ run }) {
     return () => {
       active = false
     }
-  }, [f.id, run.id, version, retry])
+  }, [f.id, run.id, version, run.turns, run.asking, retry])
 
+  return [detail, () => setRetry(retry + 1)]
+}
+function History({ run, detail, retry }) {
   if (detail === null)
     return (
-      <button className="link historyRetry" onClick={() => setRetry(retry + 1)}>
+      <button className="link historyRetry" onClick={retry}>
         Couldn’t load earlier messages. Retry
       </button>
     )
   if (!detail) return run.answered ? <p role="status">Loading replies…</p> : null
   const entries = [
+    ...(detail.discussion || []).filter((t) => t.pause !== run.updated),
     ...detail.history.filter((h) => h.user),
     ...(detail.activity || []).filter((a) => ['github', 'outcome'].includes(a.kind)),
   ].sort((a, b) => a.at - b.at)
@@ -181,7 +193,9 @@ function History({ run }) {
   const messages = (
     <section className="threadHistory" aria-label="Earlier messages">
       {entries.map((h, i) =>
-        h.decisions ? (
+        h.question ? (
+          <Exchange key={i} turn={h} agent={detail.config.agents[h.step]} />
+        ) : h.decisions ? (
           h.decisions.map((q, j) => (
             <Question
               key={i + '-' + j}
@@ -195,7 +209,7 @@ function History({ run }) {
                   <b>{h.author || 'Operator'}</b>
                   <Time at={h.at} />
                 </div>
-                <p>{q.answer}</p>
+                <Markdown>{q.answer}</Markdown>
               </div>
             </Question>
           ))
@@ -204,7 +218,7 @@ function History({ run }) {
             {h.approvedGroup ? <CheckCircle weight="fill" color="var(--lime)" /> : <ChatsCircle />}
             <div>
               <b>{h.author || h.by || 'Foundry'}</b>{' '}
-              {h.approvedGroup ? 'approved ' + h.approvedGroup : h.text}
+              {h.approvedGroup ? 'approved ' + h.approvedGroup : <Markdown>{h.text}</Markdown>}
             </div>
             <Time at={h.at} />
           </div>
@@ -311,7 +325,8 @@ function Threads({ rows, selected, select, drafts }) {
                 <Icon weight="fill" />
                 {label}
               </span>
-              {drafts[r.id]?.updated === r.updated && <small>Draft</small>}
+              {drafts[r.id]?.updated === r.updated &&
+                (drafts[r.id].message || drafts[r.id].values?.some(Boolean)) && <small>Draft</small>}
             </button>
           )
         })}
@@ -329,17 +344,13 @@ function Threads({ rows, selected, select, drafts }) {
   )
 }
 
-function Thread({ run, drafts, setDrafts }) {
+function Thread({ run }) {
   const { open } = useApp()
   const { icon: Icon, label, action, body, tone } = request(run)
-  const draft = drafts[run.id]
-  const save = (values) =>
-    setDrafts((prev) => {
-      const next = { ...prev }
-      if (values.some((v) => v.length)) next[run.id] = { updated: run.updated, values }
-      else delete next[run.id]
-      return next
-    })
+  const [detail, refresh] = useThread(run)
+  const discussion = detail && detail.updated === run.updated && (
+    <Discussion run={detail} refresh={refresh} />
+  )
   return (
     <article className="panel inboxItem" aria-label={'Run #' + run.number + ' thread'}>
       <div className="inboxHeader">
@@ -357,32 +368,36 @@ function Thread({ run, drafts, setDrafts }) {
           {action} <ArrowUpRight />
         </button>
       </div>
-      <History run={run} />
+      <History run={run} detail={detail} retry={refresh} />
       {body && (
         <div className="threadNote">
           <Icon />
-          <div>{body}</div>
+          <Markdown>{body}</Markdown>
           <Time at={run.updated} />
         </div>
       )}
-      {category(run) === 'Questions' && (
-        <Questions
-          key={run.updated}
-          run={run}
-          draft={draft?.updated === run.updated ? draft.values : []}
-          onDraft={save}
-          after={() => save([])}
-        />
+      {category(run) === 'Questions' ? (
+        <Questions key={run.updated} run={run}>
+          {discussion}
+        </Questions>
+      ) : (
+        discussion
       )}
     </article>
   )
 }
 
 export function Inbox() {
-  const { f } = useApp()
-  const [filter, show] = useState('All')
-  const [selected, select] = useState()
-  const [drafts, setDrafts] = useState({})
+  const { f, drafts, filters, setFilters } = useApp()
+  const selected = filters.thread
+  const filter = categories.includes(filters.filter) ? filters.filter : 'All'
+  const select = (thread, replace = false) =>
+    setFilters({ filter: filter === 'All' ? '' : filter, thread }, replace)
+  const show = (k) =>
+    setFilters(
+      { filter: k === 'All' ? '' : k, thread: list(k).find((r) => r.id === selected)?.id },
+      false,
+    )
   const items = f.runs.filter(needsAttention).sort((a, b) => b.updated - a.updated)
   const list = (k) =>
     k === 'Answered'
@@ -394,8 +409,8 @@ export function Inbox() {
   const current = rows.find((r) => r.id === selected) || rows[0]
   // A new incoming run must not replace a conversation in progress.
   useEffect(() => {
-    if (current) select(current.id)
-  }, [current?.id])
+    if (current?.id !== selected) select(current?.id, true)
+  }, [current?.id, selected, filter])
   return (
     <div className="inbox">
       <div className="inboxTabs" role="group" aria-label="Filter inbox">
@@ -409,7 +424,7 @@ export function Inbox() {
       {current ? (
         <div className={'inboxContent' + (rows.length > 1 ? ' multiple' : '')}>
           {rows.length > 1 && <Threads rows={rows} selected={current} select={select} drafts={drafts} />}
-          <Thread key={current.id} run={current} drafts={drafts} setDrafts={setDrafts} />
+          <Thread key={current.id} run={current} />
         </div>
       ) : (
         <div className="panel inboxEmpty">
@@ -438,7 +453,9 @@ export function QueueInfo() {
   const blocked = f.runs.filter((r) => r.status === 'Blocked')
   const queued = f.runs.filter((r) => r.status === 'Queued')
   const held = f.config.holdForReview && f.runs.find((r) => r.status === 'Waiting' && !r.intake)
-  const running = f.runs.filter((r) => r.status === 'Running' || r.shipping).length
+  const running = f.runs.filter(
+    (r) => r.status === 'Running' || r.shipping || r.asking === 'running',
+  ).length
   return (
     <div className="queueInfo">
       <span>

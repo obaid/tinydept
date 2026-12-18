@@ -371,7 +371,7 @@ export function Table({ rows, title, recent }) {
 export function Runs({ approval }) {
   const { filters, setFilters, f } = useApp()
   const { stage = '', status = '', q = '', source = '' } = filters
-  const set = (v) => setFilters({ ...filters, ...v })
+  const set = (v) => setFilters({ ...filters, ...v }, 'q' in v)
   const rows = f.runs.filter(
     (r) =>
       (!stage || (r.stages || [r.stage]).includes(stage)) &&

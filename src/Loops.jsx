@@ -1,3 +1,4 @@
+import Markdown from './Markdown'
 import React, { useState } from 'react'
 import { Check, Trash } from '@phosphor-icons/react'
 import { api, Form, Modal, Select, useApp } from './common'
@@ -155,7 +156,7 @@ export function Outcome({ run, path, refresh }) {
           <b>
             {o.result} · {o.by}
           </b>
-          <p>{o.note}</p>
+          <Markdown>{o.note}</Markdown>
         </div>
       ))}
       {operator && (

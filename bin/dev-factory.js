@@ -137,7 +137,7 @@ Keep the dashboard running for run, status and logs. Ctrl+C stops the server.`)
     if (command === 'run') {
       if (!words.join(' ').trim()) throw Error('Provide a task in quotes.')
       const run = await request(id + '/runs', { prompt: words.join(' '), requestId: randomUUID() })
-      console.log('Queued ' + run.id + ' · ' + address + '/#Runs')
+      console.log('Queued ' + run.id + ' · ' + address + '/runs/' + run.id)
     } else if (command === 'logs') {
       const r = words.length ? f.runs.find((r) => String(r.number) === words[0]) : f.runs[0]
       if (!r) throw Error('No matching run.')

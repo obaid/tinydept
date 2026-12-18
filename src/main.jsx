@@ -1,4 +1,4 @@
-import { Inbox, QueueInfo } from './Inbox'
+import { readRoute, routePath } from './routes'
 import { needsAttention } from './delivery'
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -31,7 +31,10 @@ import {
 } from '@phosphor-icons/react'
 import { api, Context, useApp, Empty, Modal, Status } from './common'
 import { Metrics, Range, NewRun, Pipeline, Table, Runs } from './Overview'
+const Inbox = React.lazy(() => import('./Inbox').then((m) => ({ default: m.Inbox })))
+const QueueInfo = React.lazy(() => import('./Inbox').then((m) => ({ default: m.QueueInfo })))
 const Setup = React.lazy(() => import('./Setup'))
+const RunPage = React.lazy(() => import('./controls').then((m) => ({ default: m.Run })))
 const Page = React.lazy(() => import('./controls').then((m) => ({ default: m.Page })))
 const Popup = React.lazy(() => import('./controls').then((m) => ({ default: m.Popup })))
 import './styles.css'
@@ -234,16 +237,10 @@ function App() {
     ),
     [root, setRoot] = useState(),
     [f, setF] = useState(),
-    [page, pageSet] = useState(
-      location.hash === '#Approvals'
-        ? 'Inbox'
-        : pages[location.hash.slice(1)]
-          ? location.hash.slice(1)
-          : 'Overview',
-    )
-  const [modal, M] = useState(() => (location.hash === '#Sign-ins' ? { type: 'Local runner' } : null)),
-    [filters, setFilters] = useState({}),
-    [days, setDays] = useState(7),
+    [route, setRoute] = useState(() => readRoute(pages))
+  const { page, filters, modal, run } = route
+  const [drafts, setDrafts] = useState({})
+  const [days, setDays] = useState(7),
     [metric, setMetric] = useState(0),
     [busy, B] = useState(false),
     [toast, T] = useState(),
@@ -257,7 +254,8 @@ function App() {
   useEffect(() => {
     const signIn = () => {
       L(true)
-      M(null)
+      setRoute((old) => ({ ...old, modal: null }))
+      setDrafts({})
       setF(null)
       revision.current = {}
     }
@@ -269,23 +267,65 @@ function App() {
     T({ text, error })
     timer.current = setTimeout(() => T(null), error ? 8500 : 2800)
   }
+  const scoped = root?.project ? '' : fid
+  function path(next) {
+    return routePath(next, scoped, root?.project ? '' : wid)
+  }
+  function navigate(next, replace = false) {
+    const href = path(next)
+    const previous = location.pathname + location.search + location.hash
+    if (href !== previous) {
+      const state =
+        next.modal?.type === 'Run'
+          ? { previewFrom: replace ? history.state?.previewFrom : previous }
+          : null
+      history[replace ? 'replaceState' : 'pushState'](state, '', href)
+    }
+    setRoute(next)
+    T(null)
+    S(false)
+  }
   function close() {
-    M(null)
+    if (modal?.type === 'Run' && history.state?.previewFrom === path({ ...route, modal: null })) {
+      history.back()
+      return
+    }
+    setRoute((old) => ({ ...old, modal: null }))
     T(null)
   }
   function open(type, value) {
-    T(null)
-    M({ type, value })
-    S(false)
+    if (type === 'Run') {
+      if (run) return fullRun(value)
+      navigate({ ...route, modal: { type, value } }, modal?.type === 'Run')
+    } else {
+      setRoute((old) => ({ ...old, modal: { type, value } }))
+      T(null)
+      S(false)
+    }
   }
-  function go(p, options = {}) {
-    close()
-    S(false)
-    pageSet(p)
-    setFilters(options)
-    if (location.hash !== '#' + p) history.pushState(null, '', '#' + p)
+  function fullRun(id) {
+    navigate({ page: 'Runs', run: id, filters: {} }, modal?.type === 'Run')
     window.scrollTo(0, 0)
   }
+  function setFilters(options, replace = true) {
+    navigate({ ...route, filters: options }, replace)
+  }
+  function go(p, options = {}) {
+    navigate({ page: p, filters: options })
+    window.scrollTo(0, 0)
+  }
+  useEffect(() => {
+    if (!f || f.empty) return
+    const href = path(route)
+    if (location.pathname + location.search + location.hash !== href)
+      history.replaceState(null, '', href)
+    const chosen = f.runs.find((r) => r.id === (modal?.type === 'Run' ? modal.value : run))
+    document.title =
+      (chosen ? 'Run #' + chosen.number + ' · ' + chosen.title : page) + ' · ' + f.name + ' · Foundry'
+  }, [route, f, scoped, wid])
+  useEffect(() => {
+    setDrafts({})
+  }, [fid])
   function change(id, workspace = '') {
     ++counter.current
     if (fid !== id || workspace !== wid) {
@@ -296,12 +336,12 @@ function App() {
     localStorage.workspace = workspace
     idSet(id)
     localStorage.factory = id
-    const url = new URL(location.href)
-    url.searchParams.set('factory', id)
-    if (workspace) url.searchParams.set('workspace', workspace)
-    else url.searchParams.delete('workspace')
-    history.replaceState(null, '', url)
-    go('Overview')
+    const next = { page: 'Overview', filters: {} }
+    history.pushState(null, '', routePath(next, root?.project ? '' : id, workspace))
+    setRoute(next)
+    S(false)
+    T(null)
+    window.scrollTo(0, 0)
   }
   const refresh = useCallback(async () => {
     const token = ++counter.current
@@ -359,21 +399,16 @@ function App() {
     const back = () => {
       const id = new URLSearchParams(location.search).get('factory')
       const space = new URLSearchParams(location.search).get('workspace') || ''
-      if (id !== null && (id !== fid || space !== wid)) {
+      if ((id !== null || space) && ((id || '') !== fid || space !== wid)) {
+        ++counter.current
         W(space)
         revision.current = {}
         setF(null)
-        idSet(id)
+        idSet(id || '')
       }
-      close()
-      setFilters({})
-      pageSet(
-        location.hash === '#Approvals'
-          ? 'Inbox'
-          : pages[location.hash.slice(1)]
-            ? location.hash.slice(1)
-            : 'Overview',
-      )
+      S(false)
+      T(null)
+      setRoute(readRoute(pages))
     }
     window.addEventListener('keydown', keys)
     window.addEventListener('popstate', back)
@@ -427,6 +462,10 @@ function App() {
     page,
     filters,
     setFilters,
+    fullRun,
+    runHref: (id) => path({ page: 'Runs', run: id }),
+    drafts,
+    setDrafts,
     change,
     metric,
     setMetric,
@@ -435,6 +474,7 @@ function App() {
     toast,
   }
   const home = page === 'Overview'
+  const currentRun = run && f.runs.find((r) => r.id === run)
   const admin = root.actor.role === 'admin',
     viewer = root.actor.role === 'viewer'
   return (
@@ -496,7 +536,13 @@ function App() {
                     {f.name}
                   </button>
                   <span className="slash">/</span>
-                  <span>{page}</span>
+                  {run ? (
+                    <button className="crumb" onClick={() => go('Runs')}>
+                      Runs
+                    </button>
+                  ) : (
+                    <span>{page}</span>
+                  )}
                   <button className="find" onClick={() => open('Search')} aria-label="Search">
                     <MagnifyingGlass size={16} />
                     <span>Search</span>
@@ -526,10 +572,30 @@ function App() {
                     <div className="warning">Connection lost. Reconnecting to the runner…</div>
                   )}
                   <div className="between heading">
-                    <h1>{page}</h1>
+                    <h1>
+                      {run ? (currentRun ? 'Run #' + currentRun.number : 'Run unavailable') : page}
+                    </h1>
                     <div className="actions">
                       {(home || page === 'Metrics') && <Range />}
-                      {!viewer && ['Overview', 'Runs', 'Inbox', 'Blueprint'].includes(page) && (
+                      {run && (
+                        <button className="btn" onClick={() => go('Runs')}>
+                          All runs
+                        </button>
+                      )}
+                      {currentRun && (
+                        <button
+                          className="btn"
+                          onClick={() =>
+                            navigator.clipboard.writeText(location.href).then(
+                              () => notify('Run link copied'),
+                              () => notify('Copy the URL from your browser.', true),
+                            )
+                          }
+                        >
+                          Copy link
+                        </button>
+                      )}
+                      {!run && !viewer && ['Overview', 'Runs', 'Inbox', 'Blueprint'].includes(page) && (
                         <NewRun />
                       )}
                       {(admin || (!viewer && page === 'Benchmarks')) &&
@@ -563,7 +629,13 @@ function App() {
                         )}
                     </div>
                   </div>
-                  {home ? (
+                  {run ? (
+                    currentRun ? (
+                      <RunPage key={run} id={run} full />
+                    ) : (
+                      <Empty>Check the run link or select a run in this factory.</Empty>
+                    )
+                  ) : home ? (
                     <>
                       <Metrics />
                       <Pipeline />

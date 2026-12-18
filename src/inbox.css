@@ -158,15 +158,6 @@
   cursor: pointer;
   font-size: 13px;
 }
-.messageText code {
-  padding: 1px 4px;
-  font:
-    0.9em Mono,
-    monospace;
-  color: #d9dae1;
-  border-radius: 4px;
-  white-space: pre-wrap;
-}
 .inboxLabel.fail {
   color: #ff9386;
 }
@@ -234,12 +225,14 @@
   border-radius: 5px;
   background: color-mix(in srgb, var(--agent) 10%, transparent);
 }
-.ask h3 {
+.ask .questionTitle .md {
+  color: #f4f5f7;
+  font-weight: 560;
   font-size: 16px;
   line-height: 1.4;
   margin: 10px 0 0;
 }
-.ask p,
+.ask > p,
 .inboxEmpty p {
   color: var(--soft);
   line-height: 1.6;
@@ -338,7 +331,7 @@
 .sentReply .askMeta b {
   color: var(--lime);
 }
-.sentReply p {
+.sentReply > .md {
   color: #f4f5f7;
 }
 .threadNote {
@@ -433,7 +426,7 @@ dialog .questions {
   .inboxItem h2 {
     font-size: 18px;
   }
-  .ask h3 {
+  .ask .questionTitle .md {
     font-size: 15px;
   }
   .askMeta {
@@ -491,4 +484,70 @@ dialog .questions {
 }
 .blockerPicker label {
   gap: 7px;
+}
+
+.messageText > .md,
+.askAdvice,
+.sentReply > .md {
+  margin-top: 7px;
+}
+.askAdvice .md,
+.askAdvice .md > p:first-child {
+  display: inline;
+}
+.discussion,
+.exchange {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.discussion {
+  padding: 18px var(--inset, 0);
+  border-top: 1px solid var(--edge);
+}
+.questions > .discussion {
+  margin-top: 20px;
+}
+.questions > .discussion + .askFooter {
+  margin-top: 0;
+}
+.discussion .flex {
+  gap: 10px;
+}
+.discussion .between {
+  gap: 10px;
+}
+.discussion textarea {
+  width: 100%;
+  min-height: 72px;
+}
+.exchange {
+  --sprite: 34px;
+  gap: 16px;
+  padding-block: 6px;
+}
+.threadHistory > .exchange {
+  margin: 15px var(--inset) 0;
+}
+.exchange .sentReply {
+  margin-left: 42px;
+}
+.agentReply {
+  display: grid;
+  grid-template-columns: var(--sprite) minmax(0, 1fr);
+  gap: 12px;
+}
+.agentReply .md {
+  margin-top: 8px;
+}
+.agentReply > div {
+  min-width: 0;
+}
+.threadNote > .md {
+  white-space: pre-line;
+}
+.threadNote > .md p {
+  white-space: pre-line;
 }

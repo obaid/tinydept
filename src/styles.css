@@ -967,12 +967,8 @@ pre {
   max-height: 400px;
   overflow: auto;
 }
-p code,
-.md code {
+p code {
   padding: 1px 3px;
-}
-.md pre code {
-  border: 0;
 }
 .editor {
   height: 52dvh;
@@ -1156,27 +1152,6 @@ footer {
 }
 .entry summary svg {
   margin: 0 5px;
-}
-.md {
-  padding-top: 12px;
-  line-height: 1.6;
-}
-.md h1,
-.md h2,
-.md h3 {
-  font-size: 15px;
-  margin: 12px 0;
-  letter-spacing: 0;
-}
-.md p {
-  margin: 6px 0;
-}
-.md ul,
-.md ol {
-  padding-left: 20px;
-}
-.prompt {
-  white-space: pre-wrap;
 }
 .toast,
 .warning,
@@ -2005,4 +1980,116 @@ fieldset.stageFields {
   color: var(--muted);
   font-size: 12px;
   margin-top: 3px;
+}
+.expandRun {
+  margin-left: auto;
+  margin-right: 12px;
+  text-decoration: none;
+  height: 31px;
+}
+.drawer :is(.runSummary, .runColumns, .runContext, .runReports) {
+  display: contents;
+}
+.fullRun {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+}
+.fullRun :is(.runSummary, .runContext, .runReports) {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.fullRun :is(.runSummary, .runReports) {
+  background: var(--card);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  padding: 22px;
+}
+.fullRun .runContext > :is(.questions, .discussion) {
+  --inset: 18px;
+  border: 1px solid var(--edge);
+  background: var(--card);
+  border-radius: 11px;
+}
+.fullRun .runTitle {
+  font-size: 22px;
+  letter-spacing: -0.55px;
+}
+.fullRun .stats {
+  padding-top: 16px;
+  border-top: 1px solid var(--edge);
+}
+.fullRun .stats b {
+  font-size: 18px;
+}
+.fullRun .runColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.fullRun .runReports > .entry {
+  padding: 16px;
+}
+.fullRun .runReports .md {
+  font-size: 15px;
+}
+.fullRun .entry summary {
+  font-size: 14px;
+}
+@container (min-width: 760px) {
+  .fullRun .runColumns {
+    grid-template-columns: minmax(0, 1fr) minmax(325px, 38%);
+  }
+  .fullRun .runContext {
+    grid-area: 1/2;
+  }
+  .fullRun .runReports {
+    grid-area: 1/1;
+  }
+}
+@container (max-width: 560px) {
+  .fullRun :is(.runSummary, .runReports) {
+    padding: 14px;
+  }
+  .fullRun .stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .fullRun .runTitle {
+    font-size: 18px;
+  }
+  .fullRun .runReports > .entry {
+    padding: 11px;
+  }
+}
+@container (min-width:760px) and (max-width:970px) {
+  .fullRun .runReports {
+    padding: 14px;
+  }
+  .fullRun .runReports > .entry {
+    padding: 12px;
+  }
+  .fullRun .runContext .questions {
+    --inset: 14px;
+    --sprite: 30px;
+    --indent: 9px;
+  }
+  .fullRun .runContext .askMeta {
+    gap: 6px;
+  }
+  .fullRun .runContext .askFooter .btn {
+    width: 100%;
+  }
+  .fullRun .runReports .md {
+    font-size: 14px;
+  }
+  .fullRun .runReports .mdTable :is(th, td) {
+    padding: 8px;
+    min-width: 7em;
+  }
 }

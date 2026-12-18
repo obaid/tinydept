@@ -122,7 +122,7 @@ export function Select({ value, onChange, children, label, icon: Icon }) {
     </span>
   )
 }
-export function Modal({ children, title, wide, drawer }) {
+export function Modal({ children, title, wide, drawer, tools }) {
   const { close, toast } = useApp()
   const ref = useRef()
   useEffect(() => {
@@ -146,6 +146,7 @@ export function Modal({ children, title, wide, drawer }) {
     >
       <header>
         <h2>{title}</h2>
+        {tools}
         <button aria-label="Close" className="icon" onClick={close}>
           <X />
         </button>

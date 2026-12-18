@@ -5,6 +5,18 @@ if(process.argv.includes('--version'))process.exit(0)
 if(process.env.OPENAI_API_KEY||process.env.ANTHROPIC_API_KEY||process.env.CODEX_API_KEY)process.exit(11)
 if(process.argv.includes('login')){console.error('Logged in using ChatGPT');process.exit(0)}
 const prompt=fs.readFileSync(0,'utf8')
+if (prompt.includes('Read-only discussion with ')) {
+  if (!process.argv.includes('read-only') || prompt.includes('Available Foundry MCP tools')) process.exit(21)
+  if (prompt.includes('Which scope?') && !prompt.includes('What stays?')) process.exit(22)
+  if (prompt.includes('simulate interruption')) await new Promise(done=>setTimeout(done,12000))
+  if (prompt.includes('follow-up only:\nfail please')) process.exit(24)
+  const prior=prompt.includes('Compare options') && prompt.includes('Safer change')
+  const text=prior ? 'I remember the **earlier question**.' :
+    '| Option | Risk |\n| --- | --- |\n| Copy | **Safer change** |\n\n- [x] Discussed\n\n![pixel](https://example.invalid/track) [unsafe](javascript:alert(1))'
+  console.log(JSON.stringify({type:'item.completed',item:{type:'agent_message',text}}))
+  console.log(JSON.stringify({type:'turn.completed',usage:{input_tokens:50,output_tokens:20}}))
+  process.exit(0)
+}
 const write=process.argv.includes('workspace-write')
 if(write!==/Current stage: (Implement|Draft|Polish)\./.test(prompt))process.exit(9)
 if(prompt.includes('Task: workspace test')){

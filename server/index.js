@@ -1,5 +1,5 @@
 import { addBlockers, removeBlocker, resolveBlockers, park } from './blockers.js'
-import { pending, answer } from './inbox.js'
+import { pending, answer, ask, finishDiscussion } from './inbox.js'
 import { projectMode } from './project.js'
 import { fileURLToPath } from 'node:url'
 import { feedbackPlan, measure } from './feedback.js'
@@ -28,7 +28,7 @@ import {
   benchmark,
   builtins,
 } from './schema.js'
-import { run, home, move, stop, active, inspect, patch, publish, patchHash } from './runner.js'
+import { run, discuss, home, move, stop, active, inspect, patch, publish, patchHash } from './runner.js'
 const port = Number(process.env.PORT || 4173)
 const app = express()
 app.use((req, res, next) => {
@@ -114,6 +114,13 @@ function tick() {
     for (const r of f.runs) if (r.status === 'Blocked' && resolveBlockers(f, r)) save(f, r)
     const running = f.runs.filter((r) => active(r.id)).length
     let slots = f.config.maxConcurrentRuns - running
+    const requests = f.runs
+      .filter((r) => r.asking === 'queued')
+      .sort((a, b) => a.discussion.at(-1).at - b.discussion.at(-1).at)
+    for (const r of requests.slice(0, Math.max(slots, 0))) {
+      discuss(r, () => save(f, r), db)
+      slots--
+    }
     if (f.config.holdForReview) {
       slots -= f.runs.filter((r) => r.status === 'Waiting' && !r.intake && !active(r.id)).length
     }
@@ -296,8 +303,20 @@ app.get('/api/:fid', (req, res) => {
     ...f,
     automations: f.automations.map(({ secret, ...a }) => a),
     runs: f.runs.map(
-      ({ history, config, prompt, delivery, progress, activity, actions, publishFolder, ...r }) => ({
+      ({
+        history,
+        config,
+        prompt,
+        delivery,
+        progress,
+        activity,
+        actions,
+        publishFolder,
+        discussion,
+        ...r
+      }) => ({
         ...r,
+        turns: discussion?.length || 0,
         questions: pending({ ...r, history, config }).map((q) => ({
           ...q,
           agent: config.agents[q.step].name,
@@ -444,6 +463,22 @@ app.post('/api/:fid/runs/:rid', async (req, res) => {
   const { action, feedback } = req.body
   if (req.body.expected != null && req.body.expected !== r.updated)
     throw Error('Run changed. Reopen it before continuing.')
+  if (action === 'stop-asking') {
+    if (!r.asking || req.body.expected !== r.updated || req.body.turn !== r.discussion.length)
+      throw Error('This follow-up is no longer active.')
+    if (active(r.id)) stop(r)
+    else {
+      finishDiscussion(r, { error: 'Follow-up cancelled.' })
+      save(f, r)
+    }
+    return res.json({ id: r.id })
+  }
+  if (r.asking) throw Error('Wait for the agent to reply or stop the follow-up first.')
+  if (action === 'ask') {
+    ask(r, req.body, req.actor.name)
+    save(f, r)
+    return res.json({ id: r.id })
+  }
   if (publishing.has(r.id) || (active(r.id) && r.status === 'Completed'))
     throw Error('Ship is busy. Refresh in a moment.')
   if (

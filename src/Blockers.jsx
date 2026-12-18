@@ -1,3 +1,4 @@
+import Markdown from './Markdown'
 import React, { useState } from 'react'
 import { LockSimple, ArrowUpRight, Plus } from '@phosphor-icons/react'
 import { api, Select, useApp } from './common'
@@ -133,7 +134,7 @@ export function Dependencies({ run, refresh }) {
             <button className="link" onClick={() => open('Run', b.id)}>
               #{b.run} · {parent?.title || 'Run unavailable'} <ArrowUpRight />
             </button>
-            <p>{b.reason}</p>
+            <Markdown>{b.reason}</Markdown>
             <span>
               {b.by} · {parent?.status} ·{' '}
               {b.until === 'confirmed' ? 'Manual confirmation' : 'Wait for success'}

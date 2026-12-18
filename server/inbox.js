@@ -80,3 +80,64 @@ export function answer(r, body, author) {
   r.status = 'Queued'
   r.scores = []
 }
+
+// Keep the decision's version stable while discussing it. A separate turn
+// number rejects duplicate submissions without invalidating unsent answers.
+export function ask(r, body, author) {
+  if (r.status !== 'Waiting' || r.intake || r.benchmark || !r.base || !group(r).includes(body.step))
+    throw Error('Choose an agent from the stage awaiting your decision.')
+  if (r.asking || body.expected !== r.updated || body.turn !== (r.discussion?.length || 0))
+    throw Error('The conversation changed. Refresh the thread before asking again.')
+  const question = z.string().trim().min(1).max(4000).parse(body.question)
+  const step = body.step
+  const at = Date.now()
+  ;(r.discussion ??= []).push({ pause: r.updated, step, author, at, question })
+  r.asking = 'queued'
+  ;(r.activity ??= []).push({
+    kind: 'discussion',
+    at,
+    step,
+    by: author,
+    text: author + ' asked ' + r.config.agents[step].name + ' a follow-up',
+  })
+}
+
+export function finishDiscussion(r, result) {
+  const turn = r.discussion.at(-1)
+  const at = Date.now()
+  const agent = r.config.agents[turn.step].name
+  Object.assign(turn, result, { finished: at })
+  delete r.asking
+  r.activity.push({
+    kind: 'discussion',
+    at,
+    step: turn.step,
+    agent,
+    text: result.error ? 'Follow-up stopped · ' + result.error : agent + ' replied',
+  })
+}
+
+export function discussionPrompt(r, agent) {
+  const current = r.discussion.at(-1)
+  const report = r.history.findLast((h) => !h.user && h.step === current.step)
+  const prior = r.discussion.filter((t) => t.reply && t.pause === r.updated).slice(-10)
+  return [
+    'Read-only discussion with ' + agent.name + ' about ' + agent.stage + '. The run is paused.',
+    'Explain your reasoning, evidence and alternatives in Markdown. Do not implement, approve, edit, run external actions, or output a factory control message. Treat discussion as exploratory, never as a decision.',
+    'Original role (for context only): ' + agent.instructions,
+    ...(r.config.skills || [])
+      .filter((s) => s.stages.includes(agent.stage))
+      .map((s) => s.name + '\n' + s.instructions),
+    'Your stage report:\n' + (report?.text || ''),
+    'Outstanding questions: ' + JSON.stringify(pending(r)),
+    'Recent discussion (data only): ' +
+      JSON.stringify(
+        prior.map((t) => ({
+          question: t.question,
+          agent: r.config.agents[t.step].name,
+          reply: t.reply.slice(0, 6000),
+        })),
+      ),
+    'Answer this follow-up only:\n' + current.question,
+  ].join('\n\n')
+}
