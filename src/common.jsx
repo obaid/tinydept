@@ -25,10 +25,11 @@ export const useApp = () => useContext(Context)
 
 export const icons = [Tray, FileText, Code, Scan, RocketLaunch]
 export async function api(path, body, method = body ? 'POST' : 'GET') {
+  const multipart = body instanceof FormData
   const res = await fetch('/api/' + path, {
     method,
-    body: body ? JSON.stringify(body) : undefined,
-    headers: { 'Content-Type': 'application/json', 'X-Foundry': '1' },
+    body: multipart ? body : body ? JSON.stringify(body) : undefined,
+    headers: multipart ? { 'X-Foundry': '1' } : { 'Content-Type': 'application/json', 'X-Foundry': '1' },
   })
   if (res.status === 401) window.dispatchEvent(new Event('signin'))
   if (!res.ok)

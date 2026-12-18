@@ -1,0 +1,99 @@
+.taskEntry,
+.runRefs {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.taskBox,
+.runRefs {
+  background: #111214;
+  border: 1px solid #32343a;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.taskBox:focus-within {
+  border-color: #777d89;
+}
+.dropping .taskBox {
+  border-color: var(--lime);
+  background: #1d2619;
+}
+.taskBox textarea {
+  display: block;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+}
+.taskEntry small,
+.refBar span,
+.refList small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.refBar,
+.refBar button,
+.refList button,
+.runRefs strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.refBar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 7px 11px 7px 7px;
+  border-top: 1px solid var(--edge);
+}
+.refBar button,
+.refList button {
+  padding: 6px;
+  border-radius: 5px;
+  color: var(--soft);
+  font-size: 13px;
+}
+.refBar button:hover,
+.refList button:hover,
+.dropping .refBar button {
+  background: #262a25;
+  color: var(--lime);
+}
+.refList {
+  padding: 0 10px;
+  margin: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.refList li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 7px 0;
+  border-top: 1px solid var(--edge);
+  overflow-wrap: anywhere;
+}
+.refList small {
+  display: block;
+}
+.refList img {
+  width: 32px;
+  height: 32px;
+  object-fit: cover;
+  border-radius: 5px;
+}
+.refList li > svg {
+  justify-self: center;
+  color: var(--muted);
+}
+.runRefs {
+  padding: 10px 4px 3px;
+}
+.runRefs strong {
+  padding-left: 10px;
+}

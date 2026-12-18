@@ -955,3 +955,52 @@ test(
     assert.equal(r.status, 'Waiting')
   },
 )
+
+test('uploads stay scoped, survive a restart and reach both CLI bridges without entering Git', async () => {
+  const { createCanvas } = await import('@napi-rs/canvas')
+  const png = createCanvas(50, 50).toBuffer('image/png')
+  const project = (await api('factories', { template: 'standard', name: 'Attachment test', repo })).id
+  const path = project + '/runs'
+  const headers = { 'X-Foundry': '1' }
+  const upload = async (task, image = png) => {
+    const body = new FormData()
+    body.append('task', JSON.stringify(task))
+    body.append('file', new Blob(['only within a reference']), 'brief.md')
+    body.append('file', new Blob([image]), 'design.png')
+    return fetch(base + path, { method: 'POST', headers, body })
+  }
+  const task = { prompt: 'reference fixture', cli: 'claude', requestId: crypto.randomUUID() }
+  assert.equal((await upload(task, 'invalid')).status, 400)
+  assert.equal((await api(project)).runs.length, 0)
+  const { id } = await (await upload(task)).json()
+  assert.ok(id)
+  assert.equal((await (await upload(task)).json()).id, id)
+  const url = path + '/' + id
+  const r = await until(url, 'Waiting')
+  assert.equal(r.references.length, 2)
+  assert.ok(r.activity.some((e) => e.text.includes('Completed · Reference 2')))
+  assert.ok(!JSON.stringify(r).includes('only within a reference'))
+  await stop()
+  await start()
+  const ref = '/references/' + r.references[1].id
+  const res = await fetch(base + url + ref, { headers })
+  assert.match(res.headers.get('content-disposition'), /attachment/)
+  assert.deepEqual(Buffer.from(await res.arrayBuffer()), png)
+  const { ids } = await (
+    await upload({
+      tasks: ['reference fixture a', 'reference fixture b'],
+      requestId: crypto.randomUUID(),
+    })
+  ).json()
+  assert.equal(ids.length, 2)
+  for (const run of ids) {
+    const child = await until(path + '/' + run, 'Waiting')
+    assert.ok(child.activity.some((e) => e.text.includes('Completed · Reference 1')))
+    await api(path + '/' + run + ref, null, 'GET', 404)
+    await api(path + '/' + run, { action: 'cancel' })
+  }
+  await api(url, { action: 'approve' })
+  await until(url, 'Waiting')
+  assert.doesNotMatch(await api(url + '/patch'), /brief\.md|design\.png|only within a reference/)
+  await api(url, { action: 'cancel' })
+})

@@ -14,6 +14,7 @@ export function storage(home) {
  BEGIN EXCLUSIVE;
  CREATE TABLE IF NOT EXISTS factories(id TEXT PRIMARY KEY, data TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS runs(id TEXT PRIMARY KEY, factory TEXT NOT NULL, data TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS reference_pages(id TEXT, page INTEGER, data BLOB, content TEXT, PRIMARY KEY(id,page));
  CREATE TABLE IF NOT EXISTS resources(id TEXT PRIMARY KEY, type TEXT NOT NULL, data TEXT NOT NULL);
  DELETE FROM runs WHERE factory IN (SELECT id FROM factories WHERE json_extract(data,'$.demo')=1);
  DELETE FROM factories WHERE json_extract(data,'$.demo')=1;
@@ -41,13 +42,22 @@ export function storage(home) {
       f.runs.sort((a, b) => b.created - a.created)
       return f
     })
-  function save(f, r) {
+  const addPage = db.prepare('INSERT INTO reference_pages VALUES(?,?,?,?)')
+  const getPage = db.prepare('SELECT data,content FROM reference_pages WHERE id=? AND page=?')
+  function reference(id, page) {
+    return getPage.get(id, page)
+  }
+  function save(f, r, uploads = []) {
     f.revision = randomUUID()
     const { runs, ...data } = f
     db.exec('BEGIN IMMEDIATE')
     try {
       put.run(f.id, JSON.stringify(data))
       for (const item of [r].flat()) if (item) saveRun.run(item.id, f.id, JSON.stringify(item))
+      for (const { meta, data, pages } of uploads) {
+        addPage.run(meta.id, 0, data, null)
+        pages.forEach(({ image, text }, i) => addPage.run(meta.id, i + 1, image ?? null, text ?? null))
+      }
       db.exec('COMMIT')
     } catch (e) {
       db.exec('ROLLBACK')
@@ -92,5 +102,5 @@ export function storage(home) {
         r.started = null
         save(f, r)
       }
-  return { factories, save, all, store, remove, resources }
+  return { factories, save, reference, all, store, remove, resources }
 }

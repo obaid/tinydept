@@ -1,3 +1,4 @@
+import { TaskInput, RunReferences, withReferences } from './References'
 import { Preview, CheckFields, defaultCheck } from './Preview'
 import { Discussion, Exchange } from './Discussion'
 import AgentAvatar, { suggestName } from './AgentAvatar'
@@ -1110,6 +1111,7 @@ function NewFactory() {
 }
 function NewRun({ value }) {
   const { f, perform, open, root, go } = useApp()
+  const [files, setFiles] = useState([])
   const [blockers, setBlockers] = useState([])
   const [drafting, setDrafting] = useState(false)
   const [batch, B] = useState(false)
@@ -1146,9 +1148,12 @@ function NewRun({ value }) {
             () =>
               api(
                 f.id + '/runs',
-                batch
-                  ? { tasks, requestId, blockers }
-                  : { prompt, skipSpec, requestId, blockers, cli: cli || undefined },
+                withReferences(
+                  batch
+                    ? { tasks, requestId, blockers }
+                    : { prompt, skipSpec, requestId, blockers, cli: cli || undefined },
+                  files,
+                ),
               ),
             (r) => (batch ? go('Runs') : open('Run', r.id)),
           )
@@ -1157,18 +1162,7 @@ function NewRun({ value }) {
         <div className="flex small">
           <GitBranch /> {f.github || f.repo}
         </div>
-        <label>
-          {batch ? 'One independent task per line' : 'What should the factory build?'}
-          <textarea
-            rows={6}
-            autoFocus
-            required
-            value={prompt}
-            maxLength={10000}
-            onChange={(e) => P(e.target.value)}
-            placeholder="Describe the task, expected behavior and how to verify it…"
-          />
-        </label>
+        <TaskInput files={files} setFiles={setFiles} batch={batch} prompt={prompt} change={P} />
         <Toggle
           value={batch}
           set={(v) => {
@@ -1443,6 +1437,7 @@ export function Run({ id, full = false }) {
 
         {r.prompt !== r.title && <Markdown>{r.prompt}</Markdown>}
 
+        <RunReferences run={r} path={path} />
         <div className="stats">
           <div>
             Stage<b>{steps.length > 1 ? steps.length + ' parallel' : stageLabel}</b>

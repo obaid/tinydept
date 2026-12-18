@@ -15,6 +15,10 @@ if (args.includes('auth')){
  process.exit(0)
 }
 const prompt=fs.readFileSync(0,'utf8')
+if(prompt.includes('Task: reference fixture')){
+  const {checkReferences}=await import('./read-reference.mjs')
+  await checkReferences(JSON.parse(flag('--mcp-config')).mcpServers.foundry.url,prompt)
+}
 const tools=args[args.indexOf('--tools')+1]
 if(!args.includes('--print')||!args.includes('dontAsk')||tools.includes('Bash')||args.includes('--dangerously-skip-permissions'))process.exit(12)
 if(tools.includes('Edit')!==prompt.includes('Current stage: Implement.'))process.exit(13)

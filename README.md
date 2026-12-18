@@ -38,6 +38,15 @@ Use Ctrl+C to leave the log stream. The dashboard must be running for `status`, 
 
 Open **Agents**, choose a stage and edit **Agent name** or use **Suggest name**. The pixel avatar follows the name, even when you move a stage. Search for an agent by name to edit it or find runs currently at its stage. New runs use the saved names. Previous runs, including paused threads, keep the team that started them. Renaming an agent leaves stage names, tool bindings and instructions unchanged.
 
+### Attach references to a run
+
+In **New run**, use **Attach files**, drop files on the task box or paste a screenshot. Describe the goal and how each file should guide the work. For example, “Use the layout in desktop.png, keep the existing copy and check the acceptance criteria in brief.md.” Review the selection before starting. All tasks in a batch share the same files.
+
+- Choose up to six files, 5 MB each and 10 MB combined. Supported formats include PNG, JPEG, WebP, PDF, DOCX, UTF-8 text, Markdown, CSV, JSON and YAML.
+- Agents can read page images and text from PDFs up to 20 pages. DOCX provides body text only. Export a Word file to PDF to preserve layout and embedded pictures. Text is split into 12,000-character sections. The combined limit is 24 pages or sections, including one per image.
+- Run details list the original downloads. Each stage, follow-up and scorer can call the read-only `read_reference` MCP tool for a numbered file and page. Check the command activity for reads. Agents receive filenames and page counts and are instructed to treat reference material as data.
+- The runner stores originals and prepared pages in the local SQLite database with the run, outside its worktree. Workspace members can download originals. Material agents read can reach the selected model provider and appear in their outputs. Leave out secrets. Benchmark replays reuse the original references.
+
 ### Inbox and run settings
 
 For new runs, a read-only **Triage** stage checks the requested outcome before Spec starts. If the task could mean different things, Triage asks in **Inbox**. For example, “Update the homepage hero” could mean a redesign or a copy change. Submit your answers to rerun Triage and pass the confirmed scope to Spec. Clear requests continue automatically unless you configured an approval.

@@ -54,3 +54,54 @@ test('isolated workers cannot see another workspace, host storage or the default
     await rm(repo, { recursive: true, force: true })
   }
 })
+
+test('a network-isolated worker can read only its assigned reference through the MCP relay', async () => {
+  const { stageBridge } = await import('../server/bridge.js')
+  const { storage } = await import('../server/storage.js')
+  const { prepareReferences } = await import('../server/references.js')
+  const { createCanvas } = await import('@napi-rs/canvas')
+  const id = crypto.randomUUID()
+  const root = await mkdtemp(join(tmpdir(), 'reference-bridge-'))
+  const repo = join(root, 'source')
+  const ctrl = new AbortController()
+  let worker, bridge
+  try {
+    await exec('git', ['init', repo])
+    const db = storage(root)
+    const files = await prepareReferences([
+      new File(['only within a reference'], 'brief.md'),
+      new File([createCanvas(40, 40).toBuffer('image/png')], 'design.png'),
+    ])
+    const references = files.map((f) => f.meta)
+    db.save({ id, runs: [] }, { id: crypto.randomUUID(), references }, files)
+    const logs = []
+    bridge = await stageBridge({
+      workspace: id,
+      db,
+      signal: ctrl.signal,
+      bindings: [],
+      references,
+      log: (m) => logs.push(m),
+    })
+    worker = await startWorker(id, 'codex', repo, ctrl.signal, bridge.port)
+    const { readFile } = await import('node:fs/promises')
+    const fixture = await readFile(new URL('./read-reference.mjs', import.meta.url), 'utf8')
+    await docker(
+      'exec',
+      worker.name,
+      'node',
+      '--input-type=module',
+      '-e',
+      fixture +
+        '\nawait checkReferences(' +
+        JSON.stringify(bridge.url) +
+        ',"read_reference brief.md design.png")',
+    )
+    assert.equal(logs.filter((m) => m.startsWith('Completed')).length, 2)
+  } finally {
+    bridge?.close()
+    await worker?.close()
+    await docker('volume', 'rm', '-f', volume(id, 'codex'))
+    await rm(root, { recursive: true, force: true })
+  }
+})

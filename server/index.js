@@ -1,3 +1,4 @@
+import { referenceRoutes } from './references.js'
 import { previewRoutes } from './preview-routes.js'
 import { closePreviews } from './preview.js'
 import { watchMerges } from './merge-watch.js'
@@ -267,6 +268,7 @@ app.delete('/api/workspaces/:wid/loops/:loopId', (req, res) => {
 app.get('/api/factories', async (req, res) => {
   const { list, workspaces, workspace } = scoped(req)
   res.json({
+    referenceUploads: true,
     runners: workspace ? await runnerStatus(false, workerProfile(workspace)) : {},
     actor: req.actor,
     starters,
@@ -395,6 +397,7 @@ app.delete('/api/:fid/automations/:aid', (req, res) => {
   save(req.f)
   res.json({ ok: true })
 })
+referenceRoutes(app, db)
 app.post('/api/:fid/runs', (req, res) => {
   const f = req.f
   const requestId = z.string().uuid().optional().parse(req.body.requestId)
@@ -407,11 +410,12 @@ app.post('/api/:fid/runs', (req, res) => {
       throw Error('Queue full')
     const runs = tasks.map((prompt) => {
       const r = enqueue(f, { prompt, blockers: req.body.blockers, author: req.actor.name })
+      if (req.uploads) r.references = req.uploads.map((u) => u.meta)
       r.batch = requestId
       r.author = req.actor.name
       return r
     })
-    save(f, runs)
+    save(f, runs, req.uploads)
     return res.json({ ids: runs.map((r) => r.id) })
   }
   const previous =
@@ -430,7 +434,9 @@ app.post('/api/:fid/runs', (req, res) => {
   )
   r.author = req.actor.name
   r.requestId = requestId
-  save(f, r)
+  if (req.uploads) r.references = req.uploads.map((u) => u.meta)
+  else if (original?.references) r.references = original.references
+  save(f, r, req.uploads)
   res.json({ id: r.id })
 })
 app.get('/api/:fid/activity', (req, res) => {

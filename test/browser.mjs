@@ -66,7 +66,49 @@ try {
   await click('Close')
   await click('New run')
   await dialog.locator('textarea').fill('Build navigation test')
+  const upload = dialog.locator('input[type=file]')
+  await upload.setInputFiles({
+    name: 'unsupported.exe',
+    mimeType: 'application/octet-stream',
+    buffer: Buffer.from('invalid'),
+  })
+  await dialog.getByText(/Unsupported file/).waitFor()
+  const brief = { name: 'brief.md', mimeType: 'text/markdown', buffer: Buffer.from('Reference brief') }
+  await upload.setInputFiles(brief)
+  await click('Remove brief.md')
+  assert.equal(await button('Remove brief.md').count(), 0)
+  await page.setViewportSize({ width: 390, height: 844 })
+  const addFile = async (kind, name) =>
+    dialog.locator('textarea').evaluate(
+      (el, { kind, name }) => {
+        const files = new DataTransfer()
+        files.items.add(new File(['example'], name, { type: 'text/plain' }))
+        el.dispatchEvent(
+          kind === 'paste'
+            ? new ClipboardEvent(kind, { clipboardData: files, bubbles: true, cancelable: true })
+            : new DragEvent(kind, { dataTransfer: files, bubbles: true, cancelable: true }),
+        )
+      },
+      { kind, name },
+    )
+  await addFile('paste', 'notes.txt')
+  await addFile('drop', 'task.txt')
+  await button('Remove notes.txt').waitFor()
+  await button('Remove task.txt').waitFor()
+  assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth))
+  await upload.setInputFiles(brief)
+  await page.setViewportSize({ width: 1280, height: 900 })
   await click('Start run')
+  await button('Download notes.txt').waitFor()
+  const downloaded = page.waitForEvent('download')
+  await click('Download brief.md')
+  const refDownload = await downloaded
+  assert.equal(refDownload.suggestedFilename(), 'brief.md')
+  assert.equal(
+    (await import('node:fs')).readFileSync(await refDownload.path(), 'utf8'),
+    'Reference brief',
+  )
+  console.log('Verified references, mobile paste and drop, validation, removal and scoped download')
   await wait('Spec approval')
   await click('Approve')
   await wait('Verify + Accessibility approval')
