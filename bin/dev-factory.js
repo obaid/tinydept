@@ -145,7 +145,12 @@ Keep the dashboard running for run, status and logs. Ctrl+C stops the server.`)
       do {
         const events = (await request(id + '/activity?run=' + r.id)).reverse()
         for (const e of events.slice(seen))
-          console.log(new Date(e.at).toISOString(), e.stage || 'Intake', e.kind, e.text)
+          console.log(
+            new Date(e.at).toISOString(),
+            [e.stage || 'Intake', e.agent].filter(Boolean).join(' · '),
+            e.kind,
+            e.text,
+          )
         seen = events.length
         if (!opts.follow) break
         await new Promise((done) => setTimeout(done, 1200))
@@ -157,7 +162,7 @@ Keep the dashboard running for run, status and logs. Ctrl+C stops the server.`)
         console.log(
           '#' + r.number,
           r.questions?.length ? 'Needs answers' : r.status,
-          r.stages?.join(' + ') || r.stage,
+          [r.stages?.join(' + ') || r.stage, r.agentNames?.join(' + ')].filter(Boolean).join(' · '),
           r.title,
           r.blockers?.length
             ? 'Waiting for ' + r.blockers.map((b) => '#' + b.run).join(', ')

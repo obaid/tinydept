@@ -27,7 +27,7 @@ tools:
 mcp: []
 agents:
   - stage: Triage
-    name: Triage agent
+    name: Scout
     cli: claude
     model: ""
     enabled: true
@@ -37,7 +37,7 @@ agents:
       relevant files and uncertainties. Define a small, observable success
       criterion and a baseline if one is available.
   - stage: Spec
-    name: Spec writer
+    name: Quill
     cli: claude
     model: ""
     enabled: true
@@ -46,7 +46,7 @@ agents:
       Translate triage into scope, acceptance criteria, edge cases, tests and a
       post-release check. Flag decisions requiring human input before implementation.
   - stage: Implement
-    name: Builder
+    name: Patch
     cli: claude
     model: ""
     enabled: true
@@ -56,7 +56,7 @@ agents:
       Make the smallest change that satisfies the approved spec. Add relevant
       regression coverage and leave the edits uncommitted. List outstanding checks.
   - stage: Verify
-    name: Regression reviewer
+    name: Lens
     cli: claude
     model: ""
     enabled: true
@@ -66,7 +66,7 @@ agents:
       criterion. Evaluate the tests and identify missing coverage. Separate static
       checks from test execution. Recommend approval or specific changes.
   - stage: Accessibility
-    name: Accessibility reviewer
+    name: Echo
     cli: claude
     model: ""
     enabled: true
@@ -77,7 +77,7 @@ agents:
       navigation, focus behavior and announced state. Describe the impact of any
       issue and how to verify it, or explain why this change has no user interface.
   - stage: Ship
-    name: Release agent
+    name: Comet
     cli: claude
     model: ""
     enabled: true

@@ -1,4 +1,5 @@
 import Markdown from './Markdown'
+import AgentAvatar from './AgentAvatar'
 import React, { useState, useEffect, useRef } from 'react'
 import { Plus, Trash, Plugs, Books, DownloadSimple, ShieldCheck, GitBranch } from '@phosphor-icons/react'
 import { api, useApp, Form, Submit, Select, Empty } from './common'
@@ -651,7 +652,19 @@ export function Activity() {
           <time title={new Date(e.at).toLocaleString()}>{new Date(e.at).toLocaleTimeString()}</time>
           <span className={'eventkind ' + e.kind}>{types[e.kind] || 'Tool'}</span>
           <span className="eventtext">{e.text}</span>
-          <span className="eventstage">{e.agent || e.stage || e.team}</span>
+          <span className="eventstage">
+            {e.agent ? (
+              <>
+                <AgentAvatar name={e.agent} size={20} />
+                <span>
+                  <b>{e.agent}</b>
+                  {e.stage}
+                </span>
+              </>
+            ) : (
+              e.stage || e.team
+            )}
+          </span>
           <span title={e.title}>#{e.number}</span>
         </button>
       ))}

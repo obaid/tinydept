@@ -27,6 +27,7 @@ import {
   statusIcons,
 } from './common'
 import { Machine, shades } from './Machines'
+import AgentAvatar from './AgentAvatar'
 const day = 86400000
 export function Range() {
   const { days, setDays } = useApp()
@@ -255,10 +256,17 @@ export function Pipeline({ edit = false }) {
       <div className="line">
         {f.config.agents.map(({ stage: s }, i) => {
           const agent = f.config.agents[i]
-          const n = f.runs.filter(
+          const active = f.runs.filter(
             (r) =>
               (r.stages || [r.stage]).includes(s) && ['Running', 'Waiting', 'Queued'].includes(r.status),
-          ).length
+          )
+          const status = active.every((r) => r.status === active[0].status)
+            ? active[0]?.status.toLowerCase()
+            : 'active'
+          const assignments = active.map((r) => {
+            const name = r.agentNames?.[r.stages.indexOf(s)]
+            return ['Run #' + r.number, name, r.status].filter(Boolean).join(' · ')
+          })
           return (
             <button
               className={'machine ' + (!agent.enabled ? 'off' : '')}
@@ -270,18 +278,22 @@ export function Pipeline({ edit = false }) {
                 <Machine i={i % 5} />
               </span>
               <b>{s}</b>
-              <small>
-                {edit ? (
-                  agent.name
-                ) : !agent.enabled ? (
-                  'Disabled'
-                ) : (
-                  <>
-                    <i />
-                    {n ? n + ' active' : 'Idle'}
-                  </>
-                )}
-              </small>
+              <span className="operator" title={agent.name}>
+                <AgentAvatar name={agent.name} size={18} />
+                <span className="clip">{agent.name}</span>
+              </span>
+              {!edit && (
+                <small title={assignments.join('\n')}>
+                  {!agent.enabled ? (
+                    'Disabled'
+                  ) : (
+                    <>
+                      <i />
+                      {active.length ? active.length + ' ' + status : 'Idle'}
+                    </>
+                  )}
+                </small>
+              )}
               {i < f.config.agents.length - 1 && (
                 <span className={together(f.config.agents, i + 1) ? 'connector together' : 'connector'}>
                   {together(f.config.agents, i + 1) ? (
@@ -324,6 +336,7 @@ export function Table({ rows, title, recent }) {
       </div>
       {rows.slice(0, limit).map((r) => {
         const Icon = icons[r.step % 5]
+        const names = r.agentNames?.join(' + ')
         return (
           <button key={r.id} className="runrow" onClick={() => open('Run', r.id)}>
             <span className="task">
@@ -345,13 +358,20 @@ export function Table({ rows, title, recent }) {
             <span>
               <Status questions={r.questions?.length} s={needsPr(r) ? 'Waiting' : r.status} />
             </span>
-            <span className="stage">
-              <Icon color={shades[r.step % 5]} size={16} />
-              {needsPr(r)
-                ? 'PR #' + r.pr.split('/').at(-1)
-                : r.stages?.length > 1
-                  ? r.stages.length + ' parallel'
-                  : r.stage}
+            <span className="stage" title={names}>
+              {r.agentNames?.length === 1 ? (
+                <AgentAvatar name={names} size={20} />
+              ) : (
+                <Icon color={shades[r.step % 5]} size={16} />
+              )}
+              <span className="clip">
+                {needsPr(r)
+                  ? 'PR #' + r.pr.split('/').at(-1)
+                  : r.stages?.length > 1
+                    ? r.stages.length + ' parallel'
+                    : r.stage}
+                {names && <small className="clip">{names}</small>}
+              </span>
             </span>
             <span>{duration(r)}</span>
             <span>{money(r.cost)}</span>
@@ -383,7 +403,8 @@ export function Runs({ approval }) {
           (status === 'Active'
             ? ['Queued', 'Running', 'Waiting', 'Blocked'].includes(r.status)
             : r.status === status)) &&
-      (r.title + ' ' + r.number + ' ' + r.source + ' ' + (r.pr || ''))
+      [r.title, r.number, r.source, r.pr, ...(r.agentNames || [])]
+        .join(' ')
         .toLowerCase()
         .includes(q.toLowerCase()),
   )

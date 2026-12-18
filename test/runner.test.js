@@ -263,7 +263,7 @@ test('atomic batches, project skills, MCP, credential proof and activity', async
   const f = await api(id)
   for (const a of f.config.agents) {
     a.gate = false
-    a.enabled = ['Builder', 'Release agent'].includes(a.name)
+    a.enabled = ['Implement', 'Ship'].includes(a.stage)
   }
   f.config.team = 'Accessibility'
   f.config.tools = [
@@ -285,6 +285,11 @@ test('atomic batches, project skills, MCP, credential proof and activity', async
     assert.ok(log.every((e) => e.id === rid && e.team === 'Accessibility'))
     assert.equal(log.filter((e) => e.kind === 'auth' && e.apiKeySource === 'none').length, 3)
     assert.equal(log.filter((e) => e.kind === 'skill').length, 1)
+    assert.ok(
+      log
+        .filter((e) => ['skill', 'mcp'].includes(e.kind))
+        .every((e) => e.agent === r.config.agents[e.step].name),
+    )
     assert.equal(log.filter((e) => e.kind === 'mcp').length, 3)
     assert.ok(log.some((e) => e.kind === 'mcp' && e.text.includes('result.txt')))
     assert.equal(r.config.team, 'Accessibility')
@@ -366,6 +371,7 @@ test('default loop pauses twice, records groups, preserves evidence and keeps wo
   await api(path, { action: 'approve', expected: r.updated })
   r = await until(path, 'Waiting')
   assert.equal(r.step, 3)
+  assert.deepEqual((await api(id)).runs[0].agentNames, ['Lens', 'Echo'])
   assert.deepEqual(
     r.history.filter((h) => !h.user).map((h) => h.step),
     [0, 1, 2, 3, 4],
@@ -416,7 +422,7 @@ test('default loop pauses twice, records groups, preserves evidence and keeps wo
   assert.deepEqual((await api(clone.id)).config, (await api(path)).config)
   await api('workspaces/default/default-loop', { template: 'loop' }, 'PUT')
   await api('workspaces/default/loops/' + save.id, null, 'DELETE')
-  assert.equal((await api(clone.id)).config.agents[0].name, 'Triage agent')
+  assert.equal((await api(clone.id)).config.agents[0].name, 'Scout')
 })
 
 test('Ship opens a draft after owner opt-in, binds approval to the revision, and separates deployment from merge', async () => {
@@ -782,8 +788,13 @@ test('Triage waits for explicit scope before Spec, including when configured alo
   assert.equal(paused.hasPatch, false)
   assert.ok(paused.activity.every((e) => e.step === 0))
   const inbox = (await api(id)).runs[0]
-  assert.equal(inbox.questions[0].agent, 'Triage agent')
+  assert.equal(inbox.questions[0].agent, 'Scout')
   assert.deepEqual(inbox.stages, ['Triage'])
+  assert.deepEqual(inbox.agentNames, ['Scout'])
+  const fresh = await api(id)
+  fresh.config.agents[0].name = 'River'
+  await api(id + '/config', fresh, 'PUT')
+  assert.deepEqual((await api(id)).runs[0].agentNames, ['Scout'])
   await api(path, { action: 'approve', expected: paused.updated }, 'POST', 400)
   await api(path, {
     action: 'answer',
@@ -800,6 +811,7 @@ test('Triage waits for explicit scope before Spec, including when configured alo
   const fallback = await launch('Unconfirmed scope')
   const unknown = await until(fallback, 'Waiting')
   assert.equal(unknown.step, 0)
+  assert.deepEqual((await api(id)).runs.find((r) => r.id === unknown.id).agentNames, ['River'])
   assert.match(unknown.questions[0].question, /outcome/)
   await api(fallback, { action: 'cancel' })
   const clear = await launch('Change the hero heading to “Answer every call” and keep the layout.')

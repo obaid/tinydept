@@ -2,7 +2,8 @@ import React from 'react'
 import { ChatsCircle, PaperPlaneTilt, SpinnerGap } from '@phosphor-icons/react'
 import { api, useApp, ago, Select } from './common'
 import { group } from './groups'
-import { Machine, shades } from './Machines'
+import { shades } from './Machines'
+import AgentAvatar from './AgentAvatar'
 import Markdown from './Markdown'
 
 // Browser memory only. A stage transition invalidates the entire draft,
@@ -34,7 +35,7 @@ export function Exchange({ turn, agent }) {
       {turn.reply && (
         <div className="agentReply" style={{ '--agent': shades[turn.step % 5] }}>
           <div className="threadSprite">
-            <Machine i={turn.step % 5} />
+            <AgentAvatar name={agent.name} />
           </div>
           <div>
             <div className="askMeta">
@@ -143,7 +144,7 @@ export function Discussion({ run, refresh }) {
           <div className="flex wrap">
             <button className="btn" onClick={() => save({ composing: true })}>
               <ChatsCircle />
-              {text ? 'Continue question' : 'Ask agent'}
+              {text ? 'Continue question' : steps.length > 1 ? 'Ask agent' : 'Ask ' + agent.name}
             </button>
             <span className="small">Ask a follow-up without resuming the run.</span>
           </div>

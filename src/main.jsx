@@ -1,3 +1,4 @@
+import AgentAvatar from './AgentAvatar'
 import { readRoute, routePath } from './routes'
 import { needsAttention } from './delivery'
 import React, { useState, useEffect, useCallback, useRef } from 'react'
@@ -162,8 +163,16 @@ function Search({ notifications }) {
   const { f, open, go } = useApp()
   const [q, set] = useState('')
   const matches = (t) => t.toLowerCase().includes(q.toLowerCase())
+  const agents =
+    !notifications && q.trim()
+      ? f.config.agents.map((a, i) => ({ ...a, i })).filter((a) => matches(a.name))
+      : []
   const runs = f.runs
-    .filter((r) => (notifications ? needsAttention(r) : matches(r.title + ' ' + r.number)))
+    .filter((r) =>
+      notifications
+        ? needsAttention(r)
+        : matches([r.title, r.number, ...(r.agentNames || [])].join(' ')),
+    )
     .slice(0, 12)
   return (
     <Modal title={notifications ? 'Notifications' : 'Search'}>
@@ -174,11 +183,19 @@ function Search({ notifications }) {
             autoFocus
             value={q}
             onChange={(e) => set(e.target.value)}
-            placeholder="Search pages and runs…"
+            placeholder="Search pages, agents and runs…"
           />
         </label>
       )}
       <div className="results">
+        {agents.map((a) => (
+          <button key={a.stage} onClick={() => open('Agent', a.i)}>
+            <AgentAvatar name={a.name} />
+            <span className="clip">
+              {a.name} · {a.stage}
+            </span>
+          </button>
+        ))}
         {!notifications &&
           Object.entries(pages)
             .filter(([name]) => matches(name))
@@ -190,11 +207,16 @@ function Search({ notifications }) {
             ))}
         {runs.map((r) => (
           <button key={r.id} onClick={() => open('Run', r.id)}>
-            <span>{r.title}</span>
+            <span>
+              {r.title}
+              {!!r.agentNames?.length && <small className="runNow">{r.agentNames.join(' + ')}</small>}
+            </span>
             <Status s={r.status} questions={r.questions?.length} />
           </button>
         ))}
-        {!runs.length && <Empty>{notifications ? 'All caught up.' : 'No matching runs.'}</Empty>}
+        {!runs.length && !agents.length && (
+          <Empty>{notifications ? 'All caught up.' : 'No matching runs.'}</Empty>
+        )}
       </div>
     </Modal>
   )

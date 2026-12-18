@@ -15,7 +15,8 @@ import {
   WarningCircle,
 } from '@phosphor-icons/react'
 import { api, useApp, ago, Select, statusIcons } from './common'
-import { Machine, shades } from './Machines'
+import { shades } from './Machines'
+import AgentAvatar from './AgentAvatar'
 import { needsAttention, needsPr } from './delivery'
 import { group } from './groups'
 import './inbox.css'
@@ -35,7 +36,7 @@ function Question({ q, agent, at, index, count, children }) {
   return (
     <div className="ask" style={{ '--agent': shades[color] }}>
       <div className="threadSprite">
-        <Machine i={color} />
+        <AgentAvatar name={q.agent || agent.name} />
       </div>
       <div className="messageBody">
         <div className="messageText">
@@ -324,6 +325,9 @@ function Threads({ rows, selected, select, drafts }) {
               <span className={'inboxLabel ' + (tone || '')}>
                 <Icon weight="fill" />
                 {label}
+                {!!r.agentNames?.length && !r.intake && (
+                  <span className="clip"> · {r.agentNames.join(' + ')}</span>
+                )}
               </span>
               {drafts[r.id]?.updated === r.updated &&
                 (drafts[r.id].message || drafts[r.id].values?.some(Boolean)) && <small>Draft</small>}

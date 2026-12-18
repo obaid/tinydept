@@ -34,6 +34,10 @@ npx dev-factory worktrees
 
 Use Ctrl+C to leave the log stream. The dashboard must be running for `status`, `run` and `logs`. Open **Runs** and select a task to see the current stage, current agent, latest recorded event and **Command activity**. Use **Go to approval** for a waiting run. A missing event may mean the CLI is still working between tool calls.
 
+### Naming agents
+
+Open **Agents**, choose a stage and edit **Agent name** or use **Suggest name**. The pixel avatar follows the name, even when you move a stage. Search for an agent by name to edit it or find runs currently at its stage. New runs use the saved names. Previous runs, including paused threads, keep the team that started them. Renaming an agent leaves stage names, tool bindings and instructions unchanged.
+
 ### Inbox and run settings
 
 For new runs, a read-only **Triage** stage checks the requested outcome before Spec starts. If the task could mean different things, Triage asks in **Inbox**. For example, “Update the homepage hero” could mean a redesign or a copy change. Submit your answers to rerun Triage and pass the confirmed scope to Spec. Clear requests continue automatically unless you configured an approval.

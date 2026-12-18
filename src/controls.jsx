@@ -1,4 +1,5 @@
 import { Discussion, Exchange } from './Discussion'
+import AgentAvatar, { suggestName } from './AgentAvatar'
 import Markdown from './Markdown'
 import { BlockerPicker, Dependencies } from './Blockers'
 import { Questions } from './Inbox'
@@ -27,6 +28,7 @@ import {
   Code,
   Copy,
   GitBranch,
+  DiceFive,
 } from '@phosphor-icons/react'
 import {
   api,
@@ -301,10 +303,13 @@ function Agents({ blueprint }) {
           <div key={a.stage} className="stageRow">
             <button className="row" onClick={() => open('Agent', i)}>
               <span className="mini">
-                <Machine i={i % 5} />
+                {blueprint ? <Machine i={i % 5} /> : <AgentAvatar name={a.name} size={40} />}
               </span>
               <div className="grow">
-                <b>{blueprint ? a.stage : a.name}</b>
+                <b>
+                  {blueprint ? a.stage : a.name}
+                  {!blueprint && <span className="agentRole"> · {a.stage}</span>}
+                </b>
                 <Markdown compact>
                   {blueprint
                     ? a.name +
@@ -419,12 +424,30 @@ function EditAgent({ i }) {
     <Modal title={old ? old.stage + ' stage' : 'Add stage'}>
       <Form submit={() => admin && commit()}>
         <fieldset disabled={!admin} className="stageFields">
+          <div className="between wrap agentPreview">
+            <div className="flex">
+              <AgentAvatar name={a.name} size={48} />
+              <div aria-live="polite">
+                <h2>{a.name.trim() || 'New agent'}</h2>
+                <span className="small">{a.stage.trim() || 'New stage'}</span>
+              </div>
+            </div>
+            {admin && (
+              <button
+                type="button"
+                className="btn"
+                onClick={() => S({ ...a, name: suggestName([...agents, a]) })}
+              >
+                <DiceFive /> Suggest name
+              </button>
+            )}
+          </div>
           <div className="columns">
             <label>
               Stage name
               <input
                 required
-                autoFocus
+                autoFocus={!old}
                 maxLength={48}
                 value={a.stage}
                 onChange={(e) => S({ ...a, stage: e.target.value })}
@@ -434,12 +457,17 @@ function EditAgent({ i }) {
               Agent name
               <input
                 required
+                autoFocus={!!old}
                 maxLength={50}
                 value={a.name}
                 onChange={(e) => S({ ...a, name: e.target.value })}
               />
             </label>
           </div>
+          <p>
+            Names and avatars appear in Inbox, runs and activity. Existing runs keep their original
+            names.
+          </p>
           <div className="columns">
             <CliSelect value={a.cli} set={(cli) => S({ ...a, cli, model: '' })} />
             <label>
@@ -1352,16 +1380,16 @@ export function Run({ id, full = false }) {
             Tokens<b>{r.tokens?.toLocaleString() || '—'}</b>
           </div>
         </div>
-        {steps.length > 1 && (
-          <div className="route">
-            {steps.map((i) => (
-              <span className="parallelRoute" key={i}>
-                {r.config.agents[i].stage}
-                {r.activeSteps?.includes(i) ? ' · Running' : ''}
-              </span>
-            ))}
-          </div>
-        )}
+        <div className="route runAgents">
+          {steps.map((i) => (
+            <span className="flex" key={i}>
+              <AgentAvatar name={r.config.agents[i].name} />
+              <b>{r.config.agents[i].name}</b>
+              {steps.length > 1 && ' · ' + r.config.agents[i].stage}
+              {r.activeSteps?.includes(i) ? ' · Running' : ''}
+            </span>
+          ))}
+        </div>
         {problem && <p className="warning">{problem}</p>}
         {r.base && (
           <p className="small">
@@ -1449,6 +1477,7 @@ export function Run({ id, full = false }) {
                     (a) =>
                       new Date(a.at).toLocaleTimeString() +
                       ' · ' +
+                      (a.agent ? a.agent + ' · ' : '') +
                       r.config.agents[a.step].stage +
                       ' · ' +
                       a.text,
@@ -1468,7 +1497,11 @@ export function Run({ id, full = false }) {
             return (
               <details className="entry" key={i} open={i === r.history.length - 1 || h.user}>
                 <summary>
-                  <Icon color={shades[h.step % 5]} />{' '}
+                  {h.user ? (
+                    <Icon color={shades[h.step % 5]} />
+                  ) : (
+                    <AgentAvatar name={r.config.agents[h.step].name} size={20} />
+                  )}{' '}
                   {h.user
                     ? (h.author || 'You') +
                       ' · ' +
@@ -1477,7 +1510,10 @@ export function Run({ id, full = false }) {
                         : h.approvedGroup
                           ? 'Approved ' + h.approvedGroup
                           : 'Feedback')
-                    : r.config.agents[h.step].name + (h.paused ? ' · Paused' : '')}{' '}
+                    : r.config.agents[h.step].name +
+                      ' · ' +
+                      r.config.agents[h.step].stage +
+                      (h.paused ? ' · Paused' : '')}{' '}
                   <span>{new Date(h.at).toLocaleTimeString()}</span>
                 </summary>
                 {h.duration != null && (

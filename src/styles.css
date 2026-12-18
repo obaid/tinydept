@@ -1305,7 +1305,6 @@ footer {
   .separator,
   .crumb svg,
   .runrow.labels,
-  .runrow > :nth-child(3),
   .runrow > svg,
   .pipeline .live,
   .row > .desktop {
@@ -1397,11 +1396,13 @@ footer {
     padding: 11px 13px;
   }
   .runrow > :nth-child(2) {
-    grid-row: 1/3;
+    grid-row: 1;
     grid-column: 2;
   }
   .runrow > :nth-child(6) {
-    padding-left: 28px;
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
     font-size: 11px;
   }
   .task {
@@ -1652,12 +1653,11 @@ footer {
 }
 @media (max-width: 720px) {
   .event {
-    grid-template-columns: 72px 1fr 34px;
+    grid-template-columns: 84px minmax(0, 1fr) 34px;
     gap: 7px;
     padding: 10px;
   }
-  .event time,
-  .eventstage {
+  .event time {
     display: none;
   }
 }
@@ -2130,4 +2130,95 @@ fieldset.stageFields {
   margin-bottom: 4px;
   font-size: 12px;
   color: var(--lime);
+}
+
+/* Agent identity is independent of the stage's machine and position. */
+.agentRole {
+  font-weight: 400;
+  color: var(--muted);
+}
+.stageRow .mini:has(.bot) {
+  display: grid;
+  place-items: center;
+  width: 42px;
+}
+.mini .bot {
+  max-width: 100%;
+  height: auto;
+}
+.agentPreview {
+  background: #131416;
+  border: 1px solid var(--edge);
+  padding: 14px;
+  border-radius: 10px;
+}
+.agentPreview .flex {
+  min-width: 0;
+  gap: 14px;
+}
+.agentPreview h2 {
+  margin-bottom: 3px;
+}
+.machine .operator {
+  display: inline-flex;
+  max-width: min(92%, 132px);
+  font-size: 12.5px;
+  color: var(--soft);
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 5px;
+}
+.stage small {
+  display: block;
+  font-size: 11.5px;
+  margin-top: 2px;
+  color: var(--muted);
+}
+.eventstage {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+.eventstage b {
+  display: block;
+  color: #ededef;
+}
+.runAgents {
+  color: var(--soft);
+  gap: 10px 18px;
+}
+.runAgents b {
+  color: #ededef;
+}
+@media (max-width: 620px) {
+  .runrow .stage {
+    font-size: 11.5px;
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .stage small {
+    display: inline;
+  }
+  .stage small::before {
+    content: ' · ';
+  }
+}
+@media (max-width: 720px) {
+  .eventstage {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .eventstage b {
+    display: inline;
+    margin-right: 6px;
+  }
+  .event > span:last-child {
+    grid-row: 1;
+    grid-column: 3;
+  }
+
+  .stageRow .mini:has(.bot) {
+    width: 32px;
+  }
 }

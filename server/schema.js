@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { parse } from 'yaml'
 import { z } from 'zod'
 export const stages = ['Triage', 'Spec', 'Implement', 'Review', 'Ship']
-export const agentNames = ['Triage agent', 'Spec writer', 'Builder', 'Reviewer', 'Release agent']
+export const agentNames = ['Scout', 'Quill', 'Patch', 'Lens', 'Comet']
 const instructions = [
   'Inspect the repository for relevant code, clarify scope, identify risks, and outline the smallest practical change.',
   'Write a concise implementation plan with affected files, acceptance criteria and a test strategy. Account for feedback.',
@@ -202,7 +202,7 @@ export function defaults(cli = 'codex', template = 'loop') {
       {
         ...c.agents[0],
         stage: 'Analyze',
-        name: 'Analyst',
+        name: 'Pip',
         instructions:
           'Inspect the repository and answer the task with evidence from relevant files. Identify outstanding questions.',
       },

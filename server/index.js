@@ -315,21 +315,25 @@ app.get('/api/:fid', (req, res) => {
         publishFolder,
         discussion,
         ...r
-      }) => ({
-        ...r,
-        turns: discussion?.length || 0,
-        questions: pending({ ...r, history, config }).map((q) => ({
-          ...q,
-          agent: config.agents[q.step].name,
-          stage: config.agents[q.step].stage,
-        })),
-        answered: history.filter((h) => h.decisions).length,
-        reviewers:
-          r.status === 'Waiting' ? group({ ...r, config }).map((i) => config.agents[i].name) : undefined,
-        stage: config.agents[r.step].stage,
-        latest: r.status === 'Running' ? activity?.at(-1)?.text || progress : undefined,
-        stages: group({ config, ...r }).map((i) => config.agents[i].stage),
-      }),
+      }) => {
+        const agents = group({ config, ...r }).map((i) => config.agents[i])
+        const agentNames = agents.map((a) => a.name)
+        return {
+          ...r,
+          turns: discussion?.length || 0,
+          questions: pending({ ...r, history, config }).map((q) => ({
+            ...q,
+            agent: config.agents[q.step].name,
+            stage: config.agents[q.step].stage,
+          })),
+          answered: history.filter((h) => h.decisions).length,
+          agentNames,
+          reviewers: r.status === 'Waiting' ? agentNames : undefined,
+          stage: config.agents[r.step].stage,
+          latest: r.status === 'Running' ? activity?.at(-1)?.text || progress : undefined,
+          stages: agents.map((a) => a.stage),
+        }
+      },
     ),
   })
 })
