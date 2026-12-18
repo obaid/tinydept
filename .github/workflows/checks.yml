@@ -33,6 +33,20 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           npm run test:browser
+      - name: Verify recovery and visual checks with sandboxed system Chrome
+        if: matrix.suite == 'browser'
+        # Use Chrome's installed Linux sandbox for the local preview. Keep Playwright's
+        # video encoder available after the test isolates HOME in a temporary folder.
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/foundry-preview
+        run: |
+          google-chrome --version
+          npx playwright install ffmpeg
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright'
+          const browser = await chromium.launch({ channel: 'chrome', chromiumSandbox: true })
+          await browser.close()
+          JS
           docker pull node:24-bookworm-slim
           npm run test:verification
       - if: matrix.suite == 'isolated'
