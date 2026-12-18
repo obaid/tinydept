@@ -15,15 +15,20 @@ async function verifySetup(custom) {
   writeFileSync(join(cwd, 'AGENTS.md'), 'Test project')
   git('add', 'AGENTS.md')
   git('-c', 'user.name=Demo', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'Initial commit')
-  const child = spawn(process.execPath, [resolve('bin/foundry.js'), '--no-open'], {
-    cwd,
-    stdio: ['ignore', 'ignore', 'inherit'],
-    env: {
-      ...process.env,
-      FOUNDRY_CLAUDE: resolve('test/fake-claude'),
-      FOUNDRY_CODEX: resolve('test/fake-codex'),
+  const child = spawn(
+    process.execPath,
+    ['--import', resolve('test/release-fixture.mjs'), resolve('bin/foundry.js'), '--no-open'],
+    {
+      cwd,
+      stdio: ['ignore', 'ignore', 'inherit'],
+      env: {
+        ...process.env,
+        FOUNDRY_UPDATE_CHECK: '1',
+        FOUNDRY_CLAUDE: resolve('test/fake-claude'),
+        FOUNDRY_CODEX: resolve('test/fake-codex'),
+      },
     },
-  })
+  )
   const instance = join(cwd, '.factory/.local/instance.json')
   let browser
   try {
@@ -38,6 +43,7 @@ async function verifySetup(custom) {
         viewport: compact ? { width: 375, height: 812 } : { width: 1366, height: 800 },
         reducedMotion: compact ? 'reduce' : 'no-preference',
       })
+      await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
       page.on('pageerror', (e) => errors.push(e.message))
       page.setDefaultTimeout(7000)
       await page.goto(url)
@@ -254,6 +260,30 @@ async function verifySetup(custom) {
         assert.equal(await page.locator('.pipeline .machine').count(), 5)
         assert.equal(await page.locator('aside .switch, .top .avatar').count(), 0)
         assert.equal(await page.locator('.brand img').getAttribute('src'), '/mark.svg')
+        const { version } = JSON.parse(readFileSync('package.json'))
+        const badge = button('Foundry v' + version)
+        assert.ok(await badge.evaluate((el) => el.scrollWidth <= el.clientWidth && el.clientHeight < 32))
+        await badge.click()
+        await page.getByText('Running v' + version, { exact: true }).waitFor()
+        await button('Copy update command').click()
+        assert.equal(
+          await page.evaluate(() => navigator.clipboard.readText()),
+          'npx @obaidahmed/foundry@99.10.0',
+        )
+        await button('Close').click()
+        await page.setViewportSize({ width: 375, height: 812 })
+        await button('Update available · v99.10.0').click()
+        await page.getByText('Ctrl+C', { exact: true }).waitFor()
+        assert.ok(await page.locator('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth))
+        await button('Close').click()
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+        await page.setViewportSize({ width: 1366, height: 800 })
+        const reopened = execFileSync(process.execPath, [resolve('bin/foundry.js'), '--no-open'], {
+          cwd,
+          encoding: 'utf8',
+        })
+        assert.match(reopened, /older instance.*99\.10\.0/)
+        console.log('Passed version display, registry update, mobile dialog, copy and repeat launch')
         await button('CLI sign-ins').click()
         assert.equal(await button('New factory').count(), 0)
         await button('Close').click()

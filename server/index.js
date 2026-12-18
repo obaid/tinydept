@@ -1,3 +1,4 @@
+import { releases } from './releases.js'
 import { partialCost } from './usage.js'
 import { projectTools, reviewConfig, projectAccess } from './factory-mcp.js'
 import { referenceRoutes } from './references.js'
@@ -310,9 +311,17 @@ app.delete('/api/workspaces/:wid/loops/:loopId', (req, res) => {
   db.remove(id)
   res.json({ ok: true })
 })
+app.post('/api/releases/check', async (req, res) => {
+  if (!req.actor.owner) return res.sendStatus(403)
+  await releases.check(true)
+  res.json(releases.state())
+})
 app.get('/api/factories', async (req, res) => {
+  // Dashboard polls must never wait on npm.
+  releases.check()
   const { list, workspaces, workspace } = scoped(req)
   res.json({
+    release: releases.state(),
     referenceUploads: true,
     runners: workspace ? await runnerStatus(false, workerProfile(workspace)) : {},
     actor: req.actor,

@@ -69,6 +69,7 @@ test('folder CLI starts once, preserves human files, runs in worktrees and reope
     cwd: root,
     env: {
       ...process.env,
+      FOUNDRY_UPDATE_CHECK: '0',
       PATH: base + ':' + process.env.PATH,
       FOUNDRY_CODEX: resolve('test/fake-codex'),
       FOUNDRY_CLAUDE: resolve('test/fake-claude'),
@@ -150,7 +151,17 @@ test('folder CLI starts once, preserves human files, runs in worktrees and reope
   const unknown = await fetch(url + '/api/missing/route', { headers: { 'X-Foundry': '1' } })
   assert.equal(unknown.status, 404)
   assert.match(unknown.headers.get('content-type'), /application\/json/)
+  const running = JSON.parse(readFileSync(join(pkg, 'package.json')))
+  assert.equal((await api('project/identity')).version, running.version)
+  assert.ok((await api('factories')).release.disabled)
   assert.match(cli('--no-open'), /Already running/)
+  // Simulate an upgraded launcher on disk. The running server must retain its boot version.
+  writeFileSync(join(pkg, 'package.json'), JSON.stringify({ ...running, version: '99.0.0' }))
+  const warning = cli('--no-open')
+  assert.ok(warning.includes('Foundry v' + running.version + ' · Launcher v99.0.0'))
+  assert.match(warning, /older instance/)
+  assert.equal(JSON.parse(readFileSync(local)).pid, child.pid)
+  writeFileSync(join(pkg, 'package.json'), JSON.stringify(running))
   const { id } = await api('project/setup', {
     name: 'Local',
     initialize: true,

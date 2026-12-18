@@ -6,6 +6,7 @@ import { createServer } from 'node:net'
 import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
 import { parseArgs } from 'node:util'
+import { currentVersion, reopenMessage } from '../server/releases.js'
 
 process.umask(0o077)
 const pkg = fileURLToPath(new URL('../', import.meta.url))
@@ -67,7 +68,7 @@ async function main() {
       version: { type: 'boolean', short: 'v' },
     },
   })
-  if (opts.version) return console.log(JSON.parse(readFileSync(join(pkg, 'package.json'))).version)
+  if (opts.version) return console.log(currentVersion)
   if (opts.help || command === 'help')
     return console.log(`Foundry · Project dashboard
 
@@ -217,7 +218,7 @@ Keep the dashboard running for run, status, logs and mcp. Ctrl+C stops the serve
     return
   }
   if (address) {
-    console.log('Already running · ' + address)
+    console.log(reopenMessage(address, identity))
     if (!opts['no-open']) show(address)
     return
   }
@@ -232,7 +233,7 @@ Keep the dashboard running for run, status, logs and mcp. Ctrl+C stops the serve
   process.env.PORT = String(port)
   const id = randomUUID()
   process.env.FOUNDRY_INSTANCE = id
-  console.log('\nFoundry · ' + basename(root) + '\n' + root)
+  console.log('\nFoundry v' + currentVersion + ' · ' + basename(root) + '\n' + root)
   const { server, project } = await import('../server/index.js')
   const ready = () => {
     writeFileSync(file, JSON.stringify({ port, id, pid: process.pid }), { mode: 0o600 })

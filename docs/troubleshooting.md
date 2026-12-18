@@ -6,6 +6,10 @@ Start with the run’s status and most recent event. Open the full run, read **C
 
 From the project root, run `npx @obaidahmed/foundry doctor`. If the command isn't available, follow the [setup instructions](setup.md). Start the dashboard with `npx @obaidahmed/foundry --no-open` and visit the printed address. Each project can have its own port. Confirm the repository name before creating a run.
 
+## I ran npx again and still see the old version
+
+Check the terminal for **Already running**. The launcher opens the existing dashboard to avoid interrupting your agents. Select the version beside **Foundry** in the sidebar, then follow **Check for updates** in the [setup guide](setup.md). If the original server predates version reporting, the launcher shows **version unknown**. The `--version` flag reports the launcher version.
+
 ## Create run is disabled
 
 Enter a task, finish or discard an unfinished blocker, and check any sign-in warning. Select **Check sign-ins** to connect the missing account. Docker and local sessions are separate. If the team allows a different provider, choose it under **Advanced options** for one run. Check batch size and attachment limits.

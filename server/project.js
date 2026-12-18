@@ -1,4 +1,5 @@
 import { execFile, execFileSync } from 'node:child_process'
+import { currentVersion, releases } from './releases.js'
 import { promisify } from 'node:util'
 import { randomUUID } from 'node:crypto'
 import { basename, join } from 'node:path'
@@ -175,7 +176,14 @@ export async function projectMode(app, db, root) {
       providers: [...new Set(shared.value.config.agents.map((a) => a.cli))],
     },
   })
-  app.get('/api/project/identity', (req, res) => res.json({ root, id: process.env.FOUNDRY_INSTANCE }))
+  app.get('/api/project/identity', (req, res) =>
+    res.json({
+      root,
+      id: process.env.FOUNDRY_INSTANCE,
+      version: currentVersion,
+      latest: releases.state().latest,
+    }),
+  )
   app.post('/api/project/runner', (req, res) => {
     if (!req.actor.owner || db.factories.length)
       throw Error('Runner selection is only available during setup.')

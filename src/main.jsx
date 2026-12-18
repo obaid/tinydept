@@ -1,3 +1,4 @@
+import { ReleaseButton, Updates } from './Releases'
 import Appearance from './Appearance'
 import { attribution } from './attribution'
 import AgentAvatar from './AgentAvatar'
@@ -91,10 +92,13 @@ function Sidebar({ offline }) {
   const [show, set] = useState(false)
   return (
     <aside>
-      <button className="brand" onClick={() => go('Overview')}>
-        <img src="/mark.svg" alt="" />
-        Foundry
-      </button>
+      <div className="brandRow">
+        <button className="brand" onClick={() => go('Overview')}>
+          <img src="/mark.svg" alt="" />
+          Foundry
+        </button>
+        <ReleaseButton />
+      </div>
       {!root.project && (
         <div className="switcher">
           <button className="switch" aria-expanded={show} onClick={() => set(!show)}>
@@ -611,6 +615,7 @@ function App() {
                   ) : (
                     <span>{pageLabel(page)}</span>
                   )}
+                  <ReleaseButton notice />
                   <button className="find" onClick={() => open('Search')} aria-label="Search">
                     <MagnifyingGlass size={16} />
                     <span>Search</span>
@@ -744,7 +749,9 @@ function App() {
             </div>
           )}
           {modal &&
-            (modal.type === 'Search' || modal.type === 'Notifications' ? (
+            (modal.type === 'Updates' && root.release ? (
+              <Updates />
+            ) : modal.type === 'Search' || modal.type === 'Notifications' ? (
               <Search notifications={modal.type === 'Notifications'} />
             ) : (
               <Popup key={modal.type + (modal.value?.id ?? modal.value)} />

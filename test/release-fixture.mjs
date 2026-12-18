@@ -1,0 +1,6 @@
+// Preloaded only in the isolated setup-browser server.
+const request = globalThis.fetch
+globalThis.fetch = (url, options) =>
+  url === 'https://registry.npmjs.org/@obaidahmed/foundry/latest'
+    ? Promise.resolve(Response.json({ name: '@obaidahmed/foundry', version: '99.10.0' }))
+    : request(url, options)

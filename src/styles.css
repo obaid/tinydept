@@ -389,11 +389,13 @@ main {
   font-weight: 400;
   width: 189px;
 }
-kbd {
+.find kbd {
   margin-left: auto;
   display: flex;
   gap: 2px;
   align-items: center;
+}
+kbd {
   font: 11px Geist;
   background: var(--control);
   border: 1px solid var(--border);
@@ -1387,7 +1389,7 @@ footer {
   }
   .row > span.desktop,
   .find span,
-  kbd,
+  .find kbd,
   .runrow > :nth-child(4) {
     display: none;
   }
@@ -2696,7 +2698,7 @@ fieldset.stageFields {
   height: 15px;
 }
 
-/* Keep the case sheen and vents, with the grain confined to setup. */
+/* Keep the case sheen, with the grain confined to setup. */
 aside,
 .top,
 .guideBar {
@@ -2705,19 +2707,6 @@ aside,
 }
 aside {
   box-shadow: inset -1px 0 var(--case-edge);
-}
-.brand:after {
-  content: '';
-  width: 30px;
-  height: 16px;
-  margin-left: auto;
-  margin-right: 10px;
-  background: repeating-linear-gradient(
-    90deg,
-    var(--vent) 0 2px,
-    var(--vent-edge) 2px 3px,
-    transparent 3px 6px
-  );
 }
 .heading h1,
 .startPage h1,
