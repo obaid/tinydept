@@ -150,6 +150,7 @@ export default function Setup({ launch, setLaunch, offline }) {
     reviewCli: '',
     template: 'loop',
     tools: true,
+    verification: p.scripts?.includes('test') || false,
     instructions: !!p.docs.length,
     spec: true,
     review: true,
@@ -425,13 +426,28 @@ export default function Setup({ launch, setLaunch, offline }) {
                           Git MCP tools for checkout, diff and whitespace
                         </Toggle>
                       )}
+                      {!shared && p.scripts?.includes('test') && (
+                        <Toggle {...toggle('verification')}>
+                          Require npm test in Docker before review
+                        </Toggle>
+                      )}
                       {!!p.docs.length && !shared && (
                         <Toggle {...toggle('instructions')}>
                           Reference {p.docs.join(' and ')} in shared instructions
                         </Toggle>
                       )}
                       <div className="setupList">
-                        <Row icon={Stack} label="Skills">
+                        {shared && (
+                          <>
+                            <Row icon={Stack} label="Shared skills">
+                              {shared.skills?.join(', ') || 'None configured'}
+                            </Row>
+                            <Row icon={Plugs} label="Shared MCP tools">
+                              {shared.tools?.join(', ') || 'None configured'}
+                            </Row>
+                          </>
+                        )}
+                        <Row icon={Stack} label="Skill files">
                           {p.skills.length ? p.skills.length + ' discovered' : 'None found'}
                         </Row>
                         {!shared &&
@@ -450,7 +466,7 @@ export default function Setup({ launch, setLaunch, offline }) {
                               {s}
                             </Toggle>
                           ))}
-                        <Row icon={Plugs} label="External MCP">
+                        <Row icon={Plugs} label="MCP files">
                           {p.mcp.join(', ') || 'None detected'}
                         </Row>
                       </div>

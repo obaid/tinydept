@@ -137,5 +137,13 @@ export function GitHubLabels({ projectId, labels, set }) {
 
 export function LabelSummary({ automation }) {
   const names = automation.githubLabels
-  return <p className="labelSummary">{names ? 'Any label · ' + names.join(' / ') : 'All issues'}</p>
+  return (
+    <p className="labelSummary">
+      {names?.length === 1
+        ? 'Only ' + names[0]
+        : names
+          ? 'Any label · ' + names.join(' / ')
+          : 'All issues'}
+    </p>
+  )
 }

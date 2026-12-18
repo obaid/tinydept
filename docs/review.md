@@ -4,6 +4,8 @@ Use **Runs** to see everything in progress. Use **Inbox** when you want to know 
 
 From **Overview → Needs your attention**, select a run to open its Inbox thread. The current decision appears first. Expand earlier messages for context. To find a specific run, type its number with a hash, such as `#12`, in Search or on the Runs page.
 
+When Triage cannot validate a quoted outcome, it tries once more in read-only mode. Look in **Activity** for the validation reason. If the request is still unclear, answer the question in **Inbox** before the next stage starts.
+
 ## Decide what kind of response to give
 
 | You see | Next action | What happens |
@@ -61,7 +63,16 @@ Read the intended outcome, the changes it rules out and the acceptance checks. T
 
 Approve once the agent can tell a passing result from a failing one. A question answered in Triage does not approve Spec.
 
+## Recover interrupted work
+
+- If a stage returns malformed questions, a plan or a review, Foundry asks for one read-only formatting repair. Check **Command activity** for the reason. A second invalid response pauses execution for a retry. The repair cannot answer your questions or replay the editor.
+- For new project runs, a recognized subscription limit releases the running slot. The run stays queued and shows the next retry time. The retry schedule backs off from one minute to an hour and respects a reported reset time up to a day. Restarting preserves the timer. Use **Retry now** if capacity has returned. Repeated failures eventually need your attention.
+- After a crash, reopen the project with `npx @obaidahmed/foundry`. Foundry checks the pinned revision and worktree before continuing. The active group can restart in fresh stage worktrees, including repeated model calls. Completed groups and human approvals stay recorded. A review you have yet to approve stays paused.
+- If an external action, publication or a local patch write might have been interrupted, inspect the activity, checkout and GitHub before retrying. Foundry avoids blindly repeating those actions. Keep any outside edits safe. Never delete a run worktree while its run is active.
+
 ## Review the patch
+
+[Required verification](verification.md) brings the acceptance criteria, command output, reviewer findings, file changes and browser evidence into the run page. Check that the evidence matches the latest revision. If a check misses the behavior you care about, use **Recheck this patch** or **Request changes** before approving.
 
 1. Open the run and find **Review and decide**. Expand each agent’s report to read the full findings.
 2. Select **Review changes** and choose a file. For long diffs, use the arrows to move through 200 lines at a time. **Download patch** saves all files together, including binary changes.

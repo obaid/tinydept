@@ -487,7 +487,9 @@ function Thread({ run }) {
       <Preview
         key={run.id}
         run={
-          run.status === 'Blocked' && detail?.id === run.id && detail.updated === run.updated
+          (run.status === 'Blocked' || run.intake) &&
+          detail?.id === run.id &&
+          detail.updated === run.updated
             ? detail
             : run
         }

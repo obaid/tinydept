@@ -12,6 +12,7 @@ function event(r, text, by) {
 }
 export function park(r) {
   if (!r.blockers?.length || !['Queued', 'Waiting'].includes(r.status)) return
+  r.blockedAt = Date.now()
   r.blockedFrom = r.status
   r.status = 'Blocked'
 }
@@ -86,6 +87,10 @@ export function addBlockers(f, r, input, by, source = 'human') {
     )
   park(r)
 }
+export function stopBlockedClock(r) {
+  if (r.blockedAt) r.blockedMs = (r.blockedMs || 0) + Math.max(0, Date.now() - r.blockedAt)
+  delete r.blockedAt
+}
 export function removeBlocker(r, number, by, automatic = false) {
   const item = r.blockers?.find((b) => b.run === number)
   if (!item) throw Error('Blocker no longer present.')
@@ -95,7 +100,7 @@ export function removeBlocker(r, number, by, automatic = false) {
     r.base &&
     !r.hasPatch &&
     groups(r)[0].includes(r.step) &&
-    !r.history.some((h) => h.approvedGroup)
+    !r.history.some((h) => h.approvedGroup && h.approvedGroup !== 'Intake')
   )
     r.refreshTriage = true
   delete r.mergeWait
@@ -115,6 +120,7 @@ export function removeBlocker(r, number, by, automatic = false) {
     by,
   )
   if (!r.blockers.length && r.status === 'Blocked') {
+    stopBlockedClock(r)
     r.status = r.blockedFrom || 'Queued'
     delete r.blockedFrom
     event(r, 'All blockers cleared · ' + r.status, by)

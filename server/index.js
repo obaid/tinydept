@@ -6,12 +6,25 @@ import { referenceRoutes } from './references.js'
 import { previewRoutes } from './preview-routes.js'
 import { closePreviews } from './preview.js'
 import { watchMerges, checkingMerge } from './merge-watch.js'
-import { addBlockers, waitForMerge, removeBlocker, resolveBlockers, park } from './blockers.js'
+import {
+  addBlockers,
+  waitForMerge,
+  removeBlocker,
+  resolveBlockers,
+  park,
+  stopBlockedClock,
+} from './blockers.js'
 import { pending, answer, ask, finishDiscussion } from './inbox.js'
 import { projectMode } from './project.js'
 import { fileURLToPath } from 'node:url'
 import { feedbackPlan, measure } from './feedback.js'
-import { beforeShip } from '../src/delivery.js'
+import {
+  reviewProblem,
+  needsVideo,
+  beforeShip,
+  canSchedule,
+  issueDependencies,
+} from '../src/delivery.js'
 import { changePr, event } from './github.js'
 import { signInRoutes } from './signins.js'
 import { group, groups, loopPreview, revise } from './stages.js'
@@ -22,6 +35,7 @@ import { workspaceRoutes, visible, workspaceList } from './workspaces.js'
 import { serverFor } from './connections.js'
 import { runnerStatus, workerProfile } from './cli.js'
 import { z } from 'zod'
+import { correctTarget } from './verification.js'
 import { protect } from './auth.js'
 import { integrations, linked, record, attribute } from './integrations.js'
 import { eventFor } from './hooks.js'
@@ -94,6 +108,7 @@ function enqueue(f, input, source = 'Manual', trial) {
       (project && f.projectAccess === 'autonomous' && source === 'Manual' && !reviewOnly) || undefined,
     inboxVersion: 1,
     scopeVersion: 1,
+    resilient: !!project && !trial,
     config: c,
     step: -1,
     source,
@@ -156,7 +171,7 @@ function tick() {
     }
     // Sequence numbers stay ordered even for tasks queued within the same millisecond.
     const ready = f.runs
-      .filter((r) => r.status === 'Queued' && !active(r.id))
+      .filter((r) => r.status === 'Queued' && !active(r.id) && !(r.recovery?.retryAt > Date.now()))
       .sort((a, b) => a.number - b.number)
     for (const r of ready.slice(0, Math.max(slots, 0))) run(f, r, () => save(f, r), db)
   }
@@ -393,10 +408,16 @@ app.get('/api/:fid', (req, res) => {
         config,
         prompt,
         delivery,
+        shipDraft,
         progress,
         activity,
         actions,
         publishFolder,
+        checks,
+        reviews,
+        plan,
+        review,
+        rework,
         discussion,
         usage,
         ...r
@@ -405,6 +426,7 @@ app.get('/api/:fid', (req, res) => {
         const agentNames = agents.map((a) => a.name)
         return {
           ...r,
+          shipDraft: shipDraft ? { by: shipDraft.by, hash: shipDraft.hash } : undefined,
           costPartial: partialCost({ ...r, usage }),
           turns: discussion?.length || 0,
           questions: pending({ ...r, history, config }).map((q) => ({
@@ -651,6 +673,12 @@ app.get('/api/:fid/runs/:rid/patch', async (req, res) => {
   if (!req.r.hasPatch) throw Error('No patch available')
   res.type('text/plain').send(await patch(req.r))
 })
+function validateEvidence(r, body) {
+  if (previewBusy(r.id)) throw Error('Wait for the preview operation to finish before approval.')
+  if (needsVideo(r)) throw Error('Record a passing video check on this revision first.')
+  if (body.evidenceId !== undefined && body.evidenceId !== (r.evidence?.at(-1)?.id || null))
+    throw Error('Evidence changed. Refresh the PR description before publishing.')
+}
 const publishing = new Set()
 app.post('/api/:fid/runs/:rid', async (req, res) => {
   const r = req.r,
@@ -693,6 +721,7 @@ app.post('/api/:fid/runs/:rid', async (req, res) => {
     publishing.add(r.id)
     try {
       if (action === 'publish') {
+        validateEvidence(r, req.body)
         const description = nonempty.max(50000).optional().parse(req.body.description)
         await publish(f, r, req.actor.name, () => save(f, r), description)
       } else if (action === 'check-production') {
@@ -720,19 +749,39 @@ app.post('/api/:fid/runs/:rid', async (req, res) => {
           .join(' + ')
     if (pending(r).length && ['approve', 'retry'].includes(action))
       throw Error('Answer the agent questions before continuing.')
-    if (action === 'visual-check') {
+    if (action === 'recheck') {
+      if (
+        !['Waiting', 'Failed'].includes(r.status) ||
+        !r.reviewGate ||
+        !r.config.verification ||
+        r.intake ||
+        r.questions?.length ||
+        r.updated !== req.body.expected ||
+        previewBusy(r.id)
+      )
+        throw Error('Only a current, paused verification can be rechecked.')
+      const note = nonempty
+        .max(4000)
+        .optional()
+        .parse(feedback || undefined)
+      if (req.body.target) correctTarget(r, req.body.target, req.actor)
+      r.rework = [note, ...(r.review?.blockers || [])].filter(Boolean).join('\n').slice(0, 7000)
+      const failedExtra = r.evidence?.some(
+        (e) => e.id === r.supplement && e.tree === r.previewTree && e.error,
+      )
+      r.expand = !!r.config.verification.browser && (!req.body.target || !!note || !!failedExtra)
+      r.status = 'Queued'
+      r.error = null
+      delete r.checkpoint
+      delete r.review
+      park(r)
+    } else if (action === 'resume' && r.status === 'Queued' && r.recovery?.retryAt > Date.now()) {
+      r.recovery.retryAt = Date.now()
+    } else if (action === 'visual-check') {
       if (req.actor.role !== 'admin')
         return res.status(403).json({ error: 'Only admins can change a stage check.' })
-      if (
-        req.body.expected !== r.updated ||
-        r.base ||
-        r.history.length ||
-        r.intake ||
-        r.benchmark ||
-        r.status !== 'Blocked' ||
-        r.blockedFrom !== 'Queued'
-      )
-        throw Error('Only blocked runs that have never started can change visual checks.')
+      if (req.body.expected !== r.updated || !canSchedule(r))
+        throw Error('Only incoming or blocked runs that have never started can change visual checks.')
       const step = z.number().int().nonnegative().parse(req.body.step)
       if (!groups(r).flat().includes(step)) throw Error('Choose an enabled stage.')
       const agent = r.config.agents[step]
@@ -790,26 +839,43 @@ app.post('/api/:fid/runs/:rid', async (req, res) => {
       else {
         r.status = 'Cancelled'
         delete r.questions
+        stopBlockedClock(r)
         delete r.blockedFrom
         delete r.blockers
       }
     } else if (action === 'approve' && r.status === 'Waiting') {
+      if (!r.intake && (r.reviewGate || beforeShip(r)) && reviewProblem(r)) throw Error(reviewProblem(r))
+      if (beforeShip(r)) validateEvidence(r, req.body)
       if (r.intake && req.body.shipDraft) throw Error('Approve intake separately from publishing.')
       if (r.intake && f.runs.filter((item) => ['Queued', 'Blocked'].includes(item.status)).length >= 50)
         throw Error('Queue full')
-      if (r.intake && r.proposal?.dependsOn) {
-        const target = f.runs.find((item) => item.number === r.proposal.dependsOn)
-        if (target?.status !== 'Completed') {
-          const queued = { ...r, status: 'Queued', intake: false, activity: [...(r.activity || [])] }
-          addBlockers(
-            f,
-            queued,
-            [{ run: r.proposal.dependsOn, reason: 'Dependency approved with the follow-up.' }],
-            req.actor.name,
+      if (r.intake) {
+        const suggested = issueDependencies(f, r)
+        const links = z.array(z.unknown()).max(12).default([]).parse(req.body.blockers)
+        const skipped = z.array(z.string()).default([]).parse(req.body.skipIssues)
+        if ((links.length || suggested.length) && req.body.expected !== r.updated)
+          throw Error('Refresh the incoming request before setting dependencies.')
+        for (const { issue, run } of suggested) {
+          if (
+            !skipped.includes(issue) &&
+            (!run || !links.some((b) => b?.run === run && b.until === 'merged'))
           )
+            throw Error('Review the dependency on ' + issue + ' before approval.')
+        }
+        if (
+          r.proposal?.dependsOn &&
+          f.runs.find((item) => item.number === r.proposal.dependsOn)?.status !== 'Completed'
+        )
+          links.push({ run: r.proposal.dependsOn, reason: 'Dependency approved with the follow-up.' })
+        if (links.length) {
+          // Validate the complete set (including cycles) before exposing a schedulable run.
+          const queued = { ...r, status: 'Queued', intake: false, activity: [...(r.activity || [])] }
+          addBlockers(f, queued, links, req.actor.name)
           r.blockers = queued.blockers
           r.activity = queued.activity
         }
+        for (const { issue } of suggested)
+          if (skipped.includes(issue)) event(r, 'Dismissed issue dependency ' + issue, req.actor.name)
       }
       if (req.body.shipDraft === true) {
         if (
@@ -824,7 +890,9 @@ app.post('/api/:fid/runs/:rid', async (req, res) => {
         const hash = await patchHash(r)
         if (r.updated !== stamp || r.status !== 'Waiting')
           throw Error('Run changed. Review the patch again.')
-        r.shipDraft = { by: req.actor.name, hash }
+        validateEvidence(r, req.body)
+        const description = nonempty.max(50000).optional().parse(req.body.description)
+        r.shipDraft = { by: req.actor.name, hash, description }
         event(r, 'Authorized draft PR after Ship', req.actor.name, { hash })
       }
       r.history.push({
@@ -850,7 +918,16 @@ app.post('/api/:fid/runs/:rid', async (req, res) => {
     } else if (action === 'retry' && ['Failed', 'Cancelled', 'Waiting'].includes(r.status)) {
       if (r.intake) throw Error('Approve or cancel the incoming request.')
       if (feedback) nonempty.max(8000).parse(feedback)
-      if (r.status === 'Waiting') revise(r)
+      if (r.status === 'Waiting' || (r.reviewGate && feedback?.trim())) {
+        revise(r)
+        delete r.reviewGate
+        delete r.review
+        delete r.rework
+        delete r.shipDraft
+        r.corrections = 0
+      }
+      delete r.checkpoint
+      delete r.recovery
       if (feedback?.trim())
         r.history.push({
           user: true,

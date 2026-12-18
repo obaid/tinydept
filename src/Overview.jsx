@@ -1,4 +1,4 @@
-import { needsApproval, needsPr, needsAttention, matchesRun } from './delivery'
+import { deliveryStatus, needsApproval, needsPr, needsAttention, matchesRun } from './delivery'
 import { together } from './groups'
 import React, { useState } from 'react'
 import {
@@ -53,7 +53,26 @@ export function NewRun() {
 }
 export function Attention() {
   const { f, go } = useApp()
-  const items = f.runs.filter(needsAttention).sort((a, b) => b.updated - a.updated)
+  const items = f.runs
+    .filter(
+      (r) =>
+        needsAttention(r) &&
+        !(
+          r.status === 'Blocked' &&
+          (!r.mergeWait || /to publish a linked PR|is awaiting merge/.test(r.mergeWait)) &&
+          r.blockers?.every((b) => {
+            const parent = f.runs.find((item) => item.id === b.id)
+            return (
+              parent &&
+              !['Failed', 'Cancelled'].includes(parent.status) &&
+              !parent.shipError &&
+              b.until !== 'confirmed' &&
+              !(b.until === 'merged' && parent.status === 'Completed' && !parent.pr && !parent.shipping)
+            )
+          })
+        ),
+    )
+    .sort((a, b) => b.updated - a.updated)
   if (!items.length) return null
   return (
     <section className="panel attention">
@@ -488,7 +507,7 @@ export function Table({ rows, title, recent }) {
         <span>Stage</span>
         <span>Duration</span>
         <span>Est. cost</span>
-        <span>Started</span>
+        <span>Created</span>
         <span />
       </div>
       {rows.slice(0, limit).map((r) => {
@@ -501,6 +520,12 @@ export function Table({ rows, title, recent }) {
               <span className="runId">#{r.number}</span>
               <span title={r.title}>
                 {r.title}
+                {deliveryStatus(r) && r.status !== 'Running' && r.status !== 'Blocked' && (
+                  <small className="runNow">
+                    {deliveryStatus(r)}
+                    {r.pr && ' · PR #' + r.pr.split('/').at(-1)}
+                  </small>
+                )}
                 {r.status === 'Blocked' && (
                   <small className="runNow">
                     Waiting for {r.blockers.map((b) => '#' + b.run).join(', ')}
@@ -514,7 +539,7 @@ export function Table({ rows, title, recent }) {
               </span>
             </span>
             <span>
-              <Status questions={r.questions?.length} s={needsPr(r) ? 'Waiting' : r.status} />
+              <Status questions={r.questions?.length} s={r.status} />
             </span>
             <span className="stage" title={names}>
               {r.agentNames?.length === 1 ? (

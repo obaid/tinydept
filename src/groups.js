@@ -28,3 +28,19 @@ export function groups(r) {
 export function group(r) {
   return groups(r).find((g) => g.includes(r.step)) || []
 }
+
+// A policy belongs to a run's frozen blueprint, including any skipped stages.
+export function verificationSteps(r) {
+  const plan = groups(r)
+  const agents = r.config.agents
+  const lastWrite = plan.findLastIndex((g) => g.some((i) => agents[i].write))
+  const review = plan[lastWrite + 1]
+  if (lastWrite < 0 || !review || review.some((i) => agents[i].stage.toLowerCase() === 'ship'))
+    return null
+  const writer = plan[lastWrite]
+  const spec = plan
+    .slice(0, lastWrite)
+    .flat()
+    .find((i) => !agents[i].write && /^spec$/i.test(agents[i].stage))
+  return { writer, review, spec }
+}

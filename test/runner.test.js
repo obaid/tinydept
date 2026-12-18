@@ -482,7 +482,19 @@ test('Ship opens a draft after owner opt-in, binds approval to the revision, and
   await api(path, { action: 'approve', expected: r.updated, shipDraft: true }, 'POST', 400)
   await api(path, { action: 'approve', expected: r.updated })
   r = await until(path, 'Waiting')
-  await api(path, { action: 'approve', expected: r.updated, shipDraft: true })
+  await api(
+    path,
+    { action: 'approve', expected: r.updated, shipDraft: true, evidenceId: 'stale' },
+    'POST',
+    400,
+  )
+  await api(path, {
+    action: 'approve',
+    expected: r.updated,
+    shipDraft: true,
+    description: 'Reviewed at the gate',
+    evidenceId: null,
+  })
   r = await until(path, 'Completed')
   for (let i = 0; i < 80 && r.shipping; i++) {
     await wait(100)
@@ -527,6 +539,8 @@ test('Ship opens a draft after owner opt-in, binds approval to the revision, and
   await step('sync-pr')
   await step('approve-pr')
   change({ statusCheckRollup: [{ name: 'Build', status: 'IN_PROGRESS' }] })
+  await step('merge-pr', {}, 400)
+  change({ statusCheckRollup: [{ name: 'Build', conclusion: 'FAILURE' }] })
   await step('merge-pr', {}, 400)
   change({ statusCheckRollup: [{ name: 'Build', conclusion: 'SUCCESS' }] })
   await step('merge-pr')
@@ -864,7 +878,20 @@ test('Triage waits for explicit scope before Spec, including when configured alo
   assert.equal(unknown.step, 0)
   assert.deepEqual((await api(id)).runs.find((r) => r.id === unknown.id).agentNames, ['River'])
   assert.match(unknown.questions[0].question, /outcome/)
+  assert.equal(
+    unknown.activity.filter((a) => a.text.includes('Triage validation · invalid JSON')).length,
+    2,
+  )
   await api(fallback, { action: 'cancel' })
+  const repaired = await launch('Repair handoff')
+  const fixed = await until(repaired, 'Waiting')
+  assert.equal(fixed.step, 1)
+  assert.equal(fixed.history[0].outcome, 'Repair handoff')
+  assert.equal(
+    fixed.activity.filter((a) => a.text.includes('Triage validation · outcome is not a quote')).length,
+    1,
+  )
+  await api(repaired, { action: 'cancel' })
   const clear = await launch('Change the hero heading to “Answer every call” and keep the layout.')
   const ready = await until(clear, 'Waiting')
   assert.equal(ready.step, 1)
@@ -928,6 +955,8 @@ test('merged blockers verify the PR and fetch its target without moving local HE
   }
   await restartWith({})
   await blocked('awaiting merge')
+  await restartWith({ state: 'CLOSED' })
+  await blocked('closed without merging')
   const merged = { state: 'MERGED', isDraft: false, mergeCommit: { oid: merge } }
   await restartWith({ ...merged, headRefOid: '0'.repeat(40) })
   await blocked('no longer matches')
@@ -984,6 +1013,7 @@ test(
     assert.ok(r.activity.some((e) => e.text.includes('Completed · Visual check')))
     assert.equal(r.evidence.length, 1)
     assert.equal(r.evidence[0].tree, r.previewTree)
+    assert.ok(r.evidence[0].timings.app >= 0 && r.evidence[0].timings.browser > 0)
     const url = path + '/preview'
     for (const ext of ['png', 'webm']) {
       const res = await fetch(base + url + '/' + r.evidence[0].id + '.' + ext, {
@@ -1002,6 +1032,7 @@ test(
     await api(url, { action: 'capture', expected, check: { path: '/', steps: 'expect Missing' } })
     r = await api(path)
     assert.match(r.evidence.at(-1).error, /Step 1 failed/)
+    assert.equal(r.evidence.at(-1).failure, 'check')
     assert.equal(r.updated, expected)
     assert.equal(r.status, 'Waiting')
   },
@@ -1054,4 +1085,57 @@ test('uploads stay scoped, survive a restart and reach both CLI bridges without 
   await until(url, 'Waiting')
   assert.doesNotMatch(await api(url + '/patch'), /brief\.md|design\.png|only within a reference/)
   await api(url, { action: 'cancel' })
+})
+
+test('issue approval validates all blockers atomically and preserves pre-checkout video setup', async () => {
+  const { id } = await api('factories', { name: 'Intake review', repo, cli: 'codex' })
+  const hook = await api(id + '/automations', {
+    name: 'Issues',
+    kind: 'GitHub',
+    secretRef: 'FOUNDRY_HOOK_TEST',
+    scope: 'example/project',
+    prompt: '',
+    hours: 1,
+    enabled: true,
+  })
+  const issue = async (number, body = '') => {
+    const payload = {
+      repository: { full_name: 'example/project' },
+      action: 'opened',
+      issue: { number, title: 'Request ' + number, body },
+    }
+    const created = await api('hooks/' + hook.id, payload, 'POST', 200, {
+      'x-github-event': 'issues',
+      'x-hub-signature-256':
+        'sha256=' + createHmac('sha256', 'secret').update(JSON.stringify(payload)).digest('hex'),
+    })
+    return id + '/runs/' + created.id
+  }
+  const parent = await issue(82)
+  await api(parent, { action: 'approve' })
+  const path = await issue(83, 'Depends on #82')
+  const initial = await api(path)
+  const change = {
+    action: 'visual-check',
+    step: 0,
+    check: { path: '/', steps: 'expect Start', video: true },
+  }
+  await api(path, { ...change, expected: initial.updated })
+  const expected = (await api(path)).updated
+  const blocker = { run: 1, until: 'merged', reason: 'Depends on #82' }
+  const approve = { action: 'approve', expected, blockers: [blocker] }
+  await api(path, { action: 'approve', expected }, 'POST', 400)
+  await api(path, { ...approve, expected: initial.updated }, 'POST', 400)
+  await api(path, { ...approve, blockers: [blocker, { ...blocker, run: 2 }] }, 'POST', 400)
+  assert.equal((await api(path)).blockers, undefined)
+  await api(path, approve)
+  const waiting = await api(path)
+  assert.equal(waiting.status, 'Blocked')
+  assert.ok(waiting.blockedAt && !waiting.base && !waiting.worktree && !waiting.firstStarted)
+  assert.equal(waiting.history[0].approvedGroup, 'Intake')
+  assert.equal(waiting.blockers[0].until, 'merged')
+  await api(path, { ...change, expected: waiting.updated, check: { ...change.check, mobile: true } })
+  assert.equal((await api(path)).config.agents[0].visual.mobile, true)
+  await api(path, { action: 'cancel' })
+  await api(parent, { action: 'cancel' })
 })

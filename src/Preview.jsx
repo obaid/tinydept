@@ -1,3 +1,4 @@
+import { canSchedule } from './delivery'
 import React, { useState, useEffect } from 'react'
 import {
   ArrowUpRight,
@@ -40,8 +41,9 @@ export function CheckFields({ value, set }) {
       <p>
         Up to 24 lines. Use <code>click Sign in</code>, <code>click-css #submit</code>,{' '}
         <code>fill #title = Example</code>, <code>expect</code> for partial text, <code>exact</code> for
-        full text or <code>reload</code>. Steps and media are saved. Use <code>{'{{testEmail}}'}</code>{' '}
-        and <code>{'{{testPassword}}'}</code> for disposable accounts.
+        full text or <code>reload</code>. Try <code>press Escape</code>, <code>focused Settings</code>{' '}
+        and <code>fit</code> for keyboard and layout checks. Steps and media are saved. Use{' '}
+        <code>{'{{testEmail}}'}</code> and <code>{'{{testPassword}}'}</code> for disposable accounts.
       </p>
       <Toggle value={value.mobile} set={(mobile) => set({ ...value, mobile })}>
         Mobile width · 390 px
@@ -121,6 +123,15 @@ function ScheduledChecks({ run, refresh }) {
         </details>
       )}
     </section>
+  )
+}
+function Timings({ times }) {
+  if (!times) return null
+  return (
+    <p className="small">
+      Docker &amp; files {times.startup} ms · App ready {times.app} ms
+      {times.browser != null && ' · Browser & recording ' + times.browser + ' ms'}
+    </p>
   )
 }
 function Media({ path, video }) {
@@ -249,7 +260,17 @@ function Evidence({ path, item, stale }) {
         video={video}
       />
       {stale && <p role="alert">From an earlier or separate stage snapshot</p>}
-      {item.error && <p role="alert">{item.error}</p>}
+      <Timings times={item.timings} />
+      {item.error && (
+        <p role="alert">
+          {item.failure === 'timeout'
+            ? 'Timeout · '
+            : item.failure === 'preview'
+              ? 'Preview error · '
+              : ''}
+          {item.error}
+        </p>
+      )}
       <VerificationSteps item={item} />
       <details>
         <summary>
@@ -267,6 +288,7 @@ export function Preview({ run, refresh }) {
   const path = f.id + '/runs/' + run.id + '/preview'
   const [session, setSession] = useState({})
   const [error, fail] = useState('')
+  const [retryAction, retry] = useState('')
   const [busy, loading] = useState('')
   const [plan, setPlan] = useState(defaultCheck)
   const [selected, select] = useState('')
@@ -291,15 +313,7 @@ export function Preview({ run, refresh }) {
     const t = setTimeout(() => setSession({}), Math.max(0, session.expires - Date.now()))
     return () => clearTimeout(t)
   }, [session.expires])
-  if (
-    run.config &&
-    !run.base &&
-    run.status === 'Blocked' &&
-    run.blockedFrom === 'Queued' &&
-    !run.intake &&
-    !run.benchmark &&
-    !run.history.length
-  )
+  if (run.config && canSchedule(run))
     return <ScheduledChecks key={run.updated} run={run} refresh={refresh} />
   if (!canStart && !item) return null
   async function act(action) {
@@ -313,6 +327,7 @@ export function Preview({ run, refresh }) {
         refresh()
       }
     } catch (e) {
+      retry(action)
       fail(e.message)
     } finally {
       loading('')
@@ -354,6 +369,7 @@ export function Preview({ run, refresh }) {
               Docker
             </p>
           )}
+          {live && <Timings times={session.timings} />}
           <details>
             <summary>
               <Camera /> Visual check
@@ -377,7 +393,16 @@ export function Preview({ run, refresh }) {
         </>
       )}
       {busy === 'capture' && <p role="status">Running browser steps in Chromium…</p>}
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert">
+          {error}{' '}
+          {retryAction && (
+            <button type="button" className="link" disabled={!!busy} onClick={() => act(retryAction)}>
+              Retry {retryAction === 'capture' ? 'check' : 'preview'}
+            </button>
+          )}
+        </p>
+      )}
       {items.length > 1 && (
         <Select label="Visual evidence" value={item.id} onChange={select}>
           {items

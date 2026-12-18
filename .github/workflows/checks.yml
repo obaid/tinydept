@@ -33,6 +33,8 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           npm run test:browser
+          docker pull node:24-bookworm-slim
+          npm run test:verification
       - if: matrix.suite == 'isolated'
         run: |
           npm run worker:build

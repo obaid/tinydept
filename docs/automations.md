@@ -44,7 +44,7 @@ This option uses the GitHub CLI on the machine running the project. It needs acc
 6. Under **Issues to pick up**, leave **All issues** selected or choose **Specific labels**. [Choose labels](#choose-github-labels) if you want to triage issues on GitHub first.
 7. Leave **Enabled** on and select **Save changes**. Wait for **Connected** and a last-check time. Each project supports one local poller.
 8. Open a **new** issue on the connected repository. Use a title such as “Test intake — no code changes” and leave it open. If you set a filter, add one of your chosen labels. Choose **Check now** or wait one interval.
-9. In **Inbox → Approvals**, open the matching **Intake approval** and select **Review**. Check the issue number, link and request. Select **Approve** to start work. For a test, choose **Cancel run** and close the test issue on GitHub yourself.
+9. In **Inbox → Approvals**, open the matching **Intake approval** and select **Review**. Check the issue number, link and request. Select **Approve** to start work. For a [dependent issue](dependencies.md), check its proposed merge blocker and choose **Approve and wait**. For a test, choose **Cancel run** and close the test issue on GitHub yourself.
 
 **What gets picked up?** With **All issues**, only new issues still open at check time. Pull requests are skipped. A restart catches up on open issues since the previous check. Turning **Enabled** off and back on skips issues opened and labels applied during the pause.
 

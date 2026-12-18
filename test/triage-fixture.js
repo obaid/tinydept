@@ -20,6 +20,8 @@ export function triageResponse(prompt, report) {
       ],
     })
   }
+  if (task === 'Repair handoff' && !prompt.includes('Repair the handoff.'))
+    return JSON.stringify({ factoryTriage: { outcome: 'invented fix', report } })
   if (task === 'Unconfirmed scope') return 'I assume this is a pricing fix.'
   return JSON.stringify({ factoryTriage: { outcome: hero ? 'Visual redesign' : task, report } })
 }

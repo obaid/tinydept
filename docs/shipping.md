@@ -7,8 +7,12 @@ A completed run, a merged pull request, a live deployment and a better product a
 | Your goal | What to select |
 | --- | --- |
 | Keep the change local | **Approve** or **Approve without PR**. Inspect it under **Review changes → Download patch**. |
-| Open a draft after Ship | At the final review, the owner can use **Approve and create draft PR** or **Approve and create draft after Ship**. Check the destination in the confirmation. |
-| Edit the description first | Complete the run locally. On an eligible completed run, open **Ship to GitHub**, edit the description and select **Create draft PR**. |
+| Open a draft after Ship | At the final review, the owner can use **Approve and create draft PR**. Check the destination in the confirmation. |
+| Publish later | Complete the run locally. On an eligible completed run, open **Ship to GitHub**, edit the description and select **Create draft PR**. |
+
+Both paths let you edit and preview the PR description. Check the listed browser steps against the patch and add the test commands you ran yourself. If the evidence changed, copy any edits you want to keep, then refresh the draft. **Close #… when merged** adds a closing reference for the source issue. Leave it unchecked to link the issue and track deployment separately. Review any closing keywords you add by hand.
+
+The run shows **Local patch** before publication, **Draft awaiting approval** after a draft opens, **Merged** after a verified merge and **Released** with deployment evidence. Use the PR link beside the run title to inspect it on GitHub.
 
 Draft delivery requires a GitHub repository, a signed-in GitHub CLI with push access, an eligible patch and a factory that allows publishing. The combined approval action also needs a standalone, read-only final Ship stage with no gate of its own. A Ship report alone is a proposal. Look for a linked PR number to confirm publication.
 

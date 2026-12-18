@@ -1,11 +1,81 @@
+import { reviewProblem, draftText, sourceIssue, needsVideo } from './delivery'
 import Markdown from './Markdown'
 import React, { useState } from 'react'
 import { GitPullRequest, ArrowUpRight } from '@phosphor-icons/react'
 import { useApp, api } from './common'
 
+export function DraftEditor({ r, gate, primary, disabled, submit }) {
+  const { f, busy } = useApp()
+  const issue = sourceIssue(r, f.github)
+  const latest = r.evidence?.at(-1)?.id || null
+  const [evidenceId, setId] = useState(latest)
+  const [text, setText] = useState(() => draftText(r))
+  const [close, setClose] = useState(false)
+  const description = [text.trim(), issue && (close ? 'Closes ' : 'Refs ') + issue]
+    .filter(Boolean)
+    .join('\n\n')
+  const stale = latest !== evidenceId
+  const label = gate ? 'Approve and create draft PR' : 'Create draft PR'
+  return (
+    <section className="draftEditor">
+      <label>
+        PR description
+        <textarea rows={6} maxLength={49000} value={text} onChange={(e) => setText(e.target.value)} />
+      </label>
+      {issue && (
+        <label className="flex">
+          <input type="checkbox" checked={close} onChange={(e) => setClose(e.target.checked)} />
+          Close {issue} when merged
+        </label>
+      )}
+      <details className="entry">
+        <summary>Preview PR description</summary>
+        <Markdown>{description}</Markdown>
+      </details>
+      {stale && (
+        <p className="warning">
+          Evidence changed.{' '}
+          <button
+            className="link"
+            onClick={() => {
+              setText(draftText(r))
+              setId(latest)
+            }}
+          >
+            Replace draft with latest evidence
+          </button>
+        </p>
+      )}
+      {needsVideo(r) && (
+        <p className="warning">
+          Record a passing video with browser steps on this patch before publishing.
+        </p>
+      )}
+      <button
+        className={primary ? 'btn primary' : 'btn'}
+        disabled={busy || disabled || !!reviewProblem(r) || !text.trim() || stale || needsVideo(r)}
+        onClick={() => {
+          if (
+            confirm(
+              (gate ? 'Approve this patch and allow Ship to push' : 'Push') +
+                ' a branch and open a draft PR on ' +
+                f.github +
+                ' against ' +
+                r.branch +
+                '? You will review the PR separately.',
+            )
+          )
+            submit({ description, evidenceId })
+        }}
+      >
+        <GitPullRequest />
+        {label}
+      </button>
+    </section>
+  )
+}
 export function Shipping({ run: r, path, refresh }) {
   const { root, f, perform, busy, displayName } = useApp()
-  const [description, setDescription] = useState(() => r.history.findLast((h) => !h.user)?.text || '')
   const [proof, setProof] = useState('')
   const p = r.pull
   const owner = root.actor.owner
@@ -38,36 +108,7 @@ export function Shipping({ run: r, path, refresh }) {
             approve it separately.
           </p>
           {r.shipError && <p className="warning">{r.shipError}</p>}
-          <label>
-            PR description
-            <textarea
-              rows={7}
-              value={description}
-              maxLength={50000}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </label>
-          {description && (
-            <details className="entry">
-              <summary>Preview PR description</summary>
-              <Markdown>{description}</Markdown>
-            </details>
-          )}
-          <button
-            className="btn"
-            disabled={busy || !description.trim()}
-            onClick={() => {
-              if (
-                confirm(
-                  'Push a branch and create a draft PR on ' + f.github + ' against ' + r.branch + '?',
-                )
-              )
-                act('publish', { description })
-            }}
-          >
-            <GitPullRequest />
-            Create draft PR
-          </button>
+          <DraftEditor key={r.id} r={r} submit={(extra) => act('publish', extra)} />
         </details>
       )
     )

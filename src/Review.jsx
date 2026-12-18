@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react'
 import { Code, DownloadSimple, ArrowLeft, ArrowRight } from '@phosphor-icons/react'
 import { filesFromPatch } from './diff'
 import { group } from './groups'
+import { latestChecks } from './delivery'
 import AgentAvatar from './AgentAvatar'
 import Markdown from './Markdown'
 import { api } from './common'
@@ -189,6 +190,157 @@ export function ChangeReview({ path, number }) {
         ) : (
           <p>No file changes in this patch.</p>
         ))}
+    </section>
+  )
+}
+
+export function VerificationReport({ run: r }) {
+  const plan = r.plan
+  const current = r.review?.tree === r.previewTree ? r.review : null
+  const tests = r.checks?.at(-1)
+  const tested = tests && tests.tree === r.previewTree
+  if (!plan && !tests) return null
+  const checks = latestChecks(r)
+  const failed = !!current?.blockers.length || (tested && tests.exit !== 0) || !!checks.at(-1)?.error
+  const phase = failed
+    ? 'Changes needed'
+    : current
+      ? 'Review complete'
+      : tested
+        ? 'Review in progress'
+        : 'Verification plan'
+  return (
+    <section className="proofBoard" aria-label="Verification summary">
+      <div className="between wrap">
+        <h3>{phase}</h3>
+        <small>
+          {r.previewTree?.slice(0, 10)}
+          {r.corrections
+            ? ' · ' + r.corrections + ' automatic ' + (r.corrections === 1 ? 'revision' : 'revisions')
+            : ''}
+        </small>
+      </div>
+      {current?.blockers.length > 0 && (
+        <div role="alert" className="warning">
+          <b>Blocking findings</b>
+          <ul>
+            {current.blockers.map((text, i) => (
+              <li key={i}>{text}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {r.rework && !current && (
+        <details>
+          <summary>{r.reviewGate ? 'Recheck requested' : 'Sent back to implementation'}</summary>
+          <pre>{r.rework}</pre>
+        </details>
+      )}
+      <div className="proofList">
+        {plan?.criteria.map(({ criterion, check }, i) => {
+          const result = current?.results.find((x) => x.id === i + 1)
+          return (
+            <details key={i} open={result && result.status !== 'pass' ? true : undefined}>
+              <summary>
+                <span className="proofFlag" data-state={result?.status}>
+                  {result?.status || 'Planned'}
+                </span>
+                {criterion}
+              </summary>
+              <p>{check}</p>
+              {result && <p>{result.evidence}</p>}
+            </details>
+          )
+        })}
+      </div>
+      <div className="proofList">
+        {tests ? (
+          <details open={tested && tests.exit !== 0 ? true : undefined}>
+            <summary>
+              <span
+                className="proofFlag"
+                data-state={tested ? (tests.exit === 0 ? 'pass' : 'fail') : ''}
+              >
+                {!tested ? 'Previous' : tests.exit === 0 ? 'Passed' : 'Failed'}
+              </span>
+              {tests.command} · Exit {tests.exit} · {(tests.duration / 1000).toFixed(1)}s
+            </summary>
+            <p>
+              {tests.image} · {tests.tree.slice(0, 10)} · {new Date(tests.at).toLocaleString()}
+            </p>
+            <pre>{tests.output || 'No console output'}</pre>
+          </details>
+        ) : (
+          <p>Required test · {r.config.verification?.command}</p>
+        )}
+        {checks.length ? (
+          checks.map((item) => (
+            <details key={item.id}>
+              <summary>
+                <span
+                  className="proofFlag"
+                  data-state={item.error ? 'fail' : item.plan.steps ? 'pass' : ''}
+                >
+                  {item.error ? 'Failed' : item.plan.steps ? 'Passed' : 'Captured'}
+                </span>
+                {item.stage} · {item.plan.mobile ? '390px' : 'Desktop'} ·{' '}
+                {item.plan.video ? 'Video' : 'Screenshot'}
+              </summary>
+              <p>{new Date(item.at).toLocaleString()}</p>
+              {item.error && <p>{item.error}</p>}
+              <pre>{item.plan.path + '\n' + item.plan.steps}</pre>
+            </details>
+          ))
+        ) : (
+          <p>{plan?.browser ? 'Browser steps pending' : 'No browser evidence for this revision'}</p>
+        )}
+        {plan?.browser && (
+          <details>
+            <summary>Generated browser plan</summary>
+            <pre>{plan.browser.path + '\n' + plan.browser.steps}</pre>
+          </details>
+        )}
+      </div>
+      {current?.risks.length > 0 && (
+        <div>
+          <b>Remaining risks</b>
+          <ul>
+            {current.risks.map((text, i) => (
+              <li key={i}>{text}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {r.checks?.length > 1 && (
+        <details>
+          <summary>Previous checks ({r.checks.length - 1})</summary>
+          {r.checks.slice(0, -1).map((t) => (
+            <details key={t.at}>
+              <summary>
+                {t.tree.slice(0, 10)} · {t.command} · Exit {t.exit}
+              </summary>
+              <pre>{t.output}</pre>
+            </details>
+          ))}
+        </details>
+      )}
+      {!!r.reviews?.some((x) => x !== r.review && x.at !== current?.at && x.blockers.length > 0) && (
+        <details>
+          <summary>Earlier findings</summary>
+          {r.reviews
+            .filter((x) => x.at !== current?.at && x.blockers.length)
+            .map((x) => (
+              <div key={x.at}>
+                <strong>{x.tree.slice(0, 10)}</strong>
+                <ul>
+                  {x.blockers.map((t, i) => (
+                    <li key={i}>{t}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+        </details>
+      )}
     </section>
   )
 }

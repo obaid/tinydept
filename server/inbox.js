@@ -45,14 +45,26 @@ export function checkScope(text, r) {
       return { text: report, outcome }
     }
   }
+  const failure = !result
+    ? 'invalid JSON'
+    : !result.success
+      ? 'missing or invalid handoff fields'
+      : 'outcome is not a quote from the request or a decision'
+  const subject = r.prompt
+    .split('\n')[0]
+    .replace(/^GitHub #\d+ · /, '')
+    .slice(0, 140)
   return {
+    failure,
     questions: [
       {
         step: r.step,
         options: [],
-        question: 'What outcome should this task achieve, and what should stay unchanged?',
+        question: 'For “' + subject + '”, which specific outcome should the next stage deliver?',
         evidence:
-          'Triage could not confirm the intended scope. Describe the result you want before the next stage starts.',
+          'Triage could not validate its handoff (' +
+          failure +
+          '). Give one observable acceptance criterion.',
       },
     ],
   }
@@ -70,9 +82,12 @@ function unfence(text) {
     .replace(/\s*```$/, '')
 }
 
+export function mentionsQuestions(text) {
+  return /"factoryQuestions"\s*:/.test(text) || /^\s*\{\s*["']?factoryQuestions\b/i.test(unfence(text))
+}
 export function parseQuestions(text, step) {
   const raw = unfence(text)
-  if (!/"factoryQuestions"\s*:/.test(raw)) return []
+  if (!mentionsQuestions(raw)) return []
   try {
     const prompts = batch.parse(JSON.parse(raw).factoryQuestions)
     return prompts.map((q) => ({ ...q, step }))

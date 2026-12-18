@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { parse } from 'yaml'
 import { z } from 'zod'
+import { verificationSteps } from '../src/groups.js'
 import { blueprints, configuredAgents } from '../src/blueprints.js'
 export const stages = ['Triage', 'Spec', 'Implement', 'Review', 'Ship']
 export const agentNames = ['Scout', 'Quill', 'Patch', 'Lens', 'Comet']
@@ -92,9 +93,11 @@ export const visualCheck = z.object({
           v
             .split('\n')
             .every((s) =>
-              /^(?:(?:click|click-css|expect|exact) .+|fill .+ = .+|reload)$/.test(s.trim()),
+              /^(?:(?:click|click-css|expect|exact|focused|focus|focus-css|disabled|enabled|visible|hidden) .+|press (?:Tab|Shift\+Tab|Enter|Space|Escape|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)|(?:fill|value) .+ = .+|reload|fit)$/.test(
+                s.trim(),
+              ),
             )),
-      'Use up to 24 lines of click, click-css, fill, expect, exact or reload.',
+      'Use up to 24 lines of click, click-css, fill, expect, exact, press, focus, focus-css, focused, disabled, enabled, visible, hidden, value, fit or reload.',
     ),
   video: z.boolean().default(false),
   mobile: z.boolean().default(false),
@@ -105,6 +108,14 @@ export const config = z.preprocess(
     .object({
       maxConcurrentRuns: z.number().int().min(1).max(4),
       holdForReview: z.boolean(),
+      requireVideo: z.boolean().optional(),
+      verification: z
+        .object({
+          command: nonempty.max(512),
+          cycles: z.number().int().min(0).max(3).default(2),
+          browser: z.boolean().default(false),
+        })
+        .optional(),
       preview: z
         .object({ command: nonempty.max(512), port: z.number().int().min(1024).max(65535) })
         .optional(),
@@ -189,6 +200,12 @@ export const config = z.preprocess(
       }
       if (!c.agents.some((a) => a.enabled && !a.optional))
         ctx.addIssue({ code: 'custom', message: 'Keep at least one required stage enabled.' })
+      if (c.verification && !verificationSteps({ config: c }))
+        ctx.addIssue({
+          code: 'custom',
+          message:
+            'For required checks, follow the final editing group with a read-only review group before Ship.',
+        })
       let width = 0
       for (const a of c.agents) {
         if (a.parallel && (!width || width >= 4))

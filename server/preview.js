@@ -125,6 +125,7 @@ function gateway(name, port, host) {
 }
 
 export async function launchPreview({ repo, tree, config = {}, signal }) {
+  const started = Date.now()
   const { command = 'npm start', port = 3000 } = config
   if (!/^[a-f0-9]{40,64}$/.test(tree) || !Number.isInteger(port) || !/^\w[\w.:/@-]*$/.test(image))
     throw Error('Invalid preview configuration.')
@@ -146,74 +147,8 @@ export async function launchPreview({ repo, tree, config = {}, signal }) {
     app?.kill()
   }
   try {
-    signal?.throwIfAborted()
-    await exec(
-      'docker',
-      [
-        'run',
-        '-d',
-        '--rm',
-        '--pull=never',
-        '--name',
-        name,
-        '--network=none',
-        '--user=1000:1000',
-        '--cap-drop=ALL',
-        '--security-opt=no-new-privileges',
-        '--read-only',
-        '--memory=1g',
-        '--cpus=1',
-        '--pids-limit=192',
-        '--tmpfs=/tmp:rw,nosuid,nodev,size=512m,mode=1777',
-        '-e',
-        'HOME=/tmp',
-        '-e',
-        'PORT=' + port,
-        '-e',
-        'npm_config_offline=true',
-        '-w',
-        '/tmp',
-        '--entrypoint',
-        'sleep',
-        image,
-        '920',
-      ],
-      { timeout: 20000 },
-    ).catch(() => {
-      throw Error('Start Docker and make sure the local preview image is installed: ' + image)
-    })
-    const abort = AbortSignal.timeout(45000)
-    const loading = signal ? AbortSignal.any([abort, signal]) : abort
-    loading.throwIfAborted()
-    // Export only committed/staged Git objects. Never bind-mount a project, home or Docker socket.
-    const archive = spawn(
-      'git',
-      [
-        '-C',
-        repo,
-        '-c',
-        'core.hooksPath=/dev/null',
-        'archive',
-        '--format=tar',
-        tree,
-        '--',
-        '.',
-        ...['.env*', '.factory', '.npmrc', '.netrc', '*.pem', '*.key', '.git-credentials'].map(
-          (s) => ':(exclude,glob,icase)**/' + s,
-        ),
-      ],
-      { stdio: ['ignore', 'pipe', 'ignore'], signal: loading },
-    )
-    const extract = spawn('docker', ['exec', '-i', name, 'tar', '-xf', '-'], {
-      stdio: ['pipe', 'ignore', 'ignore'],
-      signal: loading,
-    })
-    const [a, b] = await Promise.all([
-      once(archive, 'close'),
-      once(extract, 'close'),
-      pipeline(archive.stdout, extract.stdin),
-    ])
-    if (a[0] || b[0]) throw Error('Could not load the Git snapshot into the preview.')
+    const loading = await loadSnapshot({ repo, tree, name, signal, port, image, lifetime: 920 })
+    const loaded = Date.now()
     app = spawn('docker', ['exec', name, 'sh', '-c', command], { stdio: 'ignore' })
     app.on('error', close)
     app.on('exit', close)
@@ -240,6 +175,7 @@ export async function launchPreview({ repo, tree, config = {}, signal }) {
     server.listen(0, '127.0.0.1')
     await once(server, 'listening')
     session.url = 'http://' + host + ':' + server.address().port
+    session.timings = { startup: loaded - started, app: Date.now() - loaded }
     return session
   } catch (e) {
     await close()
@@ -248,4 +184,79 @@ export async function launchPreview({ repo, tree, config = {}, signal }) {
 }
 export function closePreviews() {
   return Promise.all([...sessions].map((s) => s.close()))
+}
+
+// Tests and previews use identical archive exclusions and sandbox limits.
+export async function loadSnapshot({ repo, tree, name, signal, port = 0, image, lifetime }) {
+  if (!/^[a-f0-9]{40,64}$/.test(tree) || !/^\w[\w.:/@-]*$/.test(image))
+    throw Error('Invalid snapshot or Docker image.')
+  signal?.throwIfAborted()
+  await exec(
+    'docker',
+    [
+      'run',
+      '-d',
+      '--rm',
+      '--pull=never',
+      '--name',
+      name,
+      '--network=none',
+      '--user=1000:1000',
+      '--cap-drop=ALL',
+      '--security-opt=no-new-privileges',
+      '--read-only',
+      '--memory=1g',
+      '--cpus=1',
+      '--pids-limit=192',
+      '--tmpfs=/tmp:rw,nosuid,nodev,size=512m,mode=1777',
+      '-e',
+      'HOME=/tmp',
+      '-e',
+      'PORT=' + port,
+      '-e',
+      'npm_config_offline=true',
+      '-w',
+      '/tmp',
+      '--entrypoint',
+      'sleep',
+      image,
+      String(lifetime),
+    ],
+    { timeout: 20000 },
+  ).catch(() => {
+    throw Error('Start Docker and make sure the local Docker image is installed: ' + image)
+  })
+  const abort = AbortSignal.timeout(45000)
+  const loading = signal ? AbortSignal.any([abort, signal]) : abort
+  loading.throwIfAborted()
+  // Export only committed/staged Git objects. Never bind-mount a project, home or Docker socket.
+  const archive = spawn(
+    'git',
+    [
+      '-C',
+      repo,
+      '-c',
+      'core.hooksPath=/dev/null',
+      'archive',
+      '--format=tar',
+      tree,
+      '--',
+      '.',
+      ...['.env*', '.factory', '.npmrc', '.netrc', '*.pem', '*.key', '.git-credentials'].map(
+        (s) => ':(exclude,glob,icase)**/' + s,
+      ),
+    ],
+    { stdio: ['ignore', 'pipe', 'ignore'], signal: loading },
+  )
+  const extract = spawn('docker', ['exec', '-i', name, 'tar', '-xf', '-'], {
+    stdio: ['pipe', 'ignore', 'ignore'],
+    signal: loading,
+  })
+  const [a, b] = await Promise.all([
+    once(archive, 'close'),
+    once(extract, 'close'),
+    pipeline(archive.stdout, extract.stdin),
+  ])
+  if (a[0] || b[0]) throw Error('Could not load the Git snapshot into the container.')
+  return loading
 }

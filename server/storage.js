@@ -1,3 +1,4 @@
+import { recover } from './recovery.js'
 import { DatabaseSync } from 'node:sqlite'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
@@ -95,8 +96,12 @@ export function storage(home) {
         finishDiscussion(r, { error: 'Follow-up interrupted by restart. Ask again to retry.' })
         save(f, r)
       } else if (r.status === 'Running') {
-        r.status = 'Failed'
-        r.error = 'Runner interrupted. Review the checkout before retrying this stage.'
+        if (!recover(r, 'restart')) {
+          r.status = 'Failed'
+          r.error =
+            'Runner interrupted. Review the checkout and external actions before retrying this stage.'
+        }
+        if (r.started) r.elapsed += Math.max(r.started, r.activity?.at(-2)?.at || 0) - r.started
         delete r.activeSteps
         r.progress = null
         r.started = null

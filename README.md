@@ -71,6 +71,8 @@ Imagine a feedback board that forgets which request you were reading. Give the f
 | **Verify** · Lens and **Accessibility** · Echo | Two parallel reviews covering refresh behavior and keyboard focus. [Configure a browser check](docs/verification.md) to collect screenshots or video before approval. |
 | **Ship** · Comet | A change summary, rollout steps, and a rollback plan. Keep the patch local or explicitly authorize a [draft GitHub PR](docs/shipping.md). |
 
+**Make checks mandatory.** In **Settings → Run settings**, [require verified changes](docs/verification.md#require-tests-on-every-patch). Foundry plans the checks, runs the team’s tests in offline Docker, and returns blocking findings to the editor within your revision limit. Review the evidence on the exact patch before authorizing a PR. [Learn how recovery works](docs/review.md#recover-interrupted-work).
+
 After release, try the same refresh on the deployed board. If the right request opens but keyboard focus disappears, record the result and [ask for a follow-up](docs/review.md#ask-an-agent-to-find-the-next-task).
 
 ## Make the process yours
@@ -82,7 +84,7 @@ After release, try the same refresh on the deployed board. If the right request 
 
 ## Upgrading from dev-factory
 
-Existing projects need no migration. `npx dev-factory` remains available as a compatibility launcher. Both commands use the same `.factory/` folder and running dashboard. If you’re on 0.2.4 or earlier, wait for active work to finish, stop the dashboard with Ctrl+C and run `npx @obaidahmed/foundry@0.2.5` in the same project. Keep your existing MCP server name and [update its command](docs/setup.md#connect-claude-code-or-codex-to-this-factory).
+Existing projects need no migration. `npx dev-factory` remains available as a compatibility launcher. Both commands use the same `.factory/` folder and running dashboard. If you’re on 0.2.4 or earlier, wait for active work to finish, stop the dashboard with Ctrl+C and run `npx @obaidahmed/foundry@0.2.7` in the same project. Keep your existing MCP server name and [update its command](docs/setup.md#connect-claude-code-or-codex-to-this-factory).
 
 For future updates, select **Update available → Update and restart** in the local dashboard. Keep the terminal open. Foundry [checks the download](docs/setup.md#check-for-updates) and reloads the same page when the new version is ready.
 

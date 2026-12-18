@@ -4,6 +4,17 @@ A worktree is a separate working folder for a Git revision. It lets one agent ed
 
 **Choose a dependency based on what the next task needs.** A finished ticket may have a reviewed patch that nobody has merged yet.
 
+## Start from GitHub issues
+
+1. Connect [GitHub issue intake](automations.md) and submit the prerequisite first. Approve its intake so it has a run.
+2. In the dependent issue, put `Depends on #82` on its own line. You can also write `Blocked by org/repo#82` or use the full GitHub issue URL. Use the GitHub issue number here.
+3. Open **Inbox → Approvals → Review**. Check the proposed mapping. For example, issue #82 might belong to Run #4. Leave the box checked to wait for that run’s PR. To choose a different condition, uncheck it and use **Add blocker**.
+4. For a missing, ambiguous, cancelled or cross-repository match, resolve it first or explicitly ignore the suggestion and choose a manual blocker. Review that decision carefully. An ignored dependency will not hold the run.
+5. Select **Approve and wait**. Foundry saves the blockers with approval. The run stays in **Inbox → Blocked** without a checkout or an occupied slot. You can still [schedule a browser check](verification.md).
+6. Merge the prerequisite through the linked PR. Foundry checks the published revision and fetches the target branch. The dependent worktree starts from that branch once all required commits are present. A closed, unmerged PR keeps the run blocked.
+
+**Created** records intake. **First agent start** is when stage execution first begins. **Blocked for** counts time held by dependencies, including previous waits. A run can finish its pipeline and still have a local patch awaiting publication.
+
 ## Pick the release condition
 
 | The next ticket needs… | Choose | Example |

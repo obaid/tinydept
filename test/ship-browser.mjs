@@ -89,7 +89,7 @@ try {
   await wait('Spec approval')
   await click('Approve')
   await wait('Verify + Accessibility approval')
-  await take('opt-in', button('Approve and create draft after Ship'))
+  await take('opt-in', button('Approve and create draft PR'))
   await click('Close')
   await click('New run')
   await dialog.locator('textarea').fill('Follow-up that needs the first PR')

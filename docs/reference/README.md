@@ -41,7 +41,7 @@ In **New run → Advanced options**, choose **Review for improvements only** to 
 
 To use the same factory from another session, keep the dashboard running and [connect Claude Code or Codex once per project](../setup.md#connect-claude-code-or-codex-to-this-factory). The guide covers `.mcp.json`, `.codex/config.toml`, project trust and a read-only test.
 
-For a local stdio MCP client, use command `npx` and arguments `["--yes", "@obaidahmed/foundry@0.2.5", "mcp"]` in the project directory with the dashboard running. The tools are `factory_list_runs`, `factory_get_run`, `factory_get_logs`, `factory_get_blueprint`, `factory_create_run` and `factory_propose_improvement`. Supply `title`, `task`, `reason` and optionally a project run number in `dependsOn` when requesting a follow-up. See [reviewing follow-ups and choosing access](../review.md#ask-an-agent-to-find-the-next-task).
+For a local stdio MCP client, use command `npx` and arguments `["--yes", "@obaidahmed/foundry@0.2.7", "mcp"]` in the project directory with the dashboard running. The tools are `factory_list_runs`, `factory_get_run`, `factory_get_logs`, `factory_get_blueprint`, `factory_create_run` and `factory_propose_improvement`. Supply `title`, `task`, `reason` and optionally a project run number in `dependsOn` when requesting a follow-up. See [reviewing follow-ups and choosing access](../review.md#ask-an-agent-to-find-the-next-task).
 
 ### Naming agents
 
@@ -175,7 +175,7 @@ For a project with different requirements, pick any available starting pipeline 
 
 ### GitHub delivery and production feedback
 
-At the review gate before a standalone, read-only final Ship stage, the runner owner can choose **Approve and create draft after Ship**. When a downstream run is waiting for the merge, the primary action is **Approve and create draft PR**. **Approve without PR** leaves that run blocked until you publish manually through Foundry and merge. Foundry binds authorization to the reviewed patch. It pushes a dedicated branch and creates a draft when Ship finishes. Standard approval keeps publishing manual. Use **Ship to GitHub** on a completed run to edit its PR description before publishing or retry an interrupted publication. A retry reuses the saved commit and checks for an existing PR. Agents have no publishing credentials.
+At the review gate before a standalone, read-only final Ship stage, the runner owner can edit the PR description and choose **Approve and create draft PR**. This becomes the primary action when another run needs the merge. **Approve without PR** leaves that run blocked until you publish manually through Foundry and merge. Foundry binds authorization to the reviewed patch. It pushes a dedicated branch and creates a draft when Ship finishes. Standard approval keeps publishing manual. Use **Ship to GitHub** on a completed run to edit its PR description before publishing or retry an interrupted publication. A retry reuses the saved commit and checks for an existing PR. Agents have no publishing credentials.
 
 1. Open **Inbox**, select the PR and inspect **Review changes**. **Refresh GitHub** loads current checks and the revision. **Approve and mark ready** records who approved the head and base commits locally and removes draft status. It does not submit a GitHub review. Required repository reviews still apply.
 2. Refresh after checks finish. **Squash and merge** requires a separate confirmation, a matching head, an approved base, passing checks, a clean GitHub merge state and a repository that allows squash merges. It may trigger the repository's deployment pipeline. A changed head blocks delivery of the original patch. A changed base requires fresh approval.
@@ -239,7 +239,7 @@ The dashboard launches the installed CLI. The runner owner starts the flow and t
 
 - No model API key is required. The runner checks the selected account before each stage and judge, and passes a limited environment to the CLI. The CLI stores its own session credentials. The runner does not forward model API key variables. A missing CLI or unsupported sign-in stops that call. A failed judge records a scoring error. There is no automatic switch to paid API credentials or another provider.
 - **Settings → Default CLI** changes every stage and scorer for future runs. **Agents** and **Scorers** allow separate choices. **New run** can override both for one run. Models reset when switching providers. An empty model selects the CLI default. The YAML field is `cli: codex` or `cli: claude` per agent and scorer. Older definitions default to Codex.
-- Claude Code receives file search and read tools and, on editing stages, Edit and Write. This integration disables shell commands for Claude Code. Run tests independently or choose Codex for an implementation that needs the shell. Claude review and scoring receive up to 80,000 characters of staged diff as context. For a stage with dynamic tools, Claude uses restricted mode, strict explicit MCP configuration, no settings sources and disabled hooks in place of safe mode, which disables MCP. Local Codex uses the read-only or workspace-write sandbox. Containerized Codex uses the Docker sandbox and the CLI's `danger-full-access` mode inside it because nested bubblewrap cannot create namespaces with the default Docker restrictions. The CLI can access its own workspace's profile. Never run that option directly on the host.
+- Claude Code receives file search and read tools and, on editing stages, Edit and Write. This integration disables shell commands for Claude Code. Enable required verification to run the team test command in offline Docker. Use Codex if the editor needs a shell during implementation. Claude review and scoring receive up to 80,000 characters of staged diff as context. For a stage with dynamic tools, Claude uses restricted mode, strict explicit MCP configuration, no settings sources and disabled hooks in place of safe mode, which disables MCP. Local Codex uses the read-only or workspace-write sandbox. Containerized Codex uses the Docker sandbox and the CLI's `danger-full-access` mode inside it because nested bubblewrap cannot create namespaces with the default Docker restrictions. The CLI can access its own workspace's profile. Never run that option directly on the host.
 - Use a separate OS account, runner process and data directory per subscription owner. Sign-in on your laptop does not authenticate a different server. The OS keychain or credential backend must be available to the runner. Foundry accounts control dashboard access and cannot select a different person's credentials. Do not route multiple customers through one personal plan.
 - Real runs send task and repository context to the selected provider and consume usage. A sign-in check cannot confirm remaining quota or provider billing. Foundry estimates based on token rates are independent of actual charges. See [OpenAI authentication](https://developers.openai.com/codex/auth/) and [Anthropic authentication and credential use](https://code.claude.com/docs/en/legal-and-compliance).
 
@@ -268,6 +268,7 @@ For a TLS reverse proxy, set `FOUNDRY_ORIGIN` to the exact HTTPS origin without 
 | FOUNDRY_ACCOUNTS | Optional JSON accounts file |
 | FOUNDRY_ORIGIN | Optional HTTPS origin behind a proxy |
 | FOUNDRY_HOOK_* | Named provider signing secrets |
+| FOUNDRY_TEST_IMAGE | Local Docker image for required tests. Defaults to the preview image. Include needed dependencies before starting a run. |
 | FOUNDRY_MCP_* | Optional connection credentials |
 
 ### Intake
@@ -291,12 +292,12 @@ Set a unique provider signing secret in an environment variable such as `FOUNDRY
 ### Storage and recovery
 
 - One SQLite database keeps factory and run records. For the standalone team server, separate Git clones under the jobs directory contain only committed input at the time a job starts. Source working files are left alone. Each stage starts a new CLI process with previous outputs as context. Each stage independently declares write access. New workspace jobs live under `workspaces/<id>/jobs`. CLI sandboxing and separate clones do not provide VM isolation.
-- Keep the process running under a service manager for scheduled work. A factory has one to four execution slots and a queue limit of 50 at submission. Schedules run at hour intervals and catch up once after downtime. Each model call times out after 30 minutes. Interrupted jobs require manual retry. Check for orphaned workers after a hard system failure.
+- Keep the process running under a service manager for scheduled work. A factory has one to four execution slots and a queue limit of 50 at submission. Schedules run at hour intervals and catch up once after downtime. Each model call times out after 30 minutes. New local project runs resume from a safe group checkpoint when the runner restarts. The active group can run again. Standalone team jobs, older runs and interruptions during actions that may have changed external state need manual review. Check for orphaned workers after a hard system failure.
 - Stop the process before backing up the entire data directory. Retain both database and jobs for patch delivery and replay. Restore them together at the same location. Monitor disk and memory usage. There is no automatic retention policy. Diffs are limited to 10 MiB. Treat stored prompts, logs, patches and bearer tokens as sensitive. Restrict file permissions, use encrypted storage, and keep secrets outside prompts and source files.
 
 ## Verification
 
-From a clean source checkout, build the dashboard before running the CLI tests. The final two commands require Docker.
+From a clean source checkout, build the dashboard before running the CLI tests. The final four commands require Docker.
 
 ```sh
 npm ci
@@ -304,11 +305,16 @@ npm run build
 npm test
 npx playwright install chromium
 npm run test:browser
+npm run test:integrations
+docker pull node:24-bookworm-slim
+npm run test:verification
 npm run worker:build
 npm run test:isolated
 ```
 
 The integration suite uses real temporary Git repositories and SQLite, deterministic Codex and Claude Code protocol fixtures, and a local bare Git remote with a substitute GitHub CLI. Git test transport is restricted to local files. Browser tests run a separate production build with temporary data. The tests do not use live model accounts, send provider events or open real pull requests.
+
+The verification suite uses a disposable project and simulated CLI responses to test malformed output, process termination, subscription cooldowns, failed tests, rework, approval enforcement and browser assertions. It runs real tests and browser previews in Docker.
 
 The Docker suite starts two isolated workers, tests profile separation, attempts to modify read-only files and checks denied network destinations. A separate test image substitutes a deterministic coding CLI to exercise parallel execution, MCP, reviews, replay and patch handling. Production workers use the official CLIs.
 

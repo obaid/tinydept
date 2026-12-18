@@ -171,6 +171,11 @@ export async function projectMode(app, db, root, updateState) {
     configured: !!db.factories.length,
     shared: shared && {
       ...loopPreview(shared.value),
+      skills: shared.value.config.skills.map((s) => s.name),
+      tools: [
+        ...shared.value.config.tools.map((t) => t.name),
+        ...shared.value.config.mcp.map((t) => t.tool),
+      ],
       delivery: shared.value.delivery,
       stages: shared.value.config.agents.filter((a) => a.enabled).map((a) => a.stage),
       providers: [...new Set(shared.value.config.agents.map((a) => a.cli))],
@@ -284,6 +289,8 @@ export async function projectMode(app, db, root, updateState) {
           c.agents[1].gate = z.boolean().parse(body.spec)
           c.agents[3].gate = z.boolean().parse(body.review)
         }
+        if (!editable && info.scripts.includes('test') && body.verification !== false)
+          c.verification = { command: 'npm test', cycles: 2, browser: false }
         value = definition.parse({ version: 1, config: c, name: body.name, delivery: body.delivery })
         shared = { value, text: write(root, value, undefined) }
       } else if (load(root)?.text !== shared.text)

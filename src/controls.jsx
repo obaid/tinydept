@@ -1,4 +1,4 @@
-import { Findings, ChangeReview } from './Review'
+import { VerificationReport, Findings, ChangeReview } from './Review'
 import Usage from './Usage'
 import {
   Integrations,
@@ -18,8 +18,16 @@ import AgentAvatar, { suggestName } from './AgentAvatar'
 import Markdown from './Markdown'
 import { BlockerPicker, Dependencies } from './Blockers'
 import { Questions } from './Inbox'
-import { Shipping } from './Shipping'
-import { beforeShip, replayable } from './delivery.js'
+import { Shipping, DraftEditor } from './Shipping'
+import {
+  reviewProblem,
+  failedTarget,
+  needsVideo,
+  beforeShip,
+  replayable,
+  issueDependencies,
+  deliveryStatus,
+} from './delivery.js'
 import { StartingLoop, Loops, Outcome } from './Loops'
 import { Signins } from './Signins'
 import { group, clarifies, together } from './groups'
@@ -187,6 +195,68 @@ function Settings() {
       {root.project && root.actor.owner && <Integrations />}
       <section className="panel pad" id="settings-runs" tabIndex={-1}>
         <h2>Run settings</h2>
+        <Toggle
+          value={!!c.verification}
+          set={(v) =>
+            S({ ...c, verification: v ? { command: 'npm test', cycles: 2, browser: false } : undefined })
+          }
+        >
+          Require verified changes
+        </Toggle>
+        <p>
+          Turn acceptance criteria into a test plan. Run tests in Docker before review. Failed tests and
+          blocking findings prevent approval.
+        </p>
+        {c.verification && (
+          <>
+            <label>
+              Required test command
+              <input
+                required
+                maxLength={512}
+                value={c.verification.command}
+                onChange={(e) =>
+                  S({ ...c, verification: { ...c.verification, command: e.target.value } })
+                }
+              />
+            </label>
+            <p>
+              Runs offline on the staged files. Use a local image with your test dependencies installed.
+            </p>
+            <label>
+              Automatic revisions
+              <Select
+                label="Automatic revisions"
+                value={c.verification.cycles}
+                onChange={(value) =>
+                  S({ ...c, verification: { ...c.verification, cycles: Number(value) } })
+                }
+              >
+                {[0, 1, 2, 3].map((n) => (
+                  <option key={n} value={n}>
+                    {n ? n + ' before human review' : 'Always ask me'}
+                  </option>
+                ))}
+              </Select>
+            </label>
+            <Toggle
+              value={c.verification.browser}
+              set={(browser) => S({ ...c, verification: { ...c.verification, browser } })}
+            >
+              Generate browser steps and record video
+            </Toggle>
+            <p>
+              For web apps with a working preview. A check you set on the lead reviewer takes priority.
+            </p>
+          </>
+        )}
+        <Toggle value={!!c.requireVideo} set={(v) => S({ ...c, requireVideo: v })}>
+          Require a passing video check before draft PR delivery
+        </Toggle>
+        <p>
+          Applies to new runs. Record browser steps on the current patch at the pre-Ship gate or before
+          manual publication.
+        </p>
         <label>
           Concurrent runs per factory
           <Select
@@ -231,7 +301,7 @@ function Settings() {
             <p>
               Agents can read this project’s blueprint, run titles and recent stage events. To connect an
               external MCP client, configure it to run{' '}
-              <code>npx --yes @obaidahmed/foundry@0.2.5 mcp</code> in this project while the dashboard is
+              <code>npx --yes @obaidahmed/foundry@0.2.7 mcp</code> in this project while the dashboard is
               running.{' '}
               <a
                 className="link"
@@ -1798,8 +1868,36 @@ function Worktree({ path }) {
   )
 }
 
+function CorrectBrowserStep({ target, submit, disabled }) {
+  const [value, setValue] = useState(target.selector)
+  return (
+    <details className="entry">
+      <summary>Correct generated step {target.index + 1}</summary>
+      <p className="small">
+        Replace the selector in this action and its exact repeats. All assertions stay in place. The
+        original recording stays in Visual evidence.
+      </p>
+      <label>
+        CSS selector for {target.command}
+        <input value={value} maxLength={250} onChange={(e) => setValue(e.target.value)} />
+      </label>
+      <button
+        className="btn"
+        type="button"
+        disabled={disabled || !value.trim() || value.trim() === target.selector}
+        onClick={() => submit({ evidence: target.evidence, selector: value.trim() })}
+      >
+        Correct and recheck
+      </button>
+    </details>
+  )
+}
+
 export function Run({ id, full = false }) {
   const { f, open, perform, busy, notify, root, displayName, activityText, activityAgent } = useApp()
+  const [pendingLinks, setLinks] = useState([])
+  const [skipIssues, setSkipped] = useState([])
+  const [editingLink, editLink] = useState(false)
   const [r, R] = useState(),
     [feedback, F] = useState(''),
     [problem, E] = useState('')
@@ -1837,9 +1935,17 @@ export function Run({ id, full = false }) {
       clearTimeout(t)
     }
   }, [id, path, sequence])
-  const action = (action, shipDraft = false) =>
+  const action = (action, shipDraft = false, extra = {}) =>
     perform(
-      () => api(path, { action, feedback, shipDraft, expected: r.updated }),
+      () =>
+        api(path, {
+          action,
+          feedback,
+          shipDraft,
+          ...extra,
+          expected: r.updated,
+          ...(action === 'approve' && r.intake ? { blockers: links, skipIssues } : {}),
+        }),
       () => {
         F('')
         setSequence((v) => v + 1)
@@ -1853,33 +1959,33 @@ export function Run({ id, full = false }) {
       </RunFrame>
     )
   const steps = group(r)
+  const suggestions = issueDependencies(f, r)
+  const proposed = suggestions
+    .filter((s) => s.run && !skipIssues.includes(s.issue))
+    .map((s) => ({ run: s.run, until: 'merged', reason: 'Depends on ' + s.issue }))
+  const links = [...pendingLinks, ...proposed]
+  const unresolved = suggestions.some((s) => !s.run && !skipIssues.includes(s.issue))
   const mergeDependents = f.runs
     .filter((other) => other.blockers?.some((b) => b.id === r.id && b.until === 'merged'))
     .map((o) => '#' + o.number)
+  const hold = (r.reviewGate || beforeShip(r)) && reviewProblem(r)
   const canDraft = root.actor.owner && f.github && f.deliveryMode !== 'patch' && beforeShip(r)
   const preferDraft = canDraft && mergeDependents.length > 0
-  const draftButton = canDraft && (
-    <button
-      className={preferDraft ? 'btn primary' : 'btn'}
-      disabled={busy || !!r.asking || !!feedback.trim()}
-      onClick={() => {
-        if (
-          confirm(
-            'Approve this patch and allow Ship to push a branch and open a draft PR on ' +
-              f.github +
-              ' against ' +
-              r.branch +
-              '? You will review the PR separately.',
-          )
-        )
-          action('approve', true)
-      }}
-    >
-      {preferDraft ? 'Approve and create draft PR' : 'Approve and create draft after Ship'}
-    </button>
-  )
+  const draftButton = canDraft ? (
+    <DraftEditor
+      key={r.id + '-' + r.updated}
+      r={r}
+      gate
+      primary={preferDraft}
+      disabled={!!r.asking || !!feedback.trim()}
+      submit={(extra) => action('approve', true, extra)}
+    />
+  ) : beforeShip(r) && needsVideo(r) ? (
+    <p className="warning">Record a passing browser check with video to continue.</p>
+  ) : null
   const stageLabel = steps.map((i) => r.config.agents[i].stage).join(' + ')
   const operator = root.actor.role !== 'viewer'
+  const target = root.actor.role === 'admin' && failedTarget(r)
   const asking = !!r.questions?.length
   const waiting = operator && !asking && r.status === 'Waiting',
     retry = operator && ['Failed', 'Cancelled'].includes(r.status) && !r.intake,
@@ -1893,11 +1999,63 @@ export function Run({ id, full = false }) {
   const decisions = (
     <>
       {r.intake ? (
-        <p className="warning">
-          {r.proposal
-            ? 'Review the proposed task before starting a separate run.'
-            : 'External request. Check the instructions before allowing agents to access your repository.'}
-        </p>
+        <>
+          <p className="warning">
+            {r.proposal
+              ? 'Review the proposed task before starting a separate run.'
+              : 'External request. Check the instructions before allowing agents to access your repository.'}
+          </p>
+          {waiting && !r.proposal && (
+            <section className="intakeLinks">
+              {suggestions.map((s) => (
+                <label key={s.issue} className="flex">
+                  <input
+                    type="checkbox"
+                    checked={s.run ? !skipIssues.includes(s.issue) : skipIssues.includes(s.issue)}
+                    onChange={() =>
+                      setSkipped((old) =>
+                        old.includes(s.issue) ? old.filter((i) => i !== s.issue) : [...old, s.issue],
+                      )
+                    }
+                  />
+                  {s.run
+                    ? 'Wait for ' + s.issue + ' → Run #' + s.run + ' to merge'
+                    : 'Ignore ' + s.issue + ' · ' + s.reason}
+                </label>
+              ))}
+              {unresolved && (
+                <p className="warning">
+                  Resolve the issue first, or explicitly ignore it and choose a blocker.
+                </p>
+              )}
+              {pendingLinks.map((b) => (
+                <div key={b.run} className="between">
+                  Run #{b.run} · {b.until} · {b.reason}
+                  <button
+                    className="link"
+                    onClick={() => setLinks((items) => items.filter((i) => i !== b))}
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+              <BlockerPicker
+                current={r}
+                items={links}
+                drafting={editLink}
+                add={(b, done) => {
+                  setLinks((items) => [...items, b])
+                  done()
+                }}
+              />
+              {!!links.length && (
+                <p className="small">
+                  Approval saves these blockers before checkout. This run will wait without using a slot.
+                </p>
+              )}
+            </section>
+          )}
+        </>
       ) : (
         (waiting || retry) && (
           <>
@@ -1912,6 +2070,14 @@ export function Run({ id, full = false }) {
               value={feedback}
               onChange={(e) => F(e.target.value)}
             />
+            {target && (
+              <CorrectBrowserStep
+                key={target.evidence}
+                target={target}
+                disabled={busy || !!r.asking}
+                submit={(target) => action('recheck', false, { target })}
+              />
+            )}
           </>
         )
       )}
@@ -1927,9 +2093,9 @@ export function Run({ id, full = false }) {
                 ? 'Ship will open a draft PR for your review. Merge it to release this dependency.'
                 : 'The runner owner must publish this patch and the PR must merge to release this dependency.'}
             </p>
-            {preferDraft && draftButton}
           </section>
         )}
+        {draftButton}
         <div className="actions wrap">
           {canStop && (
             <button
@@ -1938,6 +2104,16 @@ export function Run({ id, full = false }) {
               onClick={() => action('cancel')}
             >
               {r.intake && r.proposal ? 'Decline' : 'Cancel run'}
+            </button>
+          )}
+          {waiting && r.reviewGate && r.config.verification && (
+            <button
+              type="button"
+              className="btn"
+              disabled={busy || !!r.asking}
+              onClick={() => action('recheck')}
+            >
+              Recheck this patch
             </button>
           )}
           {!r.intake && (waiting || retry) && (
@@ -1952,18 +2128,27 @@ export function Run({ id, full = false }) {
           {waiting && (
             <button
               className={preferDraft ? 'btn' : 'btn primary'}
-              disabled={busy || !!r.asking || !!feedback.trim()}
+              disabled={
+                busy ||
+                !!r.asking ||
+                !!feedback.trim() ||
+                !!hold ||
+                (r.intake && (unresolved || editingLink)) ||
+                (beforeShip(r) && needsVideo(r))
+              }
               onClick={() => action('approve')}
             >
               <Check />
               {r.intake && r.proposal
                 ? 'Approve follow-up'
-                : preferDraft
-                  ? 'Approve without PR'
-                  : 'Approve'}
+                : r.intake && links.length
+                  ? 'Approve and wait'
+                  : canDraft
+                    ? 'Approve without PR'
+                    : 'Approve'}
             </button>
           )}
-          {!preferDraft && draftButton}
+
           {operator && (finished || retry) && (
             <button className="btn" onClick={() => open('New run', r.prompt)}>
               Run again
@@ -1981,10 +2166,29 @@ export function Run({ id, full = false }) {
           <Status questions={asking} s={r.status} />
           <span className="flex small">
             <Source s={r.source} />
-            {r.source} · {ago(r.created)}
+            {r.source} · Created {ago(r.created)}
           </span>
         </div>
         <h2 className="runTitle">{r.title}</h2>
+        <div className="flex small runMilestones">
+          {deliveryStatus(r) && <strong>{deliveryStatus(r)}</strong>}
+          {r.pr && (
+            <a href={r.pr} target="_blank" rel="noreferrer">
+              PR #{r.pr.split('/').at(-1)} ↗
+            </a>
+          )}
+          <span>
+            First agent start ·{' '}
+            {r.firstStarted
+              ? new Date(r.firstStarted).toLocaleString()
+              : r.base
+                ? 'Not recorded'
+                : 'Pending'}
+          </span>
+          {r.blockedMs || r.blockedAt ? (
+            <span>Blocked for {duration({ elapsed: r.blockedMs || 0, started: r.blockedAt })}</span>
+          ) : null}
+        </div>
         {r.proposal && (
           <div className="entry">
             <div className="between wrap">
@@ -2063,6 +2267,25 @@ export function Run({ id, full = false }) {
           </p>
         )}
       </div>
+      {r.status === 'Queued' && r.recovery && (
+        <section className="panel pad">
+          <h3>
+            {r.recovery.reason === 'quota'
+              ? 'Waiting for subscription capacity'
+              : 'Resuming after restart'}
+          </h3>
+          <p>
+            Retry {r.recovery.attempts} scheduled for {new Date(r.recovery.retryAt).toLocaleString()}.
+            Other runs can continue.
+          </p>
+          {operator && r.recovery.retryAt > Date.now() && (
+            <button className="btn" disabled={busy} onClick={() => action('resume')}>
+              Retry now
+            </button>
+          )}
+        </section>
+      )}
+      {!reviewing && <VerificationReport run={r} />}
       {reviewing && (
         <section className="reviewDesk panel pad" aria-label="Review and decide">
           <div className="between wrap">
@@ -2074,13 +2297,21 @@ export function Run({ id, full = false }) {
               Go to approval <ArrowDown />
             </button>
           </div>
+          <VerificationReport run={r} />
+          {hold && (
+            <p role="alert" className="warning">
+              {hold} Send the changes you need to the implementation team below.
+            </p>
+          )}
           <Findings run={r} />
           {changes || <p>No file changes to review at this stage.</p>}
           {preview}
           <p className="small">
-            {canDraft
-              ? 'Approve continues to Ship without publishing. Choose the draft option to let Ship open a GitHub PR.'
-              : 'Approval continues the pipeline. Request changes to send feedback to the agents.'}
+            {hold
+              ? 'Approval is paused while the patch needs changes.'
+              : canDraft
+                ? 'Review the draft before authorizing Ship. You can also finish the pipeline and publish later.'
+                : 'Approval continues the pipeline. Request changes to send feedback to the agents.'}
           </p>
           {decisions}
         </section>

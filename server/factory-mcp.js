@@ -193,6 +193,7 @@ export function projectTools(f, enqueue, save, parent, step) {
       const event = { at: r.created, kind: 'mcp', mode: 'agent', agent: r.author, text }
       r.activity = [{ ...event, step: r.step }]
       if (parent) (parent.activity ??= []).push({ ...event, step })
+      if (parent) parent.externalAction = true
       save(f, parent ? [r, parent] : r)
       return summary(r)
     },

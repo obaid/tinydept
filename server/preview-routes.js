@@ -10,7 +10,7 @@ export function previewRoutes(app, save) {
   function status(r) {
     const s = sessions.get(r.id)
     if (s?.closed) sessions.delete(r.id)
-    return s && !s.closed ? { url: s.url, expires: s.expires, tree: s.tree } : {}
+    return s && !s.closed ? { url: s.url, expires: s.expires, tree: s.tree, timings: s.timings } : {}
   }
   app.get(route, (req, res) => res.json(req.actor.role === 'viewer' ? {} : status(req.r)))
   app.get(route + '/:file', (req, res) => {
@@ -67,5 +67,6 @@ export function previewRoutes(app, save) {
       pending.delete(r.id)
     }
   })
-  return () => pending.size > 0 || [...sessions.values()].some((session) => !session.closed)
+  return (id) =>
+    id ? pending.has(id) : pending.size > 0 || [...sessions.values()].some((session) => !session.closed)
 }

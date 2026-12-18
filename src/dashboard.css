@@ -632,3 +632,109 @@ form:has(> .settingsNav) > footer,
   margin: 18px 0 10px;
   accent-color: var(--lime);
 }
+.runMilestones {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.runMilestones strong {
+  color: var(--lime);
+}
+.intakeLinks,
+.draftEditor {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.draftEditor textarea {
+  width: 100%;
+  resize: vertical;
+}
+.draftEditor .btn {
+  justify-self: start;
+}
+.intakeLinks input[type='checkbox'],
+.draftEditor input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  accent-color: var(--lime);
+}
+.draftEditor label.flex,
+.intakeLinks label.flex {
+  flex-direction: row;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.proofBoard,
+.proofList {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.proofBoard {
+  padding: 16px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--field);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.proofBoard h3,
+.proofBoard p,
+.proofBoard ul {
+  margin: 0;
+}
+.proofBoard ul {
+  padding-left: 20px;
+}
+.proofBoard details {
+  min-width: 0;
+}
+.proofBoard summary {
+  cursor: pointer;
+  color: inherit;
+}
+.proofBoard details p,
+.proofBoard pre {
+  color: var(--soft);
+  margin: 6px 0 0;
+}
+.proofBoard pre {
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow: auto;
+  max-height: 280px;
+}
+.proofList {
+  border-top: 1px solid var(--edge);
+  padding-top: 12px;
+  gap: 9px;
+}
+.proofFlag {
+  display: inline-block;
+  padding: 2px 7px;
+  margin-right: 10px;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  color: var(--soft);
+  font:
+    600 11px/1.5 'Geist Mono',
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.proofFlag[data-state='pass'] {
+  color: var(--lime);
+  background: color-mix(in srgb, var(--lime) 8%, transparent);
+}
+.proofFlag[data-state='fail'],
+.proofFlag[data-state='unverified'] {
+  color: var(--red);
+  border-color: currentColor;
+}

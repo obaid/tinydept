@@ -6,6 +6,36 @@ import { join } from 'node:path'
 import { launchPreview } from './preview.js'
 import { visualCheck } from './schema.js'
 
+// Text in the dimmed page can be identical to the result a dialog should
+// display. A read-only textarea renders its value, not its textContent.
+async function expectText(page, value, exact) {
+  const modal = page.locator('dialog:modal').last()
+  const scope = (await modal.count()) ? modal : page
+  const text = scope.getByText(value, { exact }).filter({ visible: true }).first()
+  if (scope === page) return text.waitFor()
+  const end = Date.now() + 6500
+  while (true) {
+    if (
+      await scope
+        .locator('textarea[readonly]:visible')
+        .evaluateAll(
+          (fields, { value, exact }) =>
+            fields.some((f) =>
+              exact ? f.value.trim() === value : f.value.toLowerCase().includes(value.toLowerCase()),
+            ),
+          { value, exact },
+        )
+    )
+      return
+    try {
+      await text.waitFor({ timeout: 200 })
+      return
+    } catch (error) {
+      if (error.name !== 'TimeoutError' || Date.now() >= end) throw error
+    }
+  }
+}
+
 async function exercise(page, url, plan) {
   const target = new URL(plan.path, url)
   if (target.origin !== url) throw Error('Use a path in the preview.')
@@ -20,6 +50,38 @@ async function exercise(page, url, plan) {
     const [verb, ...args] = line.trim().split(' ')
     const value = args.join(' ').replaceAll('{{testEmail}}', email)
     try {
+      if (verb === 'fit') {
+        const fits = await page.evaluate(() => {
+          const dialog = document.querySelector('dialog[open]')
+          const area = dialog || document.documentElement
+          const box = area.getBoundingClientRect()
+          return (
+            box.left >= -1 && box.right <= innerWidth + 1 && area.scrollWidth <= area.clientWidth + 1
+          )
+        })
+        if (!fits) throw Error('Horizontal overflow')
+      }
+      if (verb === 'focus') await page.getByRole('button', { name: value, exact: true }).focus()
+      if (verb === 'focus-css') await page.locator('css=' + value).focus()
+      if (verb === 'visible' || verb === 'hidden')
+        await page.locator('css=' + value).waitFor({ state: verb })
+      if (verb === 'value') {
+        const split = value.indexOf(' = ')
+        const field = page.locator('css=' + value.slice(0, split))
+        if ((await field.inputValue()) !== value.slice(split + 3)) throw Error('Wrong field value')
+      }
+      if (verb === 'press') await page.keyboard.press(value)
+      if (['disabled', 'enabled', 'focused'].includes(verb)) {
+        const target = page.getByRole('button', { name: value, exact: true })
+        await target.waitFor({ state: 'visible' })
+        const ok =
+          verb === 'focused'
+            ? await target.evaluate((el) => el === document.activeElement)
+            : verb === 'enabled'
+              ? await target.isEnabled()
+              : await target.isDisabled()
+        if (!ok) throw Error('Unexpected button state')
+      }
       if (verb === 'click')
         await page.getByText(value, { exact: true }).filter({ visible: true }).click()
       if (verb === 'click-css') await page.locator('css=' + value).click()
@@ -28,11 +90,7 @@ async function exercise(page, url, plan) {
         if (!response?.ok()) throw Error('Reload failed')
       }
       if (verb === 'expect' || verb === 'exact')
-        await page
-          .getByText(value, { exact: verb === 'exact' || /^\d+$/.test(value) })
-          .filter({ visible: true })
-          .first()
-          .waitFor()
+        await expectText(page, value, verb === 'exact' || /^\d+$/.test(value))
       if (verb === 'fill') {
         const split = value.indexOf(' = ')
         const field = page.locator('css=' + value.slice(0, split))
@@ -43,7 +101,15 @@ async function exercise(page, url, plan) {
         } else await field.fill(text)
       }
     } catch (e) {
-      const reason = e.message.includes('strict mode violation') ? ' · Multiple visible matches' : ''
+      const reason = e.message.includes('strict mode violation')
+        ? ' · Multiple visible matches'
+        : ['Horizontal overflow', 'Wrong field value', 'Unexpected button state'].includes(e.message)
+          ? ' · ' + e.message
+          : e.name === 'TimeoutError'
+            ? ['expect', 'exact'].includes(verb)
+              ? ' · Expected text not found'
+              : ' · Command timed out'
+            : ''
       throw Error('Step ' + (i + 1) + ' failed · ' + line.slice(0, 120) + reason)
     }
     if (plan.video) await page.waitForTimeout(600)
@@ -67,6 +133,7 @@ export async function capture({ repo, tree, config, signal, folder, check, by, s
   const timeout = AbortSignal.timeout(90000)
   const stop = signal ? AbortSignal.any([timeout, signal]) : timeout
   const session = await launchPreview({ repo, tree, config, signal: stop })
+  const started = Date.now()
   let browser, context, temp
   const terminate = () => browser?.close().catch(() => {})
   stop.addEventListener('abort', terminate, { once: true })
@@ -96,10 +163,16 @@ export async function capture({ repo, tree, config, signal, folder, check, by, s
     )
     await context.routeWebSocket('**/*', (socket) => socket.close())
     const page = await context.newPage()
-    let error
+    let error, failure
     try {
       await exercise(page, session.url, plan)
     } catch (e) {
+      failure =
+        e.message.includes('Command timed out') || e.name === 'TimeoutError'
+          ? 'timeout'
+          : e.message.startsWith('Step ')
+            ? 'check'
+            : 'preview'
       error = e.message.split('\n')[0].replaceAll(session.url, 'preview').slice(0, 220)
     }
     stop.throwIfAborted()
@@ -113,7 +186,20 @@ export async function capture({ repo, tree, config, signal, folder, check, by, s
       await rename(file, join(folder, id + '.webm'))
     }
     await writeFile(join(folder, id + '.png'), image)
-    return { image, item: { id, by, stage, at: Date.now(), tree, plan, error } }
+    return {
+      image,
+      item: {
+        id,
+        by,
+        stage,
+        at: Date.now(),
+        tree,
+        plan,
+        error,
+        failure,
+        timings: { ...session.timings, browser: Date.now() - started },
+      },
+    }
   } finally {
     stop.removeEventListener('abort', terminate)
     await Promise.allSettled([browser?.close(), session.close()])
