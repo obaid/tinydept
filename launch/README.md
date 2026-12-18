@@ -1,0 +1,35 @@
+# Foundry launch film
+
+[Watch From backlog to review](./Foundry-Launch.mp4) · 36 seconds · 1080p · 30 fps · stereo
+
+The film follows a ticket from an issue queue to a human review. It works with sound off. The command on the last frame runs Foundry in the current Git project.
+
+## Edit the film
+
+Run these commands from the repository root with Node.js 24 and FFmpeg available.
+
+```sh
+cd launch
+npm ci
+npm run dev
+```
+
+Open the Studio link printed by the command. The film has its own dependencies and stays outside the Foundry npm package. Edit a scene in `compositions/`. The scene order, timing, typefaces and colors live in `index.html`. The [director’s notes](./SPEC.md) describe the cuts and timing.
+
+```sh
+npm run check
+npm run render
+npx --yes hyperframes@0.10.49 preview --stop
+```
+
+The render command replaces `Foundry-Launch.mp4`. The included score is ready to use. To rebuild it with Python 3, NumPy and FFmpeg, run the following from this directory.
+
+```sh
+python3 score.py | ffmpeg -y -i pipe:0 -af 'loudnorm=I=-15:TP=-1.7:LRA=9' -ar 48000 -b:a 256k assets/press.mp3
+```
+
+## What’s on screen
+
+* **Product footage** uses the Foundry 0.2.7 setup and dashboard from a disposable project called Papertrail. The demo uses local test providers and a simulated GitHub remote. The tickets are examples.
+* **Field test results** come from a separate supervised run on a web app. Ten GitHub issues produced ten draft PRs. The 98 tests ran against the combined changes. The count does not imply any PR was merged.
+* **Artwork and sound** use Foundry’s mark, the Scout, Patch and Lens sprites from [AgentAvatar](../src/AgentAvatar.jsx), and an original 120 BPM score called *Press*. Font licenses are included in `assets/`.

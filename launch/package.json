@@ -1,0 +1,13 @@
+{
+  "name": "launch",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx --yes hyperframes@0.10.49 preview --background",
+    "check": "npx --yes hyperframes@0.10.49 check",
+    "render": "npx --yes hyperframes@0.10.49 render --quality delivery --fps 30 --workers 4 --output Foundry-Launch.mp4"
+  },
+  "dependencies": {
+    "gsap": "3.15.0"
+  }
+}

@@ -1,0 +1,51 @@
+<template>
+  <style>
+
+    .tk-heading{position:absolute;left:207px;top:169px}
+    .tk-number{font-size:456px;line-height:.76;letter-spacing:.025em;margin-left:-15px}
+    .tk-title{font-weight:630;font-size:109px;letter-spacing:-.07em;line-height:1}
+    .tk-person{display:inline-block;background:var(--ink);color:var(--lime);margin-top:58px;padding:11px 25px 18px;font-size:77px;font-weight:550;letter-spacing:-.06em}
+    .tk-feed{position:absolute;top:150px;right:201px;width:660px}
+    .tk-row{display:flex;position:relative;align-items:center;gap:21px;padding:0 24px;height:78px;border:2px solid var(--ink);border-bottom:0;background:#fffdf1;color:var(--ink);font-size:33px;letter-spacing:-.03em;box-shadow:13px 0 var(--ink)}
+    .tk-row:last-child{border-bottom:2px solid var(--ink);box-shadow:13px 0 var(--ink),13px 13px var(--ink);background:var(--lime)}
+    .tk-row b{font:560 28px Mono;letter-spacing:0}
+    .tk-row i{width:26px;height:26px;border:3px solid currentColor;border-radius:50%;background:radial-gradient(currentColor 4px, transparent 5px)}
+    .tk-row:after{content:'';position:absolute;right:28px;width:16px;height:16px;border-radius:100%;background:currentColor}
+    .tk-row:before{content:'';position:absolute;right:70px;border-left:2px dashed;height:100%}
+    .tk-ramp{position:absolute;left:206px;top:116px;width:171px;height:21px}
+    .tk-plug{right:222px;top:883px;width:18px;height:18px}
+  </style>
+  <div class="scene stock" id="tickets" data-composition-id="tickets" data-width="1920" data-height="1080">
+    <div class="press"><i></i><i></i><i></i><i></i></div>
+    <div class="tk-ramp bar"></div>
+    <div class="tk-heading">
+      <div class="tk-number pixel">10</div>
+      <div class="tk-title">GitHub issues.</div>
+      <div class="tk-person">One engineer.</div>
+    </div>
+    <div class="tk-feed">
+      <div class="tk-row"><i></i><b>#101</b>Add keyboard shortcuts</div>
+      <div class="tk-row"><i></i><b>#102</b>Fix focus after search</div>
+      <div class="tk-row"><i></i><b>#103</b>Add a saved view</div>
+      <div class="tk-row"><i></i><b>#104</b>Export as CSV</div>
+      <div class="tk-row"><i></i><b>#105</b>Support dark mode</div>
+      <div class="tk-row"><i></i><b>#106</b>Sort by last update</div>
+      <div class="tk-row"><i></i><b>#107</b>Restore archived items</div>
+      <div class="tk-row"><i></i><b>#108</b>Add a copy link button</div>
+      <div class="tk-row"><i></i><b>#109</b>Filter by team</div>
+      <div class="tk-row"><i></i><b>#110</b>Show unread counts</div>
+    </div>
+    <div class="tk-plug punch"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({paused:true});
+    tl.fromTo(".tk-number",{y:30},{y:0,duration:.27,ease:"power3.out"},0)
+      .fromTo(".tk-title",{clipPath:"inset(0 100% 0 0)"},{clipPath:"inset(0 0% 0 0)",duration:.4},.12)
+      .fromTo(".tk-row",{y:-66,opacity:0},{y:0,opacity:1,stagger:.14,duration:.21,ease:"power3.out"},0)
+      .fromTo(".tk-person",{scale:1.45,opacity:0,rotation:-7},{scale:1,opacity:1,rotation:-2,duration:.16,ease:"power3.in"},1.85)
+      .fromTo(".tk-heading",{y:12},{y:0,duration:.23,ease:"power2.out"},2.01)
+      .fromTo(".tk-plug",{scale:0},{scale:1,duration:.1},2.85)
+      .to(".tk-plug",{scale:220,duration:.52,ease:"power4.in"},3.43);
+    window.__timelines["tickets"] = tl;
+  </script>
+</template>

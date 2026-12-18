@@ -1,0 +1,25 @@
+<template>
+  <style>
+
+    .fw-shot{position:absolute;top:255px;left:0;width:1920px;height:655px;overflow:hidden;background:var(--night)}
+    .fw-shot img{position:absolute;width:2700px;left:-610px;top:-857px;transform-origin:1580px 1175px;clip-path:inset(889px 78px 329px 526px round 24px)}
+    .fw-title{position:absolute;inset:114px 0 auto;text-align:center;font-size:85px;letter-spacing:-.055em}
+    .fw-track{position:absolute;left:192px;right:192px;bottom:128px;height:10px;background:#2a3b2c}
+    .fw-track span{display:block;height:100%;background:var(--lime);transform-origin:left}
+  </style>
+  <div class="scene " id="flow" data-composition-id="flow" data-width="1920" data-height="1080">
+    <div class="fw-shot"><img data-layout-allow-overflow src="assets/overview.png" alt="Foundry dashboard showing Triage through Ship"></div>
+    <div class="fw-title">Bring <span class="lime">Claude Code</span> or <span class="lime">Codex.</span></div>
+    <div class="fw-track"><span></span></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({paused:true});
+    tl.fromTo(".fw-shot img",{scale:.8,x:0},{scale:.84,duration:.95,ease:"none"},0)
+      .to(".fw-shot img",{scale:1.19,x:280,duration:.52,ease:"power3.inOut"},.95)
+      .to(".fw-shot img",{x:-280,duration:1.51,ease:"power2.inOut"},1.48)
+      .to(".fw-shot img",{x:0,scale:.8,duration:.55,ease:"power3.inOut"},3.38)
+      .fromTo(".fw-title",{y:50,opacity:0},{y:0,opacity:1,duration:.33},.12)
+      .fromTo(".fw-track span",{scaleX:.01},{scaleX:1,duration:3.95,ease:"none"},0);
+    window.__timelines["flow"] = tl;
+  </script>
+</template>

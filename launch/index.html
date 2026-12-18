@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1920, height=1080">
+  <title>Foundry • From backlog to review</title>
+  <script src="node_modules/gsap/dist/gsap.min.js"></script>
+  <style>
+    @font-face{font-family:Pixel;src:url("assets/pixel.woff2") format("woff2")}
+    @font-face{font-family:Geist;src:url("assets/sans.woff2") format("woff2");font-weight:100 900}
+    @font-face{font-family:Mono;src:url("assets/mono.woff2") format("woff2");font-weight:100 900}
+    :root{--ink:#10231b;--paper:#f4efdc;--lime:#b8f765;--orange:#ff6537;--night:#0d1612}
+    *{margin:0;padding:0;box-sizing:border-box}
+    body,html,#film{width:1920px;height:1080px;overflow:hidden;background:var(--night)}
+    #film,.scene,.clip{position:absolute;inset:0;overflow:hidden}
+    .scene{font:500 56px/1.1 Geist,sans-serif;color:var(--paper);background:var(--night);letter-spacing:-.045em}
+    .scene img{display:block}
+    .pixel{font:400 200px/.8 Pixel,sans-serif;letter-spacing:-.012em}
+    .mono{font:550 29px/1.25 Mono,monospace;letter-spacing:.045em;text-transform:uppercase}
+    .stock{color:var(--ink);background:radial-gradient(#6c5e3517 1px,transparent 1.4px) 0 0/6px 6px,var(--paper)}
+    .press{position:absolute;inset:67px 80px;pointer-events:none}
+    .press i{position:absolute;width:42px;height:42px;background:linear-gradient(currentColor,currentColor) center/3px 100% no-repeat,linear-gradient(currentColor,currentColor) center/100% 3px no-repeat}
+    .press i:nth-child(even){right:0}.press i:nth-child(n+3){bottom:0}
+    .glass{background:radial-gradient(ellipse at center,#123728 0%,#091d14 54%,#040c0a 89%)}
+    .glass:after{content:"";pointer-events:none;position:absolute;inset:0;background:repeating-linear-gradient(0deg,#02140e33 0 1px,transparent 1px 4px);z-index:20}
+    .pilot{position:absolute;width:94px;height:98px;filter:drop-shadow(3px 6px 0 #0006);z-index:10}
+    .bar{background:repeating-linear-gradient(115deg,currentColor 0px 14px,transparent 14px 22px)}
+    .lime{color:var(--lime)}
+    .punch{position:absolute;border-radius:50%;width:100px;height:100px;background:var(--ink)}
+    .under{position:absolute;inset:0;display:grid;place-items:center}
+  </style>
+</head>
+<body>
+  <div id="film" data-composition-id="main" data-start="0" data-duration="36" data-fps="30" data-width="1920" data-height="1080">
+    <div class="clip" id="tickets" data-composition-id="tickets" data-composition-src="compositions/tickets.html" data-start="0" data-duration="4" data-width="1920" data-height="1080" data-track-index="1" data-track-kind="graphics"></div>
+    <div class="clip" id="machine" data-composition-id="machine" data-composition-src="compositions/machine.html" data-start="4" data-duration="4" data-width="1920" data-height="1080" data-track-index="1" data-track-kind="graphics"></div>
+    <div class="clip" id="setup" data-composition-id="setup" data-composition-src="compositions/setup.html" data-start="8" data-duration="4" data-width="1920" data-height="1080" data-track-index="1" data-track-kind="graphics"></div>
+    <div class="clip" id="flow" data-composition-id="flow" data-composition-src="compositions/flow.html" data-start="12" data-duration="4" data-width="1920" data-height="1080" data-track-index="1" data-track-kind="graphics"></div>
+    <div class="clip" id="parallel" data-composition-id="parallel" data-composition-src="compositions/parallel.html" data-start="16" data-duration="5" data-width="1920" data-height="1080" data-track-index="1" data-track-kind="graphics"></div>
+    <div class="clip" id="review" data-composition-id="review" data-composition-src="compositions/review.html" data-start="21" data-duration="6" data-width="1920" data-height="1080" data-track-index="1" data-track-kind="graphics"></div>
+    <div class="clip" id="results" data-composition-id="results" data-composition-src="compositions/results.html" data-start="27" data-duration="5" data-width="1920" data-height="1080" data-track-index="1" data-track-kind="graphics"></div>
+    <div class="clip" id="endcard" data-composition-id="endcard" data-composition-src="compositions/endcard.html" data-start="32" data-duration="4" data-width="1920" data-height="1080" data-track-index="1" data-track-kind="graphics"></div>
+    <audio class="clip" id="score" src="assets/press.mp3" data-start="0" data-duration="36" data-track-index="2"></audio>
+  </div>
+  <script>
+    window.__timelines = window.__timelines || {};
+    window.__timelines.main = gsap.timeline({paused:true});
+  </script>
+</body>
+</html>

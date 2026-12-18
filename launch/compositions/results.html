@@ -1,0 +1,36 @@
+<template>
+  <style>
+
+    .rs-kicker{position:absolute;left:207px;top:149px;font-size:33px}
+    .rs-heading{position:absolute;left:196px;top:300px;font-size:121px;line-height:1;letter-spacing:-.075em;font-weight:590}
+    .rs-heading strong{display:block;font-size:190px;line-height:.98;font-weight:400}
+    .rs-line{position:absolute;left:201px;right:201px;top:719px;height:4px;background:currentColor;transform-origin:left}
+    .rs-count{position:absolute;left:204px;top:788px;font-size:65px;letter-spacing:-.05em}
+    .rs-count b{font-weight:680}
+    .rs-stamp{position:absolute;top:217px;right:213px;width:369px;height:369px;background:var(--orange);border-radius:50%;padding:24px;box-shadow:13px 12px var(--ink);border:5px solid currentColor}
+    .rs-stamp div{box-sizing:border-box;border:4px solid;border-radius:50%;height:100%;display:flex;align-items:center;justify-content:center}
+    .rs-stamp svg{width:182px;height:182px}
+    .rs-wipe{position:absolute;inset:0;background:var(--night)}
+  </style>
+  <div class="scene stock" id="results" data-composition-id="results" data-width="1920" data-height="1080">
+    <div class="press"><i></i><i></i><i></i><i></i></div>
+    <div class="rs-kicker mono">Foundry 0.2.7 &nbsp; / &nbsp; Field test</div>
+    <div class="rs-heading">10 GitHub issues.<strong class="pixel">10 draft PRs.</strong></div>
+    <div class="rs-stamp"><div><svg viewBox="0 0 32 32" fill="currentColor"><path d="M3 15h5v5h4v-4h4v-4h4V8h4V4h5v8h-4v4h-4v4h-4v4h-4v4H9v-4H5v-4H3z"/></svg></div></div>
+    <div class="rs-line"></div>
+    <div class="rs-count"><b>98 tests passed</b> on the combined changes.</div>
+    <div class="rs-wipe"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({paused:true});
+    tl.fromTo(".rs-kicker",{opacity:0},{opacity:1,duration:.15},0)
+      .fromTo(".rs-heading",{y:90,opacity:0},{opacity:1,y:0,duration:.39,ease:"power3.out"},.08)
+      .fromTo(".rs-heading strong",{clipPath:"inset(0 100% 0 0)"},{clipPath:"inset(0 0% 0 0)",duration:.45,ease:"power3.out"},.85)
+      .fromTo(".rs-line",{scaleX:0},{scaleX:1,duration:.4},1.5)
+      .fromTo(".rs-count",{y:30,opacity:0},{y:0,opacity:1,duration:.26,ease:"power2.out"},1.85)
+      .fromTo(".rs-stamp",{scale:1.7,opacity:0,rotation:18},{scale:1,opacity:1,rotation:-7,duration:.21,ease:"power3.in"},2.28)
+      .to(".rs-stamp",{scale:.97,yoyo:true,repeat:1,duration:.08},2.49)
+      .fromTo(".rs-wipe",{clipPath:"inset(50% 50% 50% 50%)"},{clipPath:"inset(0% 0% 0% 0%)",duration:.42,ease:"power4.inOut"},4.58);
+    window.__timelines["results"] = tl;
+  </script>
+</template>
