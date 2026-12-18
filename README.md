@@ -49,6 +49,8 @@ In **New run**, use **Attach files**, drop files on the task box or paste a scre
 
 ### Inbox and run settings
 
+In **New run → Run with**, the selected option shows the agent and its signed-in subscription. **Default** follows the factory configuration. For projects using both providers, **Use stage settings** keeps each stage and scorer on its assigned provider. Choosing a different provider applies to this run only. Batches always follow factory settings.
+
 For new runs, a read-only **Triage** stage checks the requested outcome before Spec starts. If the task could mean different things, Triage asks in **Inbox**. For example, “Update the homepage hero” could mean a redesign or a copy change. Submit your answers to rerun Triage and pass the confirmed scope to Spec. Clear requests continue automatically unless you configured an approval.
 
 In **Agents**, open a read-only stage and toggle **Clarify unclear requests in Inbox**. In the factory definition, set `clarify: true` on a custom stage or `clarify: false` to opt out. A stage with this setting enabled runs on its own, even when adjacent stages request parallel execution. Other runs can still proceed according to the factory’s concurrency settings. Existing runs and benchmarks keep their original behavior.

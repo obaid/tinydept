@@ -1109,6 +1109,87 @@ function NewFactory() {
     </Modal>
   )
 }
+function RunProvider({ configured, plan, value, set, batch, connect, missing }) {
+  const { root, busy } = useApp()
+  const mixed = configured.length > 1
+  const ordered = mixed
+    ? Object.keys(root.runners)
+    : [configured[0], ...Object.keys(root.runners).filter((k) => !configured.includes(k))]
+  function choice(key, name, account, isDefault) {
+    const option = isDefault ? '' : key
+    return (
+      <label key={key} className={'providerChoice' + (key === 'mixed' ? ' stageChoice' : '')}>
+        <input
+          type="radio"
+          name="runProvider"
+          value={option}
+          checked={value === option}
+          onChange={() => set(option)}
+        />
+        <span>
+          <strong>{name}</strong>
+          <small>{account}</small>
+        </span>
+        {isDefault && <span className="providerDefault">Default</span>}
+      </label>
+    )
+  }
+  return (
+    <fieldset className="runProvider" disabled={busy}>
+      <legend>{batch ? 'Batch uses factory settings' : 'Run with'}</legend>
+      {batch ? (
+        <div className="batchProviders">
+          {configured.map((k) => (
+            <span key={k}>
+              {cliName(k)} · {root.runners[k].account || 'Sign-in required'}
+            </span>
+          ))}
+        </div>
+      ) : (
+        <div className="providerChoices">
+          {mixed && choice('mixed', 'Use stage settings', configured.map(cliName).join(' + '), true)}
+          {ordered.map((k) =>
+            choice(
+              k,
+              cliName(k),
+              root.runners[k].account || 'Sign-in required',
+              !mixed && k === configured[0],
+            ),
+          )}
+        </div>
+      )}
+      {mixed && !value && (
+        <details className="providerAssignments">
+          <summary>Who runs each stage?</summary>
+          {configured.map((key) => (
+            <p key={key}>
+              <b>{cliName(key)}</b> ·{' '}
+              {plan
+                .filter((a) => (a.cli || 'codex') === key)
+                .map((a) => a.stage || a.name)
+                .join(', ')}
+            </p>
+          ))}
+        </details>
+      )}
+      {value && (
+        <p className="providerHint" role="status">
+          {cliName(value)} will handle all stages{plan.some((a) => !a.stage) ? ' and scoring' : ''} for
+          this run only.
+        </p>
+      )}
+      {!!missing.length && (
+        <p className="warning" role="alert">
+          {missing.map((key) => root.runners[key].name + ' · ' + root.runners[key].message).join(', ')}.{' '}
+          <button type="button" className="inline" onClick={connect}>
+            Check sign-ins
+          </button>
+        </p>
+      )}
+    </fieldset>
+  )
+}
+
 function NewRun({ value }) {
   const { f, perform, open, root, go } = useApp()
   const [files, setFiles] = useState([])
@@ -1128,8 +1209,8 @@ function NewRun({ value }) {
     ...f.config.scorers.filter((s) => s.enabled),
   ]
   const configured = [...new Set(plan.map((a) => a.cli || 'codex'))]
-  const selected = cli ? [cli] : configured
-  const missing = selected.filter((key) => !root.runners[key].ready)
+  const override = !batch && (configured.length !== 1 || configured[0] !== cli) ? cli : ''
+  const missing = (override ? [override] : configured).filter((key) => !root.runners[key].ready)
   const [connecting, setConnecting] = useState(false)
   if (connecting)
     return (
@@ -1151,7 +1232,7 @@ function NewRun({ value }) {
                 withReferences(
                   batch
                     ? { tasks, requestId, blockers }
-                    : { prompt, skipSpec, requestId, blockers, cli: cli || undefined },
+                    : { prompt, skipSpec, requestId, blockers, cli: override || undefined },
                   files,
                 ),
               ),
@@ -1210,7 +1291,15 @@ function NewRun({ value }) {
             done()
           }}
         />
-        {!batch && <CliSelect value={cli} set={C} blueprint={configured.map(cliName).join(' + ')} />}
+        <RunProvider
+          missing={missing}
+          configured={configured}
+          plan={plan}
+          value={override}
+          set={C}
+          batch={batch}
+          connect={() => setConnecting(true)}
+        />
         {!batch && f.config.agents.some((a) => a.enabled && a.optional) && (
           <Toggle value={skipSpec} set={S}>
             Skip optional stages
@@ -1230,21 +1319,7 @@ function NewRun({ value }) {
         {f.config.agents.some((a, i) => a.gate && a.enabled && !(skipSpec && a.optional)) && (
           <p>* Pauses for your approval</p>
         )}
-        {missing.length ? (
-          <p className="warning">
-            {missing.map((key) => root.runners[key].name + ' · ' + root.runners[key].message).join(', ')}
-            .{' '}
-            <button type="button" className="inline" onClick={() => setConnecting(true)}>
-              Check sign-ins
-            </button>
-          </p>
-        ) : (
-          <p>
-            {cli ? 'All stages and scorers will use this CLI for this run. ' : ''}Uses{' '}
-            {selected.map((key) => root.runners[key].account).join(' and ')}. Plan limits and extra usage
-            settings apply. Publishing is manual.
-          </p>
-        )}
+        <p>Plan limits and extra usage settings apply. Publishing is manual.</p>
         <Submit
           disabled={drafting || !prompt.trim() || (batch && tasks.length > 12) || missing.length > 0}
         >
