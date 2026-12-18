@@ -1,0 +1,325 @@
+import React, { useState, useEffect } from 'react'
+import { ArrowUpRight, Browser, Camera, Play, Stop } from '@phosphor-icons/react'
+import { api, useApp, Toggle, Select } from './common'
+import { groups } from './groups'
+import './preview.css'
+
+export const defaultCheck = { path: '/', steps: '', mobile: false, video: false }
+export function CheckFields({ value, set }) {
+  return (
+    <div className="checkFields">
+      <label>
+        Start path
+        <input
+          value={value.path}
+          onChange={(e) => set({ ...value, path: e.target.value })}
+          placeholder="/"
+          maxLength={512}
+        />
+      </label>
+      <label>
+        Browser steps (optional)
+        <textarea
+          rows={Math.min(10, Math.max(3, value.steps.split('\n').length))}
+          value={value.steps}
+          maxLength={1500}
+          onChange={(e) => set({ ...value, steps: e.target.value })}
+          placeholder={'click Sign in\nexpect Password'}
+        />
+      </label>
+      <p>
+        Up to 24 lines. Use <code>click Sign in</code>, <code>click-css #submit</code>,{' '}
+        <code>fill #title = Example</code>, <code>expect</code> for partial text, <code>exact</code> for
+        full text or <code>reload</code>. Steps and media are saved. Use <code>{'{{testEmail}}'}</code>{' '}
+        and <code>{'{{testPassword}}'}</code> for disposable accounts.
+      </p>
+      <Toggle value={value.mobile} set={(mobile) => set({ ...value, mobile })}>
+        Mobile width · 390 px
+      </Toggle>
+      <Toggle value={value.video} set={(video) => set({ ...value, video })}>
+        Include video with screenshot
+      </Toggle>
+    </div>
+  )
+}
+function ScheduledChecks({ run, refresh }) {
+  const { f, root, perform, busy } = useApp()
+  const steps = groups(run).flat()
+  const agents = run.config.agents
+  const [step, choose] = useState(
+    () =>
+      steps.find((i) => agents[i].stage === 'Verify') ?? steps.find((i) => agents[i].gate) ?? steps[0],
+  )
+  const [check, edit] = useState(() => agents[step].visual || defaultCheck)
+  const planned = steps.filter((i) => agents[i].visual)
+  const admin = root.actor.role === 'admin'
+  if (!planned.length && !admin) return null
+  function save() {
+    perform(
+      () =>
+        api(f.id + '/runs/' + run.id, { action: 'visual-check', step, check, expected: run.updated }),
+      refresh,
+    )
+  }
+  return (
+    <section className="entry runPreview" aria-label="Scheduled visual checks">
+      <h3>
+        <Camera size={18} /> Visual verification
+      </h3>
+      {planned.map((i) => {
+        const a = agents[i]
+        return (
+          <details key={i}>
+            <summary>
+              {a.name} · {a.stage} · {a.visual.video ? 'Screenshot + video' : 'Screenshot'}
+            </summary>
+            <pre>{a.visual.path + '\n' + a.visual.steps}</pre>
+          </details>
+        )
+      })}
+      {admin && (
+        <details>
+          <summary>{planned.length ? 'Edit checks for this run' : 'Add a check for this run'}</summary>
+          <p>Only this run changes. Failed checks stop the stage before approval.</p>
+          <div className="checkFields">
+            <Select
+              label="Visual check stage"
+              value={step}
+              onChange={(v) => {
+                choose(Number(v))
+                edit(agents[v].visual || defaultCheck)
+              }}
+            >
+              {steps.map((i) => (
+                <option value={i} key={i}>
+                  {agents[i].name} · {agents[i].stage}
+                </option>
+              ))}
+            </Select>
+            <CheckFields value={check} set={edit} />
+            <button
+              type="button"
+              className="btn"
+              disabled={
+                busy || !check.path || JSON.stringify(check) === JSON.stringify(agents[step].visual)
+              }
+              onClick={save}
+            >
+              Save check for this run
+            </button>
+          </div>
+        </details>
+      )}
+    </section>
+  )
+}
+function Media({ path, video }) {
+  const [url, set] = useState('')
+  useEffect(() => {
+    let alive = true,
+      src
+    fetch('/api/' + path, { headers: { 'X-Foundry': '1' } })
+      .then((res) => {
+        if (!res.ok) throw Error()
+        return res.blob()
+      })
+      .then((blob) => {
+        if (alive) {
+          src = URL.createObjectURL(blob)
+          set(src)
+        }
+      })
+      .catch(() => {
+        if (alive) set('failed')
+      })
+    return () => {
+      alive = false
+      if (src) URL.revokeObjectURL(src)
+    }
+  }, [path])
+  if (!url || url === 'failed') return <p>{url ? 'Evidence unavailable' : 'Loading evidence…'}</p>
+  return (
+    <>
+      {video ? (
+        <video controls src={url} />
+      ) : (
+        <a href={url} target="_blank" rel="noopener noreferrer">
+          <img src={url} alt="Browser screenshot from this run" />
+        </a>
+      )}
+      <a href={url} className="link" download={path.split('/').at(-1)}>
+        Download {video ? 'video' : 'screenshot'}
+      </a>
+    </>
+  )
+}
+function Evidence({ path, item, stale }) {
+  const [video, set] = useState(false)
+  return (
+    <div className="runEvidence">
+      <div className="between">
+        <strong>
+          {item.error ? 'Check failed' : item.plan.steps ? 'Steps passed' : 'Captured'} · {item.by}
+        </strong>
+        {item.plan.video && (
+          <button type="button" className="link" onClick={() => set(!video)}>
+            {video ? 'Screenshot' : 'Play video'} <Play />
+          </button>
+        )}
+      </div>
+      <Media
+        key={String(video)}
+        path={path + '/' + item.id + (video ? '.webm' : '.png')}
+        video={video}
+      />
+      {stale && <p role="alert">From an earlier or separate stage snapshot</p>}
+      {item.error && <p role="alert">{item.error}</p>}
+      <details>
+        <summary>
+          {item.stage} · {item.plan.mobile ? 'Mobile' : 'Desktop'} · {new Date(item.at).toLocaleString()}
+        </summary>
+        <pre>{item.plan.path + '\n' + item.plan.steps}</pre>
+        <p>Git tree · {item.tree.slice(0, 10)}</p>
+      </details>
+    </div>
+  )
+}
+export function Preview({ run, refresh }) {
+  const { root, f } = useApp()
+  const path = f.id + '/runs/' + run.id + '/preview'
+  const [session, setSession] = useState({})
+  const [error, fail] = useState('')
+  const [busy, loading] = useState('')
+  const [plan, setPlan] = useState(defaultCheck)
+  const [selected, select] = useState('')
+  const items = run.evidence || []
+  const item = items.find((i) => i.id === selected) || items.at(-1)
+  const operator = root.actor.role !== 'viewer'
+  const canStart = operator && run.base && !['Running', 'Queued'].includes(run.status)
+  useEffect(() => {
+    if (!canStart) return
+    let live = true
+    api(path)
+      .then((s) => {
+        if (live) setSession(s)
+      })
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [path, canStart, run.updated])
+  useEffect(() => {
+    if (!session.expires) return
+    const t = setTimeout(() => setSession({}), Math.max(0, session.expires - Date.now()))
+    return () => clearTimeout(t)
+  }, [session.expires])
+  if (
+    run.config &&
+    !run.base &&
+    run.status === 'Blocked' &&
+    run.blockedFrom === 'Queued' &&
+    !run.intake &&
+    !run.benchmark &&
+    !run.history.length
+  )
+    return <ScheduledChecks key={run.updated} run={run} refresh={refresh} />
+  if (!canStart && !item) return null
+  async function act(action) {
+    fail('')
+    loading(action)
+    try {
+      const s = await api(path, { action, expected: run.updated, check: plan })
+      setSession(s)
+      if (action === 'capture') {
+        select('')
+        refresh()
+      }
+    } catch (e) {
+      fail(e.message)
+    } finally {
+      loading('')
+    }
+  }
+  const live = session.url && (!run.previewTree || run.previewTree === session.tree)
+  return (
+    <section className="entry runPreview" aria-label="Run preview">
+      <div className="between">
+        <h3>
+          <Browser size={18} /> Run preview
+        </h3>
+        {canStart &&
+          (live ? (
+            <a className="btn primary" target="_blank" rel="noopener noreferrer" href={session.url}>
+              Open preview <ArrowUpRight />
+            </a>
+          ) : (
+            <button type="button" className="btn" disabled={!!busy} onClick={() => act('start')}>
+              <Play />
+              {busy === 'start' ? 'Starting…' : 'Start preview'}
+            </button>
+          ))}
+      </div>
+      {canStart && (
+        <>
+          {live ? (
+            <div className="between">
+              <p>
+                Live until {new Date(session.expires).toLocaleTimeString()} · {session.tree.slice(0, 8)}
+              </p>
+              <button type="button" className="link" disabled={!!busy} onClick={() => act('stop')}>
+                <Stop /> Stop
+              </button>
+            </div>
+          ) : (
+            <p>
+              {run.hasPatch ? 'This run’s changes' : 'Starting revision'} · Isolated for 15 minutes in
+              Docker
+            </p>
+          )}
+          <details>
+            <summary>
+              <Camera /> Visual check
+            </summary>
+            <p>Runs in a fresh copy. Your interactive preview and approval stay unchanged.</p>
+            {item && (
+              <button type="button" className="link" onClick={() => setPlan(item.plan)}>
+                Reuse these browser steps
+              </button>
+            )}
+            <CheckFields value={plan} set={setPlan} />
+            <button
+              type="button"
+              className="btn"
+              disabled={!!busy || !plan.path}
+              onClick={() => act('capture')}
+            >
+              {busy === 'capture' ? 'Checking…' : 'Capture evidence'}
+            </button>
+          </details>
+        </>
+      )}
+      {busy === 'capture' && <p role="status">Running browser steps in Chromium…</p>}
+      {error && <p role="alert">{error}</p>}
+      {items.length > 1 && (
+        <Select label="Visual evidence" value={item.id} onChange={select}>
+          {items
+            .slice()
+            .reverse()
+            .map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.stage} · {new Date(e.at).toLocaleString()}
+              </option>
+            ))}
+        </Select>
+      )}
+      {item && (
+        <Evidence
+          key={item.id}
+          item={item}
+          path={path}
+          stale={run.previewTree && run.previewTree !== item.tree}
+        />
+      )}
+    </section>
+  )
+}

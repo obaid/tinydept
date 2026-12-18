@@ -34,7 +34,7 @@ function number(f, r) {
   return n
 }
 
-export async function sync(f, r, by) {
+export async function readPull(f, r) {
   const n = number(f, r)
   const fields =
     'state,isDraft,headRefOid,headRefName,baseRefName,baseRefOid,isCrossRepository,author,mergeCommit,mergedAt,mergeStateStatus,reviewDecision,statusCheckRollup'
@@ -53,7 +53,7 @@ export async function sync(f, r, by) {
     draft: p.isDraft,
     head: p.headRefOid,
     base: p.baseRefOid,
-    author: p.author.login,
+    author: p.author?.login,
     merge: p.mergeCommit?.oid,
     mergedAt: p.mergedAt,
     matches,
@@ -61,7 +61,13 @@ export async function sync(f, r, by) {
     mergeState: p.mergeStateStatus,
     checks,
   }
-  if (!matches || p.isDraft || (p.state === 'OPEN' && r.approval && r.approval.base !== next.base)) {
+  return next
+}
+export async function sync(f, r, by) {
+  const n = number(f, r)
+  const next = await readPull(f, r)
+  const { matches } = next
+  if (!matches || next.draft || (next.state === 'OPEN' && r.approval && r.approval.base !== next.base)) {
     if (r.approval) event(r, 'Approval invalidated by changes on GitHub', by)
     delete r.approval
   }
@@ -69,7 +75,7 @@ export async function sync(f, r, by) {
   r.pull = { ...next, synced: Date.now() }
   if (
     !previous ||
-    previous.state !== p.state ||
+    previous.state !== next.state ||
     previous.draft !== next.draft ||
     previous.matches !== matches
   )
@@ -78,7 +84,7 @@ export async function sync(f, r, by) {
       'PR #' +
         n +
         ' · ' +
-        (matches ? (next.draft && p.state === 'OPEN' ? 'Draft' : p.state) : 'Revision mismatch'),
+        (matches ? (next.draft && next.state === 'OPEN' ? 'Draft' : next.state) : 'Revision mismatch'),
       by,
       { head: next.head, merge: next.merge },
     )

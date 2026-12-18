@@ -4,7 +4,7 @@ import { groups } from './stages.js'
 const link = z.object({
   run: z.number().int().positive(),
   reason: z.string().trim().min(1).max(500),
-  until: z.enum(['completed', 'confirmed']).default('completed'),
+  until: z.enum(['completed', 'confirmed', 'merged']).default('completed'),
 })
 const links = z.array(link).min(1).max(12)
 function event(r, text, by) {
@@ -43,6 +43,8 @@ export function addBlockers(f, r, input, by, source = 'human') {
   const additions = requested.map((b) => {
     const parent = f.runs.find((a) => a.number === b.run)
     if (!parent || parent.benchmark || parent.intake) throw Error('Select another run in this factory.')
+    if (b.until === 'merged' && (!f.github || r.base || r.status === 'Running' || source !== 'human'))
+      throw Error('Choose a GitHub merge dependency before the first stage starts.')
     if (seen.has(b.run)) throw Error('Run #' + b.run + ' is already a blocker.')
     seen.add(b.run)
     if (wouldCycle(f, r, parent))
@@ -71,7 +73,11 @@ export function addBlockers(f, r, input, by, source = 'human') {
         ' · ' +
         b.reason +
         ' · ' +
-        (b.until === 'completed' ? 'Wait for success' : 'Wait for confirmation'),
+        (b.until === 'merged'
+          ? 'Wait for PR merge'
+          : b.until === 'completed'
+            ? 'Wait for success'
+            : 'Wait for confirmation'),
       by,
     )
   park(r)
@@ -88,9 +94,22 @@ export function removeBlocker(r, number, by, automatic = false) {
     !r.history.some((h) => h.approvedGroup)
   )
     r.refreshTriage = true
+  delete r.mergeWait
   r.blockers = r.blockers.filter((b) => b !== item)
   ;(r.clearedBlockers ??= []).push(item.run)
-  event(r, (automatic ? 'Completed dependency' : 'Cleared blocker') + ' #' + item.run + ' · ' + by, by)
+  event(
+    r,
+    (automatic
+      ? item.until === 'merged'
+        ? 'Verified merged dependency'
+        : 'Completed dependency'
+      : 'Cleared blocker') +
+      ' #' +
+      item.run +
+      ' · ' +
+      by,
+    by,
+  )
   if (!r.blockers.length && r.status === 'Blocked') {
     r.status = r.blockedFrom || 'Queued'
     delete r.blockedFrom
@@ -152,4 +171,12 @@ export function triageBlockers(text, context) {
   if (items.some((item) => !context.numbers.has(item.run)))
     throw Error('Triage referenced an unavailable run. Review and retry.')
   return items
+}
+
+export function waitForMerge(f, r, number, by, reason) {
+  const item = r.blockers?.find((b) => b.run === number)
+  if (!item || !f.github || r.status !== 'Blocked' || r.base) throw Error('Merge condition unavailable.')
+  const updated = link.parse({ run: number, reason: reason ?? item.reason, until: 'merged' })
+  r.blockers = r.blockers.map((b) => (b === item ? { ...item, ...updated, source: 'human', by } : b))
+  event(r, by + ' set #' + number + ' to wait for PR merge · ' + updated.reason, by)
 }

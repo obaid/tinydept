@@ -821,3 +821,137 @@ test('Triage waits for explicit scope before Spec, including when configured alo
   assert.deepEqual(ready.questions, [])
   await api(clear, { action: 'cancel' })
 })
+
+test('merged blockers verify the PR and fetch its target without moving local HEAD', async () => {
+  const { id } = await api('factories', { name: 'Merge queue', repo, cli: 'codex' })
+  const runs = id + '/runs'
+  const path = runs + '/' + (await api(runs, { prompt: 'auth dependency' })).id
+  const local = git('rev-parse', 'HEAD')
+  const child =
+    runs +
+    '/' +
+    (
+      await api(runs, {
+        prompt: 'voting child',
+        blockers: [{ run: 1, until: 'confirmed', reason: 'needs auth' }],
+      })
+    ).id
+  await api(child, { action: 'wait-merge', run: 1, expected: (await api(child)).updated })
+  const prior = await api(child)
+  const step = prior.config.agents.findIndex((a) => a.stage === 'Verify')
+  const check = { path: '/', steps: 'click Sign in\nexact Vote\nreload', mobile: false, video: true }
+  const change = { action: 'visual-check', expected: prior.updated, step, check }
+  await api(child, { ...change, step: 99 }, 'POST', 400)
+  await api(child, { ...change, check: { steps: 'run command' } }, 'POST', 400)
+  await api(child, change)
+  await api(child, change, 'POST', 400)
+  const planned = await api(child)
+  assert.equal(planned.status, 'Blocked')
+  assert.deepEqual(planned.blockers, prior.blockers)
+  assert.deepEqual(planned.config.agents[step].visual, check)
+  assert.equal((await api(id)).config.agents[step].visual, undefined)
+  assert.equal((await api(path)).config.agents[step].visual, undefined)
+  await until(path, 'Waiting')
+  await api(path, { action: 'approve' })
+  await until(path, 'Waiting')
+  await api(path, { action: 'approve' })
+  await until(path, 'Completed')
+  await api(path, { action: 'publish' })
+  const parent = await api(path)
+  const merge = parent.publishCommit
+  const file = join(work, 'pull.json')
+  const pull = JSON.parse(readFileSync(file))
+  async function restartWith(data) {
+    await stop()
+    writeFileSync(file, JSON.stringify({ ...pull, ...data }))
+    await start()
+  }
+  async function blocked(message) {
+    for (let i = 0; i < 50; i++) {
+      const r = await api(child)
+      assert.equal(r.status, 'Blocked')
+      if (r.mergeWait?.includes(message)) return
+      await wait(100)
+    }
+    assert.fail((await api(child)).mergeWait)
+  }
+  await restartWith({})
+  await blocked('awaiting merge')
+  const merged = { state: 'MERGED', isDraft: false, mergeCommit: { oid: merge } }
+  await restartWith({ ...merged, headRefOid: '0'.repeat(40) })
+  await blocked('no longer matches')
+  git('--git-dir=' + bare, 'update-ref', 'refs/heads/main', local)
+  await restartWith(merged)
+  await blocked('verified fetch')
+  git('--git-dir=' + bare, 'update-ref', 'refs/heads/main', merge)
+  await restartWith(merged)
+  const launched = await until(child, 'Waiting')
+  assert.equal(launched.base, merge)
+  assert.deepEqual(launched.config.agents[step].visual, check)
+  await api(child, { ...change, expected: launched.updated }, 'POST', 400)
+  assert.equal((await api(path)).pull.state, 'MERGED')
+  assert.equal(launched.blockers.length, 0)
+  assert.ok(launched.history.length)
+  assert.equal(git('rev-parse', 'HEAD'), local)
+  assert.equal(git('show', merge + ':result.txt'), 'Success')
+  assert.ok(!existsSync(join(repo, 'result.txt')))
+})
+
+test(
+  'isolated stage check, screenshot MCP, gated review, preview controls and failure evidence',
+  { skip: !process.env.FOUNDRY_TEST_PREVIEW },
+  async () => {
+    const { id } = await api('factories', { name: 'Visual QA', repo, cli: 'codex' })
+    const f = await api(id)
+    const writer = f.config.agents.find((a) => a.write)
+    const verify = f.config.agents.find((a) => a.stage === 'Verify')
+    const program =
+      "const fs=require('fs');require('http').createServer((q,s)=>s.writeHead(200,{'content-type':'text/html'}).end((fs.existsSync('.env')?'leak':fs.readFileSync('result.txt','utf8'))+'<input type=email><input type=password><h2 hidden>Go</h2><button onclick=this.innerText=123>Go</button>')).listen(+process.env.PORT,'127.0.0.1')"
+    const command = 'node -e "' + program + '"'
+    const visual = {
+      path: '/',
+      steps:
+        'expect Success\nfill input[type=email] = {{testEmail}}\nfill input[type=password] = {{testPassword}}\nclick Go\nexact 123\nreload\nclick-css button\nexact 123',
+      video: true,
+    }
+    f.config.preview = { command, port: 3520 }
+    f.config.agents = [
+      { ...writer, gate: false },
+      { ...verify, gate: true, visual },
+    ]
+    f.config.tools = []
+    f.config.skills = []
+    await api(id + '/config', f, 'PUT')
+    const path = id + '/runs/' + (await api(id + '/runs', { prompt: 'visual fixture' })).id
+    let r
+    for (let i = 0; i < 120; i++) {
+      r = await api(path)
+      if (['Waiting', 'Failed'].includes(r.status)) break
+      await wait(1000)
+    }
+    assert.equal(r.status, 'Waiting', r.error)
+    assert.ok(r.activity.some((e) => e.text.includes('Completed · Visual check')))
+    assert.equal(r.evidence.length, 1)
+    assert.equal(r.evidence[0].tree, r.previewTree)
+    const url = path + '/preview'
+    for (const ext of ['png', 'webm']) {
+      const res = await fetch(base + url + '/' + r.evidence[0].id + '.' + ext, {
+        headers: { 'X-Foundry': '1' },
+      })
+      assert.equal(res.status, 200)
+      assert.ok((await res.arrayBuffer()).byteLength > 100)
+    }
+    await api(url + '/' + crypto.randomUUID() + '.png', null, 'GET', 404)
+    const expected = r.updated
+    const live = await api(url, { action: 'start', expected })
+    assert.match(live.url, /\.localhost:/)
+    assert.equal((await fetch('http://127.0.0.1:' + new URL(live.url).port)).status, 403)
+    await api(url, { action: 'stop' })
+    await api(url, { action: 'capture', expected, check: { path: '//example.com' } }, 'POST', 400)
+    await api(url, { action: 'capture', expected, check: { path: '/', steps: 'expect Missing' } })
+    r = await api(path)
+    assert.match(r.evidence.at(-1).error, /Step 1 failed/)
+    assert.equal(r.updated, expected)
+    assert.equal(r.status, 'Waiting')
+  },
+)

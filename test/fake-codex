@@ -18,6 +18,15 @@ if (prompt.includes('Read-only discussion with ')) {
   console.log(JSON.stringify({type:'turn.completed',usage:{input_tokens:50,output_tokens:20}}))
   process.exit(0)
 }
+if(prompt.includes('Task: visual fixture') && prompt.includes('Current stage: Verify.')){
+ const entry=process.argv.find(a=>a.startsWith('mcp_servers.foundry.url='))
+ const url=JSON.parse(entry.split('=')[1])
+ const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json, text/event-stream'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'preview_screenshot',arguments:{}}})})
+ const result=await response.json()
+ const image=result.result?.content?.[0]
+ if(image?.type!=='image'||!image.data.startsWith('iVBOR'))process.exit(26)
+}
+if(prompt.includes('Task: voting child') && prompt.includes('Current stage: Triage.')&&!prompt.includes('exact Vote'))process.exit(27)
 const write=process.argv.includes('workspace-write')
 if(write!==/Current stage: (Implement|Draft|Polish)\./.test(prompt))process.exit(9)
 if(prompt.includes('Task: workspace test')){

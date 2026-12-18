@@ -1,3 +1,4 @@
+import { Preview, CheckFields, defaultCheck } from './Preview'
 import { Discussion, Exchange } from './Discussion'
 import AgentAvatar, { suggestName } from './AgentAvatar'
 import Markdown from './Markdown'
@@ -155,6 +156,35 @@ function Settings() {
         </p>
       </section>
       <section className="panel pad">
+        <h2>Run previews</h2>
+        <p>
+          New runs use this command in a disposable Docker container without network access. Dependencies
+          must be in the preview image. The app must listen on PORT.
+        </p>
+        <label>
+          Start command
+          <input
+            required
+            maxLength={512}
+            value={c.preview?.command ?? 'npm start'}
+            onChange={(e) => S({ ...c, preview: { port: 3000, ...c.preview, command: e.target.value } })}
+          />
+        </label>
+        <label>
+          App port
+          <input
+            required
+            type="number"
+            min={1024}
+            max={65535}
+            value={c.preview?.port ?? 3000}
+            onChange={(e) =>
+              S({ ...c, preview: { command: 'npm start', ...c.preview, port: Number(e.target.value) } })
+            }
+          />
+        </label>
+      </section>
+      <section className="panel pad">
         <h2>Default CLI</h2>
         <CliSelect
           value={
@@ -309,6 +339,9 @@ function Agents({ blueprint }) {
                 <b>
                   {blueprint ? a.stage : a.name}
                   {!blueprint && <span className="agentRole"> · {a.stage}</span>}
+                  {a.visual && (
+                    <span className="agentRole"> · Visual check{a.visual.video ? ' + video' : ''}</span>
+                  )}
                 </b>
                 <Markdown compact>
                   {blueprint
@@ -521,6 +554,20 @@ function EditAgent({ i }) {
           <Toggle value={a.write} set={(write) => S({ ...a, write })}>
             Allow edits in the run checkout
           </Toggle>
+          <Toggle value={!!a.visual} set={(v) => S({ ...a, visual: v ? defaultCheck : undefined })}>
+            Run a visual check
+          </Toggle>
+          {a.visual && (
+            <>
+              <p>
+                {a.write
+                  ? 'Capture this stage’s edits after the agent finishes.'
+                  : 'Start the app before this stage and give the agent a screenshot tool.'}{' '}
+                A failed check stops the group.
+              </p>
+              <CheckFields value={a.visual} set={(visual) => S({ ...a, visual })} />
+            </>
+          )}
           <Toggle value={a.optional} set={(optional) => S({ ...a, optional })}>
             Allow skipping this stage at launch
           </Toggle>
@@ -1144,7 +1191,11 @@ function NewRun({ value }) {
           <div className="dependency" key={b.run}>
             <strong>
               Blocked by #{b.run} ·{' '}
-              {b.until === 'completed' ? 'Wait for success' : 'Manual confirmation'}
+              {b.until === 'merged'
+                ? 'Wait for PR merge'
+                : b.until === 'completed'
+                  ? 'Wait for success'
+                  : 'Manual confirmation'}
             </strong>
             <Markdown>{b.reason}</Markdown>
             <button
@@ -1303,6 +1354,7 @@ export function Run({ id, full = false }) {
             old?.updated === data.updated &&
             old?.status === 'Waiting' &&
             old.asking === data.asking &&
+            old.evidence?.at(-1)?.id === data.evidence?.at(-1)?.id &&
             old.discussion?.length === data.discussion?.length
               ? old
               : data,
@@ -1338,6 +1390,9 @@ export function Run({ id, full = false }) {
       </RunFrame>
     )
   const steps = group(r)
+  const mergeDependents = f.runs
+    .filter((other) => other.blockers?.some((b) => b.id === r.id && b.until === 'merged'))
+    .map((o) => '#' + o.number)
   const stageLabel = steps.map((i) => r.config.agents[i].stage).join(' + ')
   const operator = root.actor.role !== 'viewer'
   const asking = !!r.questions?.length
@@ -1439,6 +1494,7 @@ export function Run({ id, full = false }) {
               )}
             </section>
           )}
+          <Preview key={r.id} run={r} refresh={refresh} />
           {asking ? (
             <Questions key={r.updated} run={r} after={refresh}>
               {discussion}
@@ -1637,6 +1693,12 @@ export function Run({ id, full = false }) {
                 />
               </>
             )
+          )}
+          {beforeShip(r) && mergeDependents.length > 0 && (
+            <p className="warning">
+              Waiting for this PR to merge · {mergeDependents.join(', ')}. Approve alone leaves PR
+              creation manual.
+            </p>
           )}
           <div ref={approvalRef} className="actions wrap">
             {canStop && (

@@ -1,0 +1,73 @@
+.runPreview,
+.runEvidence,
+.checkFields {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.runPreview h3,
+.runPreview .between {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0;
+}
+.runPreview details > summary {
+  cursor: pointer;
+  font-weight: 500;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.runPreview details[open] > summary,
+.runPreview details > p,
+.runPreview .checkFields {
+  margin-bottom: 12px;
+}
+.runPreview p,
+.checkFields p {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.runPreview [role='alert'] {
+  color: #ffad96;
+}
+.runPreview .btn,
+.runPreview a {
+  text-decoration: none;
+}
+.runPreview .link {
+  justify-self: start;
+}
+.runPreview img,
+.runPreview video {
+  width: 100%;
+  max-height: 300px;
+  object-fit: contain;
+  border-radius: 7px;
+  background: var(--base);
+  display: block;
+}
+.runPreview img {
+  cursor: zoom-in;
+}
+.runEvidence {
+  padding-top: 14px;
+  border-top: 1px solid var(--edge);
+  font-size: 13px;
+}
+.runPreview pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.checkFields textarea {
+  font:
+    13px/1.55 Mono,
+    monospace;
+}
+.inboxItem > .runPreview {
+  margin: 16px 22px;
+}

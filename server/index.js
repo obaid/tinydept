@@ -1,4 +1,7 @@
-import { addBlockers, removeBlocker, resolveBlockers, park } from './blockers.js'
+import { previewRoutes } from './preview-routes.js'
+import { closePreviews } from './preview.js'
+import { watchMerges } from './merge-watch.js'
+import { addBlockers, waitForMerge, removeBlocker, resolveBlockers, park } from './blockers.js'
 import { pending, answer, ask, finishDiscussion } from './inbox.js'
 import { projectMode } from './project.js'
 import { fileURLToPath } from 'node:url'
@@ -23,6 +26,7 @@ import {
   cli,
   task,
   nonempty,
+  visualCheck,
   automation,
   defaults,
   benchmark,
@@ -112,7 +116,11 @@ function tick() {
         a.next = Date.now() + a.hours * 3600000
         save(f, r)
       }
-    for (const r of f.runs) if (r.status === 'Blocked' && resolveBlockers(f, r)) save(f, r)
+    for (const r of f.runs)
+      if (r.status === 'Blocked') {
+        if (resolveBlockers(f, r)) save(f, r)
+        watchMerges(f, r, save)
+      }
     const running = f.runs.filter((r) => active(r.id)).length
     let slots = f.config.maxConcurrentRuns - running
     const requests = f.runs
@@ -139,7 +147,7 @@ app.use((req, res, next) => {
   if (!process.argv.includes('--dev'))
     res.set(
       'Content-Security-Policy',
-      "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
+      "default-src 'self'; img-src 'self' blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
     )
   next()
 })
@@ -195,6 +203,7 @@ app.param('rid', (req, res, next, id) => {
   req.r = requireItem(req.f.runs.find((r) => r.id === id))
   next()
 })
+previewRoutes(app, save)
 function scoped(req) {
   const workspaces = workspaceList(db, req.actor)
   const list = factories.filter((f) => visible(req.actor, f.workspace))
@@ -520,17 +529,49 @@ app.post('/api/:fid/runs/:rid', async (req, res) => {
       save(f, r)
     }
   } else {
-    const actionStep = r.step
-    const actionGroup = r.intake
+    let actionStep = r.step
+    let actionGroup = r.intake
       ? 'Intake'
       : group(r)
           .map((i) => r.config.agents[i].stage)
           .join(' + ')
     if (pending(r).length && ['approve', 'retry'].includes(action))
       throw Error('Answer the agent questions before continuing.')
-    if (action === 'block' || action === 'unblock') {
+    if (action === 'visual-check') {
+      if (req.actor.role !== 'admin')
+        return res.status(403).json({ error: 'Only admins can change a stage check.' })
+      if (
+        req.body.expected !== r.updated ||
+        r.base ||
+        r.history.length ||
+        r.intake ||
+        r.benchmark ||
+        r.status !== 'Blocked' ||
+        r.blockedFrom !== 'Queued'
+      )
+        throw Error('Only blocked runs that have never started can change visual checks.')
+      const step = z.number().int().nonnegative().parse(req.body.step)
+      if (!groups(r).flat().includes(step)) throw Error('Choose an enabled stage.')
+      const agent = r.config.agents[step]
+      const check = visualCheck.strict().parse(req.body.check)
+      agent.visual = check
+      actionStep = step
+      actionGroup = agent.stage
+      ;(r.activity ??= []).push({
+        kind: 'visual',
+        agent: agent.name,
+        by: req.actor.name,
+        step,
+        at: Date.now(),
+        text:
+          'Scheduled browser check for this run · ' +
+          agent.stage +
+          (check.video ? ' · Screenshot and video' : ' · Screenshot'),
+      })
+    } else if (['block', 'unblock', 'wait-merge'].includes(action)) {
       if (req.body.expected !== r.updated) throw Error('Refresh the run before editing blockers.')
-      if (action === 'block') addBlockers(f, r, req.body.blockers, req.actor.name)
+      if (action === 'wait-merge') waitForMerge(f, r, req.body.run, req.actor.name, req.body.reason)
+      else if (action === 'block') addBlockers(f, r, req.body.blockers, req.actor.name)
       else {
         if (!['Blocked', 'Running'].includes(r.status)) throw Error('Run is not blocked.')
         removeBlocker(r, req.body.run, req.actor.name)
@@ -654,6 +695,7 @@ export const server = app.listen(port, '127.0.0.1', () =>
   console.log('Foundry running at http://127.0.0.1:' + port),
 )
 function shutdown() {
+  closePreviews()
   cancelSignIns()
   clearInterval(timer)
   for (const factory of factories) for (const r of factory.runs) if (active(r.id)) stop(r, true)

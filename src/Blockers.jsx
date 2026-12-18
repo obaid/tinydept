@@ -15,7 +15,7 @@ export function BlockerPicker({ current, items, add, drafting }) {
   )
   const parent = choices.find((r) => r.number === Number(number))
   const finished = parent?.status === 'Completed'
-  const mode = finished ? 'confirmed' : until
+  const mode = finished && until !== 'merged' ? 'confirmed' : until
   function toggle(value) {
     setEditing(value)
     drafting?.(value)
@@ -60,13 +60,18 @@ export function BlockerPicker({ current, items, add, drafting }) {
           <option value="completed" disabled={finished}>
             When the run succeeds
           </option>
+          {f.github && !current?.base && current?.status !== 'Running' && (
+            <option value="merged">When the PR merges</option>
+          )}
           <option value="confirmed">When I confirm it’s ready</option>
         </Select>
       </label>
       <p>
-        {mode === 'completed'
-          ? 'Use for ordering only. A completed run can still have an unmerged patch.'
-          : 'Someone must clear this blocker. Check that the required changes are available first.'}
+        {mode === 'merged'
+          ? 'Start automatically on the fetched target branch after verifying the linked PR merge.'
+          : mode === 'completed'
+            ? 'Use for ordering only. A completed run can still have an unmerged patch.'
+            : 'Someone must clear this blocker. Check that the required changes are available first.'}
         {current?.base ? ' This run keeps its current Git revision.' : ''}
         {current?.status === 'Running' ? ' The current stage group will finish before pausing.' : ''}
       </p>
@@ -124,11 +129,14 @@ export function Dependencies({ run, refresh }) {
           !run.hasPatch &&
           groups(run)[0].includes(run.step) &&
           !run.history.some((h) => h.approvedGroup)
-        const note = refreshBase
-          ? 'Triage will restart from the latest local commit.'
-          : run.base
-            ? 'This run keeps its current Git revision.'
-            : 'Work starts from the local commit at launch.'
+        const note =
+          b.until === 'merged'
+            ? run.mergeWait || 'Automatically starts from the merged branch once all blockers clear.'
+            : refreshBase
+              ? 'Triage will restart from the latest local commit.'
+              : run.base
+                ? 'This run keeps its current Git revision.'
+                : 'Work starts from the local commit at launch.'
         return (
           <div className="dependency" key={b.id}>
             <button className="link" onClick={() => open('Run', b.id)}>
@@ -137,9 +145,22 @@ export function Dependencies({ run, refresh }) {
             <Markdown>{b.reason}</Markdown>
             <span>
               {b.by} · {parent?.status} ·{' '}
-              {b.until === 'confirmed' ? 'Manual confirmation' : 'Wait for success'}
+              {b.until === 'merged'
+                ? 'Wait for PR merge'
+                : b.until === 'confirmed'
+                  ? 'Manual confirmation'
+                  : 'Wait for success'}
             </span>
             <p>{note}</p>
+            {operator && f.github && !run.base && run.status === 'Blocked' && b.until !== 'merged' && (
+              <button
+                className="btn"
+                disabled={busy}
+                onClick={() => update({ action: 'wait-merge', run: b.run })}
+              >
+                Wait for PR merge
+              </button>
+            )}
             {operator && ['Running', 'Blocked'].includes(run.status) && (
               <button
                 className="btn"
@@ -150,7 +171,7 @@ export function Dependencies({ run, refresh }) {
                       'Clear blocker #' +
                         b.run +
                         '? ' +
-                        note +
+                        (b.until === 'merged' ? 'This bypasses merge verification.' : note) +
                         ' No patch will be applied automatically.',
                     )
                   )

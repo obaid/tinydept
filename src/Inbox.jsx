@@ -1,3 +1,4 @@
+import { Preview } from './Preview'
 import { Discussion, Exchange, useDraft } from './Discussion'
 import Markdown from './Markdown'
 import React, { useEffect, useState } from 'react'
@@ -269,7 +270,11 @@ function request(r) {
               ' · ' +
               b.by +
               ' · ' +
-              (b.until === 'confirmed' ? 'Manual confirmation' : 'Wait for success'),
+              (b.until === 'merged'
+                ? 'Wait for PR merge'
+                : b.until === 'confirmed'
+                  ? 'Manual confirmation'
+                  : 'Wait for success'),
           )
           .join('\n'),
       }
@@ -372,6 +377,7 @@ function Thread({ run }) {
           {action} <ArrowUpRight />
         </button>
       </div>
+      <Preview key={run.id} run={run} refresh={refresh} />
       <History run={run} detail={detail} retry={refresh} />
       {body && (
         <div className="threadNote">

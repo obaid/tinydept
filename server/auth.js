@@ -114,7 +114,11 @@ export function protect(app, port, db) {
     if (
       req.method !== 'GET' &&
       role !== 'admin' &&
-      !(role === 'operator' && req.method === 'POST' && /^\/[\w-]+\/runs(?:\/[\w-]+)?$/.test(req.path))
+      !(
+        role === 'operator' &&
+        req.method === 'POST' &&
+        /^\/[\w-]+\/runs(?:\/[\w-]+(?:\/preview)?)?$/.test(req.path)
+      )
     )
       return res.status(403).json({ error: 'Your role cannot perform this action.' })
     next()

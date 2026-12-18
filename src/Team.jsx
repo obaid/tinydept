@@ -568,6 +568,7 @@ const types = {
   task: 'Task',
   status: 'Status',
   dependency: 'Dependency',
+  visual: 'Visual check',
   question: 'Question',
   discussion: 'Follow-up',
   answer: 'Answer',

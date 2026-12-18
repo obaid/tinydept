@@ -72,12 +72,41 @@ export const primary = (c, skipSpec = false) => {
 }
 export const enabled = (r, a) => a.enabled && !(r.skipSpec && a.optional)
 
+export const visualCheck = z.object({
+  path: z
+    .string()
+    .trim()
+    .max(512)
+    .regex(/^\/(?![\/\\])/, 'Use a local path starting with /')
+    .default('/'),
+  steps: z
+    .string()
+    .trim()
+    .max(1500)
+    .default('')
+    .refine(
+      (v) =>
+        !v ||
+        (v.split('\n').length <= 24 &&
+          v
+            .split('\n')
+            .every((s) =>
+              /^(?:(?:click|click-css|expect|exact) .+|fill .+ = .+|reload)$/.test(s.trim()),
+            )),
+      'Use up to 24 lines of click, click-css, fill, expect, exact or reload.',
+    ),
+  video: z.boolean().default(false),
+  mobile: z.boolean().default(false),
+})
 export const config = z.preprocess(
   upgrade,
   z
     .object({
       maxConcurrentRuns: z.number().int().min(1).max(4),
       holdForReview: z.boolean(),
+      preview: z
+        .object({ command: nonempty.max(512), port: z.number().int().min(1024).max(65535) })
+        .optional(),
       team: z.string().trim().max(60).default(''),
       skills: z
         .array(z.object({ name: nonempty.max(60), instructions: nonempty.max(6000), stages: bindings }))
@@ -122,6 +151,7 @@ export const config = z.preprocess(
             stage: nonempty.max(48),
             write: z.boolean().default(false),
             clarify: z.boolean().optional(),
+            visual: visualCheck.optional(),
             parallel: z.boolean().optional(),
             optional: z.boolean().default(false),
             name: nonempty.max(50),

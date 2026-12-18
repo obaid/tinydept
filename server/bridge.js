@@ -17,8 +17,9 @@ export async function stageBridge({
   log,
   gitTools = [],
   readGit,
+  screenshot,
 }) {
-  if (!bindings.length && !gitTools.length) return
+  if (!bindings.length && !gitTools.length && !screenshot) return
   const tools = new Map()
   const controller = new AbortController()
   const active = AbortSignal.any([signal, controller.signal])
@@ -55,6 +56,15 @@ export async function stageBridge({
       },
     })
   }
+  if (screenshot)
+    tools.set('preview_screenshot', {
+      label: 'Visual check · screenshot',
+      spec: {
+        name: 'preview_screenshot',
+        description: 'Inspect the screenshot from this stage’s isolated browser check.',
+        inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+      },
+    })
   let used = 0
   const path = '/' + randomBytes(32).toString('hex')
   const listener = createServer(async (req, res) => {
@@ -78,6 +88,12 @@ export async function stageBridge({
       const { binding, label } = target
       log('Started · ' + label)
       try {
+        if (params.name === 'preview_screenshot') {
+          log('Completed · ' + label)
+          return {
+            content: [{ type: 'image', data: screenshot.toString('base64'), mimeType: 'image/png' }],
+          }
+        }
         const text = target.git
           ? await readGit(target.git)
           : await connectMcp(
