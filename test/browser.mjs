@@ -510,8 +510,16 @@ try {
   await click('Create 2 runs')
   await page.getByText('Task beta', { exact: true }).waitFor()
   await click('Activity')
+  const badge = (label) =>
+    page
+      .locator('.eventkind')
+      .and(page.getByText(label, { exact: true }))
+      .first()
+  const badgeSize = (label) =>
+    badge(label).evaluate((el) => [el.offsetHeight, getComputedStyle(el).padding])
+  assert.deepEqual(await badgeSize('Follow-up'), await badgeSize('Question'))
   await page.getByLabel('Event type').selectOption('auth')
-  await page.locator('.eventkind.auth').first().waitFor({ timeout: 12000 })
+  await badge('Verified').waitFor({ timeout: 12000 })
   const download = page.waitForEvent('download')
   await click('Export JSON')
   assert.equal((await download).suggestedFilename(), 'foundry-activity.json')

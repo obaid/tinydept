@@ -651,7 +651,9 @@ export function Activity() {
       {rows.map((e, i) => (
         <button className="event" key={i} onClick={() => open('Run', e.id)}>
           <time title={new Date(e.at).toLocaleString()}>{new Date(e.at).toLocaleTimeString()}</time>
-          <span className={'eventkind ' + e.kind}>{types[e.kind] || 'Tool'}</span>
+          <span className="eventkind" data-kind={e.kind}>
+            {types[e.kind] || 'Tool'}
+          </span>
           <span className="eventtext">{activityText(e)}</span>
           <span className="eventstage">
             {e.agent ? (

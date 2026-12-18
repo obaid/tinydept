@@ -1683,8 +1683,8 @@ footer {
   font-size: 12px;
 }
 .bindings button[aria-pressed='true'],
-.eventkind.auth,
-.eventkind.action {
+.eventkind[data-kind='auth'],
+.eventkind[data-kind='action'] {
   background: var(--accent-bg);
   color: var(--lime);
   border-color: var(--accent-edge);
@@ -1729,17 +1729,17 @@ footer {
   padding: 3px 8px;
   font-weight: 500;
 }
-.eventkind.mcp {
+.eventkind[data-kind='mcp'] {
   color: var(--blue);
   background: var(--blue-bg);
   border-color: var(--blue-edge);
 }
-.eventkind.docker {
+.eventkind[data-kind='docker'] {
   color: var(--aqua);
   background: var(--aqua-bg);
   border-color: var(--aqua-edge);
 }
-.eventkind.skill {
+.eventkind[data-kind='skill'] {
   color: var(--purple);
   background: var(--violet-bg);
   border-color: var(--violet-edge);
@@ -2696,14 +2696,12 @@ fieldset.stageFields {
   height: 15px;
 }
 
-/* Carry the setup monitor's textured case, vents and tactile keys into the shell. */
+/* Keep the case sheen and vents, with the grain confined to setup. */
 aside,
 .top,
 .guideBar {
   background-color: var(--chassis);
-  background-image:
-    linear-gradient(112deg, var(--case-sheen), transparent 72%), url('/plastic-noise.svg');
-  background-blend-mode: normal, soft-light;
+  background-image: linear-gradient(112deg, var(--case-sheen), transparent 72%);
 }
 aside {
   box-shadow: inset -1px 0 var(--case-edge);
@@ -2753,7 +2751,7 @@ dialog header h2,
 }
 .nav.current {
   color: var(--nav-text);
-  background: repeating-linear-gradient(transparent 0 2px, #0001 2px 3px), var(--nav-fill);
+  background: var(--nav-fill);
   box-shadow:
     inset 0 1px 3px #0003,
     0 1px var(--relief);

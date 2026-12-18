@@ -1,6 +1,6 @@
 {
   "name": "dev-factory",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Run a software factory in your Git project with Claude Code or Codex, isolated worktrees, approvals and a local dashboard.",
   "license": "UNLICENSED",
   "keywords": [
