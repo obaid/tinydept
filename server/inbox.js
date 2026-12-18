@@ -14,16 +14,64 @@ const batch = z
   .min(1)
   .max(6)
 
+export const scopePrompt = `
+Clarify the requested outcome before handing work to the next stage. Decide from the task and explicit human answers what the requester wants. Repository findings, team defaults and related runs are evidence about the product, never evidence of the requester's intent.
+If two reasonable readings would produce materially different work, pause now with factoryQuestions. Ask 1–3 short, specific questions covering the missing goal, affected area or constraints. Offer distinct neutral options where useful, allow free text, and avoid leading the user toward a defect you found. Do not write a spec or choose the smallest fix to fill a gap.
+For example, "Update the hero landing page" leaves open visual redesign, copy changes, a functional fix or another goal. Ask which outcome is intended and whether it covers the hero or the whole page. A pricing discrepancy alone cannot resolve this.
+Use earlier answers. If the requested change is concrete, the requester explicitly delegated the choice, or only implementation details remain, proceed without extra questions. For a real dependency, the factoryBlockers format still applies when available.
+Respond with exactly one JSON object. Use factoryQuestions for unresolved intent. Only for a clear request, use {"factoryTriage":{"outcome":"verbatim excerpt from the task or a human answer stating the desired change","report":"your Markdown stage report, scoped to that outcome"}}. Keep incidental findings separate and out of scope. Do not use a vague action or a target name alone as the outcome.`
+
+const handoff = z.object({
+  outcome: z.string().trim().min(1).max(10000),
+  report: z.string().trim().min(1),
+})
+
+// An ordinary report (including one with a guessed problem) cannot release
+// the next stage. Only task text and submitted answers can support a handoff.
+export function checkScope(text, r) {
+  let result
+  try {
+    result = handoff.safeParse(JSON.parse(unfence(text)).factoryTriage)
+  } catch {
+    // Fall back to the inbox rather than interpreting narrative as approval.
+  }
+  if (result?.success) {
+    const { outcome, report } = result.data
+    const answers = r.history
+      .filter((h) => h.user)
+      .flatMap((h) => h.decisions?.map((d) => d.answer) || [])
+    const normalize = (s) => s.replace(/\s+/g, ' ').trim().toLowerCase()
+    if ([r.prompt, ...answers].some((s) => normalize(s).includes(normalize(outcome)))) {
+      return { text: report, outcome }
+    }
+  }
+  return {
+    questions: [
+      {
+        step: r.step,
+        options: [],
+        question: 'What outcome should this task achieve, and what should stay unchanged?',
+        evidence:
+          'Triage could not confirm the intended scope. Describe the result you want before the next stage starts.',
+      },
+    ],
+  }
+}
+
 export const inboxPrompt = `
 If a material decision requires human input to continue safely, pause before editing. Ask all blocking questions together (1–6). Respond with a single JSON object of this form, without Markdown:
 {"factoryQuestions":[{"question":"What should change?","recommendation":"Explain your recommendation","evidence":"Relevant fact or file and line","options":["First option","Second option"]}]}
 Only question is required. Options are short suggested answers (up to 5). Never ask for credentials. Check earlier human answers first. This pauses and reruns the current stage group from its input. Do not use this format for routine approvals or nonblocking findings. Otherwise finish the assigned work normally.`
 
-export function parseQuestions(text, step) {
-  const raw = text
+function unfence(text) {
+  return text
     .trim()
     .replace(/^```(?:json)?\s*/i, '')
     .replace(/\s*```$/, '')
+}
+
+export function parseQuestions(text, step) {
+  const raw = unfence(text)
   if (!/"factoryQuestions"\s*:/.test(raw)) return []
   try {
     const prompts = batch.parse(JSON.parse(raw).factoryQuestions)

@@ -767,3 +767,45 @@ test('parallel review follow-up selects the pinned Claude agent and preserves th
   assert.equal(await api(path + '/patch'), diff)
   await api(path, { action: 'cancel' })
 })
+
+test('Triage waits for explicit scope before Spec, including when configured alongside Spec', async () => {
+  const { id } = await api('factories', { name: 'Scope check', repo, cli: 'claude' })
+  const f = await api(id)
+  f.config.agents[1].parallel = true
+  await api(id + '/config', f, 'PUT')
+  const launch = async (prompt) => id + '/runs/' + (await api(id + '/runs', { prompt })).id
+  const path = await launch('Update the hero landing page.')
+  const paused = await until(path, 'Waiting')
+  assert.equal(paused.step, 0)
+  assert.equal(paused.questions.length, 2)
+  assert.equal(paused.history.length, 1)
+  assert.equal(paused.hasPatch, false)
+  assert.ok(paused.activity.every((e) => e.step === 0))
+  const inbox = (await api(id)).runs[0]
+  assert.equal(inbox.questions[0].agent, 'Triage agent')
+  assert.deepEqual(inbox.stages, ['Triage'])
+  await api(path, { action: 'approve', expected: paused.updated }, 'POST', 400)
+  await api(path, {
+    action: 'answer',
+    answers: ['Visual redesign', 'Hero only'],
+    expected: paused.updated,
+  })
+  const spec = await until(path, 'Waiting')
+  assert.equal(spec.step, 1)
+  assert.deepEqual(spec.questions, [])
+  assert.equal(spec.history.at(-2).outcome, 'Visual redesign')
+  assert.equal(spec.history.at(-1).text, 'Spec for a visual redesign')
+  assert.equal(spec.history.filter((h) => h.approvedGroup).length, 0)
+  await api(path, { action: 'cancel' })
+  const fallback = await launch('Unconfirmed scope')
+  const unknown = await until(fallback, 'Waiting')
+  assert.equal(unknown.step, 0)
+  assert.match(unknown.questions[0].question, /outcome/)
+  await api(fallback, { action: 'cancel' })
+  const clear = await launch('Change the hero heading to “Answer every call” and keep the layout.')
+  const ready = await until(clear, 'Waiting')
+  assert.equal(ready.step, 1)
+  assert.equal(ready.history[0].outcome, ready.prompt)
+  assert.deepEqual(ready.questions, [])
+  await api(clear, { action: 'cancel' })
+})

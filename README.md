@@ -36,6 +36,10 @@ Use Ctrl+C to leave the log stream. The dashboard must be running for `status`, 
 
 ### Inbox and run settings
 
+For new runs, a read-only **Triage** stage checks the requested outcome before Spec starts. If the task could mean different things, Triage asks in **Inbox**. For example, “Update the homepage hero” could mean a redesign or a copy change. Submit your answers to rerun Triage and pass the confirmed scope to Spec. Clear requests continue automatically unless you configured an approval.
+
+In **Agents**, open a read-only stage and toggle **Clarify unclear requests in Inbox**. In the factory definition, set `clarify: true` on a custom stage or `clarify: false` to opt out. A stage with this setting enabled runs on its own, even when adjacent stages request parallel execution. Other runs can still proceed according to the factory’s concurrency settings. Existing runs and benchmarks keep their original behavior.
+
 Open **Inbox** from the sidebar or bell. Each run has a thread for questions, replies, stage approvals, blockers, pending PRs and failures. Select a thread in the list or use the run selector on small screens. **Answered** shows runs with saved replies. Unsent drafts stay in memory across the inbox, run drawer and full page for the same decision. Reloading or switching factories clears them. An operator or administrator can answer questions. Viewers can read them.
 
 Choose **Full page** in the drawer for a dedicated run URL. **Copy link** copies that address. The same URL is printed by `dev-factory run`. The dashboard must be running at the linked address. Thread selection and filters are also recorded in the browser URL.

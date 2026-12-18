@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Implements the subset of Codex JSONL used by the runner. No network or model calls.
+import { triageResponse } from './triage-fixture.js'
 import fs from 'node:fs'
 if(process.argv.includes('--version'))process.exit(0)
 if(process.env.OPENAI_API_KEY||process.env.ANTHROPIC_API_KEY||process.env.CODEX_API_KEY)process.exit(11)
@@ -40,6 +41,6 @@ if(prompt.includes('Task: parallel')){
 const asking=prompt.includes('Task: inbox fixture') && prompt.includes('Current stage: Spec.') && !prompt.includes('Human decisions for this task:')
 const questions=[{question:'Which scope?',evidence:'The request is ambiguous.',recommendation:'Start with copy.',options:['Copy only','Redesign']},{question:'What stays?'}]
 const waitingFor=prompt.includes('Task: requires service')&&prompt.includes('Current stage: Triage.')&&prompt.includes('triaging run #')&&prompt.includes('"title":"service contract"')
-const text=waitingFor?JSON.stringify({factoryBlockers:[{run:1,reason:'Needs the approved contract',until:'confirmed'}]}):asking?JSON.stringify({factoryQuestions:questions}):prompt.includes('Return only a JSON')?JSON.stringify({score:91,note:'Test result',suggestion:'test'}):metadata||'Agent output'
+const text=waitingFor?JSON.stringify({factoryBlockers:[{run:1,reason:'Needs the approved contract',until:'confirmed'}]}):asking?JSON.stringify({factoryQuestions:questions}):prompt.includes('Return only a JSON')?JSON.stringify({score:91,note:'Test result',suggestion:'test'}):metadata||triageResponse(prompt,'Agent output')
 console.log(JSON.stringify({type:'item.completed',item:{type:'agent_message',text}}))
 console.log(JSON.stringify({type:'turn.completed',usage:{input_tokens:500,output_tokens:150}}))

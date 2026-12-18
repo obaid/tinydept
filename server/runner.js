@@ -1,5 +1,13 @@
 import { addBlockers, park, triageContext, triageBlockers } from './blockers.js'
-import { inboxPrompt, parseQuestions, discussionPrompt, finishDiscussion } from './inbox.js'
+import {
+  inboxPrompt,
+  parseQuestions,
+  discussionPrompt,
+  finishDiscussion,
+  checkScope,
+  scopePrompt,
+} from './inbox.js'
+import { clarifies, scopeEnabled } from '../src/groups.js'
 import { gh, event, sync } from './github.js'
 import { createHash } from 'node:crypto'
 import { spawn, execFile } from 'node:child_process'
@@ -369,7 +377,15 @@ function context(r) {
       .filter((h) => !h.decisions && !h.paused)
       .slice(-10)
       .map(
-        (h) => (h.user ? 'Human feedback' : r.config.agents[h.step].stage) + ': ' + h.text.slice(-6500),
+        (h) =>
+          (h.user ? 'Human feedback' : r.config.agents[h.step].stage) +
+          ': ' +
+          h.text.slice(-6500) +
+          (h.outcome
+            ? '\nRequested outcome (quoted from the user): ' +
+              JSON.stringify(h.outcome) +
+              '\nKeep unrelated findings outside this scope. Human answers take precedence.'
+            : ''),
       ),
   ].join('\n\n')
 }
@@ -548,6 +564,7 @@ async function execute(r, signal, save, db, triage) {
         agent.instructions +
         (r.benchmark ? '' : inboxPrompt) +
         (triage?.prompt || '') +
+        (scopeEnabled(r) && clarifies(agent) ? scopePrompt : '') +
         '\n' +
         resources.join('\n\n') +
         (r.hasPatch && agent.cli !== 'claude'
@@ -662,7 +679,12 @@ async function batch(f, r, signal, save, db) {
           const result = await execute(b, stop, sync, db, triage)
           stop.throwIfAborted()
           const dependencies = triageBlockers(result.text, triage)
-          const questions = r.benchmark ? [] : parseQuestions(result.text, b.step)
+          let questions = r.benchmark ? [] : parseQuestions(result.text, b.step)
+          if (scopeEnabled(r) && clarifies(agent) && !dependencies.length && !questions.length) {
+            const scope = checkScope(result.text, b)
+            if (scope.questions) questions = scope.questions
+            else Object.assign(result, scope)
+          }
           let delta = ''
           if (agent.write && !questions.length) {
             await git(cwd(b), 'add', '-A')

@@ -121,6 +121,7 @@ export const config = z.preprocess(
           z.object({
             stage: nonempty.max(48),
             write: z.boolean().default(false),
+            clarify: z.boolean().optional(),
             parallel: z.boolean().optional(),
             optional: z.boolean().default(false),
             name: nonempty.max(50),

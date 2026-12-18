@@ -1,4 +1,5 @@
 import { needsApproval, needsPr } from './delivery'
+import { together } from './groups'
 import React, { useState } from 'react'
 import {
   PlayCircle,
@@ -282,8 +283,8 @@ export function Pipeline({ edit = false }) {
                 )}
               </small>
               {i < f.config.agents.length - 1 && (
-                <span className={f.config.agents[i + 1].parallel ? 'connector together' : 'connector'}>
-                  {f.config.agents[i + 1].parallel ? (
+                <span className={together(f.config.agents, i + 1) ? 'connector together' : 'connector'}>
+                  {together(f.config.agents, i + 1) ? (
                     <strong title="Run in parallel">∥</strong>
                   ) : (
                     <CaretRight size={13} weight="bold" />

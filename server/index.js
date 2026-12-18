@@ -74,6 +74,7 @@ function enqueue(f, input, source = 'Manual', trial) {
     skipSpec,
     status: 'Queued',
     inboxVersion: 1,
+    scopeVersion: 1,
     config: c,
     step: -1,
     source,

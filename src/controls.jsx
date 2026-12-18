@@ -6,7 +6,7 @@ import { Shipping } from './Shipping'
 import { beforeShip } from './delivery.js'
 import { StartingLoop, Loops, Outcome } from './Loops'
 import { Signins } from './Signins'
-import { groups, group } from './groups'
+import { groups, group, clarifies, together } from './groups'
 import React, { useState, useEffect } from 'react'
 import { parse, stringify } from 'yaml'
 import {
@@ -311,9 +311,9 @@ function Agents({ blueprint }) {
                       ' · ' +
                       (a.write ? 'Can edit' : 'Read only') +
                       (a.optional ? ' · Optional' : '') +
-                      (a.parallel
+                      (together(agents, i)
                         ? ' · Parallel with ' + agents[i - 1].stage
-                        : agents[i + 1]?.parallel
+                        : together(agents, i + 1)
                           ? ' · Starts parallel group'
                           : '')
                     : a.instructions}
@@ -323,7 +323,15 @@ function Agents({ blueprint }) {
                 {cliName(a.cli)}
                 {a.model ? ' · ' + a.model : ''}
               </span>
-              <small>{!a.enabled ? 'Disabled' : a.gate ? 'Approval required' : 'Automatic'}</small>
+              <small>
+                {!a.enabled
+                  ? 'Disabled'
+                  : a.gate
+                    ? 'Approval required'
+                    : clarifies(a)
+                      ? 'Clarifies scope'
+                      : 'Automatic'}
+              </small>
               <CaretRight />
             </button>
             {admin && blueprint && (
@@ -378,6 +386,10 @@ function EditAgent({ i }) {
   )
   const save = useConfig()
   const admin = root.actor.role === 'admin'
+  const stages = agents.slice()
+  stages[i] = a
+  const separate = clarifies(a) || (i > 0 && agents[i - 1].enabled && clarifies(agents[i - 1]))
+  const parallel = together(stages, i) || together(stages, i + 1)
   function commit(remove = false) {
     const c = structuredClone(f.config)
     const stage = a.stage.trim()
@@ -452,12 +464,25 @@ function EditAgent({ i }) {
           <Toggle value={a.enabled} set={(enabled) => S({ ...a, enabled })}>
             Enable stage
           </Toggle>
-          {i > 0 && (
+          {!a.write && (
+            <>
+              <Toggle value={clarifies(a)} set={(clarify) => S({ ...a, clarify })}>
+                Clarify unclear requests in Inbox
+              </Toggle>
+              {clarifies(a) && (
+                <p>
+                  This stage runs on its own. If the goal or scope is unclear, the agent asks before
+                  handing off. Clear tasks continue automatically unless approval is required.
+                </p>
+              )}
+            </>
+          )}
+          {i > 0 && !separate && (
             <>
               <Toggle value={!!a.parallel} set={(parallel) => S({ ...a, parallel })}>
                 Run in parallel with {agents[i - 1].stage}
               </Toggle>
-              {(a.parallel || agents[i + 1]?.parallel) && (
+              {parallel && (
                 <p>
                   Each agent gets a separate copy. Give editors distinct files. Approval covers the
                   combined results. A failure or conflict stops the group.
@@ -472,9 +497,7 @@ function EditAgent({ i }) {
             Allow skipping this stage at launch
           </Toggle>
           <Toggle value={a.gate} set={(gate) => S({ ...a, gate })}>
-            {a.parallel || agents[i + 1]?.parallel
-              ? 'Require approval after the group'
-              : 'Require approval after this stage'}
+            {parallel ? 'Require approval after the group' : 'Require approval after this stage'}
           </Toggle>
           <p>
             {a.write ? 'Editing stages must leave a patch. ' : 'Read-only stage. '}
@@ -1436,6 +1459,12 @@ export function Run({ id, full = false }) {
                     {duration({ elapsed: h.duration })}
                     {h.cost != null ? ' · ' + money(h.cost) : ''}
                     {h.tokens ? ' · ' + h.tokens.toLocaleString() + ' tokens' : ''}
+                  </div>
+                )}
+                {h.outcome && (
+                  <div className="scopeQuote">
+                    <b>Requested outcome</b>
+                    <div>{h.outcome}</div>
                   </div>
                 )}
                 {h.decisions ? (

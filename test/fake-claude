@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { triageResponse } from './triage-fixture.js'
 import fs from 'node:fs'
 const args=process.argv.slice(2)
 if(['OPENAI_API_KEY','CODEX_API_KEY','ANTHROPIC_API_KEY','CLAUDE_CODE_OAUTH_TOKEN','ANTHROPIC_AUTH_TOKEN','FOUNDRY_HOOK_TEST'].some(k=>process.env[k]))process.exit(10)
@@ -26,5 +27,5 @@ if(tools.includes('Edit')){
  send({type:'assistant',message:{content:[{type:'tool_use',name:'Edit',input:{file_path:'result.txt'}}]}})
  fs.writeFileSync('result.txt','Claude edited\n')
 }
-const result=prompt.includes('Return only a JSON')?JSON.stringify({score:94,note:'Fixture review',suggestion:'test'}):'Claude completed the task'
+const result=prompt.includes('Return only a JSON')?JSON.stringify({score:94,note:'Fixture review',suggestion:'test'}):triageResponse(prompt,'Claude completed the task')
 send({type:'result',subtype:'success',result,usage:{input_tokens:100,output_tokens:25,cache_read_input_tokens:400,cache_creation_input_tokens:10}})
