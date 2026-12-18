@@ -488,6 +488,10 @@ test('Ship opens a draft after owner opt-in, binds approval to the revision, and
 
 test('questions survive restart, hold the queue and resume without approving', async () => {
   const { id } = await api('factories', { name: 'Inbox', template: 'standard', repo, cli: 'codex' })
+  const f = await api(id)
+  f.config.maxConcurrentRuns = 1
+  f.config.holdForReview = true
+  await api(id + '/config', f, 'PUT')
   const base = id + '/runs'
   const { ids } = await api(base, {
     tasks: ['inbox fixture', 'next task'],
@@ -529,6 +533,8 @@ test('questions survive restart, hold the queue and resume without approving', a
 test('per-factory concurrency and release of slots during review are configurable', async () => {
   const { id } = await api('factories', { name: 'Queue', template: 'standard', repo, cli: 'codex' })
   const f = await api(id)
+  f.config.maxConcurrentRuns = 1
+  await api(id + '/config', f, 'PUT')
   const base = id + '/runs'
   const { ids } = await api(base, {
     tasks: ['first gate', 'long task', 'long task B'],
@@ -536,8 +542,6 @@ test('per-factory concurrency and release of slots during review are configurabl
   })
   const [first, second, third] = ids.map((v) => base + '/' + v)
   await until(first, 'Waiting')
-  f.config.holdForReview = false
-  await api(id + '/config', f, 'PUT')
   await until(second, 'Running')
   assert.equal((await api(third)).status, 'Queued')
   const latest = await api(id)
@@ -546,4 +550,37 @@ test('per-factory concurrency and release of slots during review are configurabl
   await until(third, 'Running')
   assert.equal((await api(second)).status, 'Running')
   for (const path of [first, second, third]) await api(path, { action: 'cancel' })
+})
+
+test('default queue keeps two runs working while questions and approvals wait', async () => {
+  const { id } = await api('factories', { name: 'Concurrent inbox', repo, cli: 'codex' })
+  const f = await api(id)
+  assert.equal(f.config.maxConcurrentRuns, 2)
+  assert.equal(f.config.holdForReview, false)
+  const base = id + '/runs'
+  const { ids } = await api(base, {
+    tasks: ['inbox fixture', 'first approval', 'long task A', 'long task B', 'last task'],
+    requestId: crypto.randomUUID(),
+  })
+  const paths = ids.map((rid) => base + '/' + rid)
+  try {
+    const [question, approval, one, two, next] = paths
+    assert.equal((await until(question, 'Waiting')).questions.length, 2)
+    assert.equal((await until(approval, 'Waiting')).questions.length, 0)
+    await until(one, 'Running')
+    await until(two, 'Running')
+    await wait(1100)
+    assert.deepEqual(
+      (await api(id)).runs.sort((a, b) => a.number - b.number).map((r) => r.status),
+      ['Waiting', 'Waiting', 'Running', 'Running', 'Queued'],
+    )
+    await api(one, { action: 'cancel' })
+    await until(next, 'Waiting')
+    assert.equal((await api(two)).status, 'Running')
+    assert.equal((await api(question)).questions.length, 2)
+  } finally {
+    for (const path of paths)
+      if (['Waiting', 'Queued', 'Running'].includes((await api(path)).status))
+        await api(path, { action: 'cancel' })
+  }
 })

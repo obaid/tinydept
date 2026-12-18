@@ -51,10 +51,12 @@ export const connection = z.object({
     .regex(/^FOUNDRY_MCP_[A-Z0-9_]+$/)
     .optional(),
 })
+const runDefaults = { maxConcurrentRuns: 2, holdForReview: false }
 export function upgrade(c) {
   if (!c?.agents || !Array.isArray(c.agents)) return c
   const legacy = c.agents.length === 5 && c.agents.every((a) => a && !('stage' in Object(a)))
   return {
+    ...runDefaults,
     ...c,
     skills: c.skills || [],
     tools: c.tools || [],
@@ -74,8 +76,8 @@ export const config = z.preprocess(
   upgrade,
   z
     .object({
-      maxConcurrentRuns: z.number().int().min(1).max(4).default(1),
-      holdForReview: z.boolean().default(true),
+      maxConcurrentRuns: z.number().int().min(1).max(4),
+      holdForReview: z.boolean(),
       team: z.string().trim().max(60).default(''),
       skills: z
         .array(z.object({ name: nonempty.max(60), instructions: nonempty.max(6000), stages: bindings }))
@@ -208,8 +210,7 @@ export function defaults(cli = 'codex', template = 'loop') {
     return c
   }
   return {
-    maxConcurrentRuns: 1,
-    holdForReview: true,
+    ...runDefaults,
     team: '',
     skills: [],
     tools: [],

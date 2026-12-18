@@ -103,8 +103,8 @@ function tick() {
         save(f, r)
       }
     const running = f.runs.filter((r) => active(r.id)).length
-    let slots = (f.config.maxConcurrentRuns ?? 1) - running
-    if (f.config.holdForReview !== false) {
+    let slots = f.config.maxConcurrentRuns - running
+    if (f.config.holdForReview) {
       slots -= f.runs.filter((r) => r.status === 'Waiting' && !r.intake && !active(r.id)).length
     }
     // Sequence numbers stay ordered even for tasks queued within the same millisecond.

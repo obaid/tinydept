@@ -215,10 +215,9 @@ export function Inbox() {
 
 export function QueueInfo() {
   const { f, open, go, root } = useApp()
-  const limit = f.config.maxConcurrentRuns ?? 1
+  const limit = f.config.maxConcurrentRuns
   const queued = f.runs.filter((r) => r.status === 'Queued')
-  const held =
-    f.config.holdForReview !== false && f.runs.find((r) => r.status === 'Waiting' && !r.intake)
+  const held = f.config.holdForReview && f.runs.find((r) => r.status === 'Waiting' && !r.intake)
   const running = f.runs.filter((r) => r.status === 'Running' || r.shipping).length
   return (
     <div className="queueInfo">

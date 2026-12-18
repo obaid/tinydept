@@ -132,7 +132,7 @@ function Settings() {
           Concurrent runs per factory
           <Select
             label="Concurrent runs per factory"
-            value={c.maxConcurrentRuns ?? 1}
+            value={c.maxConcurrentRuns}
             onChange={(v) => S({ ...c, maxConcurrentRuns: Number(v) })}
           >
             {[1, 2, 3, 4].map((n) => (
@@ -142,7 +142,7 @@ function Settings() {
             ))}
           </Select>
         </label>
-        <Toggle value={c.holdForReview !== false} set={(v) => S({ ...c, holdForReview: v })}>
+        <Toggle value={c.holdForReview} set={(v) => S({ ...c, holdForReview: v })}>
           Keep a slot while waiting for answers or approval
         </Toggle>
         <p>
@@ -1080,7 +1080,7 @@ function NewRun({ value }) {
         {batch && (
           <p className={tasks.length > 12 ? 'warning' : ''}>
             Up to 12 tasks. Each uses the saved blueprint and a separate checkout.{' '}
-            {(f.config.maxConcurrentRuns ?? 1) === 1
+            {f.config.maxConcurrentRuns === 1
               ? 'Tasks run one at a time.'
               : 'Up to ' + f.config.maxConcurrentRuns + ' tasks can run at once.'}
           </p>
