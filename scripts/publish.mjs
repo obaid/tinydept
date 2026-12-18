@@ -10,11 +10,12 @@ const foundry = '@obaidahmed/foundry'
 const stable = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 const version = JSON.parse(readFileSync('package.json')).version
 assert.match(version, stable)
-assert.equal(process.env.GITHUB_REF, 'refs/tags/v' + version)
+// A workflow-only retry can use a fresh tag without moving the original.
+assert.equal(process.env.GITHUB_REF?.replace(/\+ci\.[1-9]\d*$/, ''), 'refs/tags/v' + version)
 const digest = (bytes) => 'sha512-' + createHash('sha512').update(bytes).digest('base64')
 
 function archive(name) {
-  const file = 'release/' + name.replace('@', '').replace('/', '-') + '-' + version + '.tgz'
+  const file = './release/' + name.replace('@', '').replace('/', '-') + '-' + version + '.tgz'
   const pkg = JSON.parse(execFileSync('tar', ['-xOf', file, 'package/package.json']))
   assert.equal(pkg.name, name)
   assert.equal(pkg.version, version)
@@ -69,9 +70,30 @@ async function verify(pkg) {
   throw new Error('Timed out waiting for ' + pkg.name)
 }
 
+function publish(pkg, dryRun) {
+  execFileSync(
+    'npm',
+    [
+      'publish',
+      ...(dryRun ? ['--dry-run'] : []),
+      pkg.file,
+      '--registry=' + registry,
+      '--access=public',
+      '--tag=latest',
+      '--ignore-scripts',
+      '--provenance=false',
+      '--loglevel=warn',
+    ],
+    { stdio: 'inherit' },
+  )
+}
+
 const packages = [archive(foundry), archive('dev-factory')]
 const mode = process.argv[2]
 assert(['--check', '--publish'].includes(mode))
+if (mode === '--check') {
+  for (const pkg of packages) publish(pkg, true)
+}
 if (mode === '--publish') {
   assert.equal(process.env.GITHUB_ACTIONS, 'true')
   assert.equal(process.env.GITHUB_REPOSITORY, 'obaid/foundry')
@@ -82,20 +104,7 @@ if (mode === '--publish') {
   await Promise.all(packages.map(latest))
   for (const pkg of packages) {
     if (!(await latest(pkg))) {
-      execFileSync(
-        'npm',
-        [
-          'publish',
-          pkg.file,
-          '--registry=' + registry,
-          '--access=public',
-          '--tag=latest',
-          '--ignore-scripts',
-          '--provenance=false',
-          '--loglevel=warn',
-        ],
-        { stdio: 'inherit' },
-      )
+      publish(pkg, false)
     }
     await verify(pkg)
   }

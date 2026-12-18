@@ -28,7 +28,7 @@ jobs:
       - name: Require a release from main
         run: |
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main
-          test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
+          test "${GITHUB_REF_NAME%%+ci.*}" = "v$(node -p 'require("./package.json").version')"
       - run: npm ci
       - run: npm run build
       - name: Pack both launchers and check release metadata
@@ -42,8 +42,9 @@ jobs:
           cd "$(mktemp -d)"
           echo '{"private":true}' > package.json
           npm install --ignore-scripts --no-audit --no-fund "$GITHUB_WORKSPACE"/release/*.tgz
-          test "$(node_modules/.bin/foundry --version)" = "${GITHUB_REF_NAME#v}"
-          test "$(node_modules/.bin/dev-factory --version)" = "${GITHUB_REF_NAME#v}"
+          version="${GITHUB_REF_NAME%%+ci.*}"
+          test "$(node_modules/.bin/foundry --version)" = "${version#v}"
+          test "$(node_modules/.bin/dev-factory --version)" = "${version#v}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: packages
@@ -91,7 +92,7 @@ jobs:
             cd "$(mktemp -d)"
             export npm_config_cache="$PWD/cache"
             for attempt in {1..12}; do
-              if version=$(npx --yes "$package@latest" --version) && [[ "v$version" == "$GITHUB_REF_NAME" ]]; then
+              if version=$(npx --yes "$package@latest" --version) && [[ "v$version" == "${GITHUB_REF_NAME%%+ci.*}" ]]; then
                 echo "$package@latest resolved to $version"
                 break
               fi

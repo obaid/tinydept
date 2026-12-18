@@ -19,7 +19,7 @@ A stable Git tag on a commit already in `main` releases **both** public npm pack
 
 ## If a job fails
 
-Check the failed step and the registry before retrying. Registry updates can take several minutes. For transient failures, use **Re-run failed jobs** on the same run to keep the original archives. The publish step skips an already verified upload and refuses to replace different bytes or roll back a newer release. If the source needs changes, make a new release with a new version. Never move a release tag.
+Check the failed step and the registry before retrying. Registry updates can take several minutes. For transient failures, use **Re-run failed jobs** on the same run to keep the original archives. The publish step skips an already verified upload and refuses to replace different bytes or roll back a newer release. If the source needs changes, make a new release with a new version. Never move a release tag. If the workflow itself needs a fix before either upload and the package contents are unchanged, use a new tag with a numeric build suffix such as `v0.2.4+ci.1` on the corrected commit. This reruns all tests and publishes the original stable version.
 
 ## How authentication works
 
