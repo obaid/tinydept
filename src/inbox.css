@@ -1,0 +1,166 @@
+.inbox,
+.questions {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.inbox {
+  max-width: 1000px;
+}
+.inboxTabs,
+.inboxHeader,
+.inboxLabel,
+.askMeta,
+.askFooter,
+.choices,
+.queueInfo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.inboxTabs {
+  gap: 6px;
+  margin: 0 0 4px;
+}
+.inboxTabs button {
+  color: var(--muted);
+  font-size: 13px;
+  padding: 8px 12px;
+  border-radius: 7px;
+}
+.inboxTabs button[aria-pressed='true'],
+.inboxTabs button:hover {
+  color: white;
+  background: var(--hover);
+}
+.inboxTabs button span {
+  margin-left: 8px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.inboxItem,
+.inboxEmpty {
+  padding: 24px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.inboxItem h2 {
+  font-size: 21px;
+  line-height: 1.3;
+  letter-spacing: -0.5px;
+  margin-top: 9px;
+}
+.inboxItem p,
+.ask p {
+  color: var(--soft);
+  line-height: 1.6;
+  margin: 9px 0 0;
+  white-space: pre-line;
+}
+.inboxHeader,
+.askMeta,
+.askFooter {
+  justify-content: space-between;
+}
+.inboxHeader > div {
+  min-width: 0;
+  flex: 1 1 230px;
+}
+.inboxLabel,
+.askMeta,
+.askFooter,
+.queueInfo {
+  font-size: 13px;
+  color: var(--muted);
+}
+.inboxLabel {
+  color: #f4c983;
+  gap: 6px;
+  font-weight: 520;
+}
+.inboxLabel.fail {
+  color: #ff9386;
+}
+.inboxLabel.done,
+.askAdvice b {
+  color: var(--lime);
+}
+.inboxLabel span {
+  color: var(--muted);
+  margin-left: 7px;
+  font-weight: 400;
+}
+.inboxItem .questions {
+  margin-top: 20px;
+}
+.ask {
+  border-top: 1px solid var(--edge);
+  padding-top: 18px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ask h3 {
+  font-size: 16px;
+  line-height: 1.4;
+  margin: 9px 0 0;
+}
+.ask textarea {
+  width: 100%;
+  margin-top: 14px;
+  resize: vertical;
+  min-height: 66px;
+}
+.askAdvice b {
+  font-weight: 500;
+  margin-right: 6px;
+}
+.choices {
+  margin-top: 14px;
+  gap: 7px;
+}
+.choices .btn {
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 7px 12px;
+  max-width: 100%;
+}
+.choices .btn[aria-pressed='true'] {
+  border-color: var(--lime);
+  color: var(--lime);
+}
+.askFooter > span {
+  flex: 1 1 225px;
+  line-height: 1.5;
+}
+.inboxEmpty {
+  text-align: center;
+  padding-block: 70px;
+  color: var(--muted);
+}
+.inboxEmpty h2 {
+  margin-top: 12px;
+  color: white;
+}
+.queueInfo {
+  margin: 0 0 18px;
+  gap: 16px;
+}
+.queueInfo .link {
+  font-size: 13px;
+}
+@media (max-width: 620px) {
+  .inboxItem {
+    padding: 16px;
+  }
+  .inboxTabs button {
+    padding: 7px 9px;
+  }
+  .askFooter .btn {
+    width: 100%;
+  }
+  .inboxItem h2 {
+    font-size: 18px;
+  }
+}

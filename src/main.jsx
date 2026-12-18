@@ -1,0 +1,606 @@
+import { Inbox, QueueInfo } from './Inbox'
+import { needsAttention } from './delivery'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
+import { createRoot } from 'react-dom/client'
+import {
+  IconContext,
+  SquaresFour,
+  PlayCircle,
+  Tray,
+  Graph,
+  Books,
+  ListBullets,
+  Robot,
+  Lightning,
+  ChartBar,
+  Target,
+  Flask,
+  GearSix,
+  BookOpen,
+  SidebarSimple,
+  Bell,
+  Plus,
+  MagnifyingGlass,
+  CaretUpDown,
+  Check,
+  Command,
+  Factory,
+  Stack,
+  ArrowUpRight,
+  ArrowsClockwise,
+} from '@phosphor-icons/react'
+import { api, Context, useApp, Empty, Modal, Status } from './common'
+import { Metrics, Range, NewRun, Pipeline, Table, Runs } from './Overview'
+const Setup = React.lazy(() => import('./Setup'))
+const Page = React.lazy(() => import('./controls').then((m) => ({ default: m.Page })))
+const Popup = React.lazy(() => import('./controls').then((m) => ({ default: m.Popup })))
+import './styles.css'
+const groups = [
+  ['Workspace', { Overview: SquaresFour, Runs: PlayCircle, Inbox: Tray, Activity: ListBullets }],
+  ['Factory', { Blueprint: Graph, Agents: Robot, Skills: Books, Automations: Lightning }],
+  ['Evaluation', { Metrics: ChartBar, Scorers: Target, Benchmarks: Flask }],
+]
+const pages = Object.assign({ Settings: GearSix }, ...groups.map((g) => g[1]))
+function Sidebar() {
+  const { f, go, page, open, waiting, root, change } = useApp()
+  const [show, set] = useState(false)
+  return (
+    <aside>
+      <button className="brand" onClick={() => go('Overview')}>
+        <img src="/mark.svg" />
+        Foundry
+      </button>
+      {root.project ? (
+        <div className="switch">
+          <span className="orb">
+            <Factory />
+          </span>
+          <span className="switchLabels">
+            <small>Project factory</small>
+            <b>{f.name}</b>
+          </span>
+        </div>
+      ) : (
+        <div className="switcher">
+          <button className="switch" aria-expanded={show} onClick={() => set(!show)}>
+            <span className="orb">
+              <Stack size={18} weight="fill" />
+            </span>
+            <span className="switchLabels">
+              <small>{root.workspaces.find((w) => w.id === f.workspace)?.name}</small>
+              <b>{f.name}</b>
+            </span>
+            <CaretUpDown size={15} />
+          </button>
+          {show && (
+            <>
+              <div className="dismiss" onClick={() => set(false)} />
+              <div className="menu">
+                {root.list
+                  .filter((x) => x.workspace === f.workspace)
+                  .map((x) => (
+                    <button
+                      key={x.id}
+                      onClick={() => {
+                        change(x.id)
+                        set(false)
+                      }}
+                    >
+                      <Factory />
+                      {x.name}
+                      {x.id === f.id && <Check />}
+                    </button>
+                  ))}
+                <button
+                  onClick={() => {
+                    open('Workspaces')
+                    set(false)
+                  }}
+                >
+                  <Stack />
+                  Workspaces
+                </button>
+                {root.actor.role === 'admin' && !root.project && (
+                  <button
+                    onClick={() => {
+                      open('New factory')
+                      set(false)
+                    }}
+                  >
+                    <Plus />
+                    New factory
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+      {groups.map(([g, items]) => (
+        <div key={g} className="navgroup">
+          <div className="section">{g}</div>
+          {Object.entries(items).map(([p, Icon]) => (
+            <button key={p} className={'nav ' + (page === p ? 'current' : '')} onClick={() => go(p)}>
+              <Icon weight={page === p ? 'fill' : 'regular'} />
+              {p}
+              {p === 'Inbox' && waiting > 0 && <small>{waiting}</small>}
+            </button>
+          ))}
+        </div>
+      ))}
+      <div className="bottom">
+        <button
+          className={'nav ' + (page === 'Settings' ? 'current' : '')}
+          onClick={() => go('Settings')}
+        >
+          <GearSix />
+          Settings
+        </button>
+        <button className="nav" onClick={() => open('Documentation')}>
+          <BookOpen />
+          Documentation
+          <ArrowUpRight size={14} />
+        </button>
+        <button className="runner" onClick={() => open('Local runner')}>
+          <i className={Object.values(root.runners).some((r) => r.ready) ? '' : 'missing'} />
+          {Object.values(root.runners).some((r) => r.ready) ? 'Runner online' : 'Runner setup'}
+          <span className="bars">
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
+        </button>
+      </div>
+    </aside>
+  )
+}
+function Search({ notifications }) {
+  const { f, open, go } = useApp()
+  const [q, set] = useState('')
+  const matches = (t) => t.toLowerCase().includes(q.toLowerCase())
+  const runs = f.runs
+    .filter((r) => (notifications ? needsAttention(r) : matches(r.title + ' ' + r.number)))
+    .slice(0, 12)
+  return (
+    <Modal title={notifications ? 'Notifications' : 'Search'}>
+      {!notifications && (
+        <label className="search">
+          <MagnifyingGlass />
+          <input
+            autoFocus
+            value={q}
+            onChange={(e) => set(e.target.value)}
+            placeholder="Search pages and runs…"
+          />
+        </label>
+      )}
+      <div className="results">
+        {!notifications &&
+          Object.entries(pages)
+            .filter(([name]) => matches(name))
+            .map(([name, I]) => (
+              <button key={name} onClick={() => go(name)}>
+                <I />
+                {name}
+              </button>
+            ))}
+        {runs.map((r) => (
+          <button key={r.id} onClick={() => open('Run', r.id)}>
+            <span>{r.title}</span>
+            <Status s={r.status} questions={r.questions?.length} />
+          </button>
+        ))}
+        {!runs.length && <Empty>{notifications ? 'All caught up.' : 'No matching runs.'}</Empty>}
+      </div>
+    </Modal>
+  )
+}
+function Login({ done }) {
+  const [error, E] = useState(false)
+  return (
+    <div className="loading">
+      <form
+        className="panel pad signin"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          const token = e.target.elements.key.value.trim()
+          const res = await fetch('/api/login', {
+            method: 'POST',
+            headers: { 'X-Foundry': '1', Authorization: 'Bearer ' + token },
+          }).catch(() => null)
+          if (!res?.ok) return E(true)
+          done()
+        }}
+      >
+        <img src="/mark.svg" />
+        <h1>Sign in to Foundry</h1>
+        <label>
+          Access key
+          <input type="password" autoComplete="current-password" required name="key" />
+        </label>
+        {error && <p className="warning">Check your key and connection.</p>}
+        <button className="btn primary">Sign in</button>
+      </form>
+    </div>
+  )
+}
+function App() {
+  const [fid, idSet] = useState(
+      () => new URLSearchParams(location.search).get('factory') ?? localStorage.factory ?? '',
+    ),
+    [wid, W] = useState(
+      () => new URLSearchParams(location.search).get('workspace') || localStorage.workspace || '',
+    ),
+    [root, setRoot] = useState(),
+    [f, setF] = useState(),
+    [page, pageSet] = useState(
+      location.hash === '#Approvals'
+        ? 'Inbox'
+        : pages[location.hash.slice(1)]
+          ? location.hash.slice(1)
+          : 'Overview',
+    )
+  const [modal, M] = useState(() => (location.hash === '#Sign-ins' ? { type: 'Local runner' } : null)),
+    [filters, setFilters] = useState({}),
+    [days, setDays] = useState(7),
+    [metric, setMetric] = useState(0),
+    [busy, B] = useState(false),
+    [toast, T] = useState(),
+    [offline, O] = useState(false)
+  const [side, S] = useState(false),
+    [compact, C] = useState(false)
+  const counter = useRef(0),
+    timer = useRef(),
+    revision = useRef({})
+  const [login, L] = useState(false)
+  useEffect(() => {
+    const signIn = () => {
+      L(true)
+      M(null)
+      setF(null)
+      revision.current = {}
+    }
+    window.addEventListener('signin', signIn)
+    return () => window.removeEventListener('signin', signIn)
+  }, [])
+  function notify(text, error = false) {
+    clearTimeout(timer.current)
+    T({ text, error })
+    timer.current = setTimeout(() => T(null), error ? 8500 : 2800)
+  }
+  function close() {
+    M(null)
+    T(null)
+  }
+  function open(type, value) {
+    T(null)
+    M({ type, value })
+    S(false)
+  }
+  function go(p, options = {}) {
+    close()
+    S(false)
+    pageSet(p)
+    setFilters(options)
+    if (location.hash !== '#' + p) history.pushState(null, '', '#' + p)
+    window.scrollTo(0, 0)
+  }
+  function change(id, workspace = '') {
+    ++counter.current
+    if (fid !== id || workspace !== wid) {
+      setF(null)
+      revision.current = {}
+    }
+    W(workspace)
+    localStorage.workspace = workspace
+    idSet(id)
+    localStorage.factory = id
+    const url = new URL(location.href)
+    url.searchParams.set('factory', id)
+    if (workspace) url.searchParams.set('workspace', workspace)
+    else url.searchParams.delete('workspace')
+    history.replaceState(null, '', url)
+    go('Overview')
+  }
+  const refresh = useCallback(async () => {
+    const token = ++counter.current
+    try {
+      const root = await api(
+        'factories?' + new URLSearchParams(fid ? { factory: fid } : { workspace: wid }),
+      )
+      if (token !== counter.current) return
+      const selected = root.list.find((x) => x.id === fid)
+      const w = root.workspaces.find((x) => x.id === (selected?.workspace || wid)) || root.workspaces[0]
+      if (!selected) {
+        revision.current = {}
+        setRoot(root)
+        const first = root.list.find((x) => x.workspace === w?.id)
+        if (first) {
+          setF(null)
+          idSet(first.id)
+          return
+        }
+        setF({ empty: true, workspace: w?.id, name: w?.name || 'No workspace', runs: [] })
+        O(false)
+        return
+      }
+      const data = await api(
+        fid + (revision.current.id === fid ? '?revision=' + revision.current.revision : ''),
+      )
+      if (counter.current === token) {
+        setRoot(root)
+        if (!data.unchanged) {
+          revision.current = { id: fid, revision: data.revision }
+          setF(data)
+        }
+        O(false)
+      }
+    } catch {
+      if (counter.current === token) O(true)
+    }
+  }, [fid, wid])
+  useEffect(() => {
+    if (login) return
+    refresh()
+    const t = setInterval(() => {
+      if (!document.hidden) refresh()
+    }, 3000)
+    return () => clearInterval(t)
+  }, [refresh, login])
+  useEffect(() => {
+    const keys = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault()
+        if (!f?.empty) open('Search')
+      }
+      if (e.key === 'Escape') S(false)
+    }
+    const back = () => {
+      const id = new URLSearchParams(location.search).get('factory')
+      const space = new URLSearchParams(location.search).get('workspace') || ''
+      if (id !== null && (id !== fid || space !== wid)) {
+        W(space)
+        revision.current = {}
+        setF(null)
+        idSet(id)
+      }
+      close()
+      setFilters({})
+      pageSet(
+        location.hash === '#Approvals'
+          ? 'Inbox'
+          : pages[location.hash.slice(1)]
+            ? location.hash.slice(1)
+            : 'Overview',
+      )
+    }
+    window.addEventListener('keydown', keys)
+    window.addEventListener('popstate', back)
+    return () => {
+      window.removeEventListener('keydown', keys)
+      window.removeEventListener('popstate', back)
+    }
+  }, [fid, wid, f?.empty])
+  async function perform(fn, after = close, msg) {
+    if (busy) return
+    B(true)
+    T(null)
+    try {
+      const result = await fn()
+      await refresh()
+      after?.(result)
+      if (msg) notify(msg)
+    } catch (e) {
+      notify(e.message, true)
+    } finally {
+      B(false)
+    }
+  }
+  if (login) return <Login done={() => L(false)} />
+  if (!f)
+    return (
+      <div className="loading">
+        {offline ? (
+          <button className="btn" onClick={refresh}>
+            <ArrowsClockwise />
+            Reconnect to Foundry
+          </button>
+        ) : (
+          <img src="/mark.svg" />
+        )}
+      </div>
+    )
+  const waiting = f.runs.filter(needsAttention).length
+  const ctx = {
+    f,
+    root,
+    waiting,
+    modal,
+    open,
+    close,
+    go,
+    notify,
+    perform,
+    refresh,
+    busy,
+    page,
+    filters,
+    setFilters,
+    change,
+    metric,
+    setMetric,
+    days,
+    setDays,
+    toast,
+  }
+  const home = page === 'Overview'
+  const admin = root.actor.role === 'admin',
+    viewer = root.actor.role === 'viewer'
+  return (
+    <IconContext.Provider value={{ size: 18, weight: 'regular' }}>
+      <Context.Provider value={ctx}>
+        <React.Suspense fallback={<div className="loading">Loading workspace…</div>}>
+          {f.empty && root.project ? (
+            <Setup />
+          ) : f.empty ? (
+            <div className="startPage">
+              <section className="panel pad">
+                <div className="between">
+                  <b className="flex">
+                    <img width="23" src="/mark.svg" />
+                    Foundry
+                  </b>
+                  <button className="btn" onClick={() => open('Workspaces')}>
+                    <Stack />
+                    Workspaces
+                  </button>
+                </div>
+                <h1>{f.name}</h1>
+                <p>
+                  {root.actor.owner
+                    ? 'Connect a trusted Git repository, configure a pipeline and start your first run.'
+                    : 'The runner owner can connect a repository for this workspace.'}
+                </p>
+                <div className="actions wrap">
+                  {root.actor.owner && (
+                    <button className="btn primary" onClick={() => open('New factory')}>
+                      <Plus />
+                      New factory
+                    </button>
+                  )}
+                  {f.workspace && (
+                    <button className="btn" onClick={() => open('Local runner')}>
+                      CLI sign-ins
+                    </button>
+                  )}
+                </div>
+              </section>
+            </div>
+          ) : (
+            <div className={'shell ' + (side ? 'show ' : '') + (compact ? 'compact' : '')}>
+              {side && <div className="scrim" onClick={() => S(false)} />}
+              <Sidebar />
+              <main>
+                <header className="top">
+                  <button
+                    className="icon"
+                    aria-label="Toggle navigation"
+                    onClick={() => (innerWidth <= 900 ? S(!side) : C(!compact))}
+                  >
+                    <SidebarSimple size={20} />
+                  </button>
+                  <span className="separator" />
+                  <button className="crumb" onClick={() => go('Overview')}>
+                    <Factory size={17} />
+                    {f.name}
+                  </button>
+                  <span className="slash">/</span>
+                  <span>{page}</span>
+                  <button className="find" onClick={() => open('Search')} aria-label="Search">
+                    <MagnifyingGlass size={16} />
+                    <span>Search</span>
+                    <kbd>
+                      <Command size={12} />K
+                    </kbd>
+                  </button>
+                  <button className="icon bell" aria-label="Notifications" onClick={() => go('Inbox')}>
+                    <Bell size={20} />
+                    {waiting > 0 && <i />}
+                  </button>
+                  <button
+                    className="avatar"
+                    aria-label="Local workspace"
+                    onClick={() => open('Local runner')}
+                  >
+                    {root.actor.name
+                      .split(' ')
+                      .map((s) => s[0])
+                      .join('')
+                      .slice(0, 2)
+                      .toUpperCase()}
+                  </button>
+                </header>
+                <div className="content" key={page + fid}>
+                  {offline && (
+                    <div className="warning">Connection lost. Reconnecting to the runner…</div>
+                  )}
+                  <div className="between heading">
+                    <h1>{page}</h1>
+                    <div className="actions">
+                      {(home || page === 'Metrics') && <Range />}
+                      {!viewer && ['Overview', 'Runs', 'Inbox', 'Blueprint'].includes(page) && (
+                        <NewRun />
+                      )}
+                      {(admin || (!viewer && page === 'Benchmarks')) &&
+                        (!root.project || page !== 'Settings') &&
+                        ['Automations', 'Scorers', 'Benchmarks', 'Settings'].includes(page) && (
+                          <button
+                            className="btn primary"
+                            onClick={() =>
+                              open(
+                                'New ' +
+                                  {
+                                    Settings: 'factory',
+                                    Scorers: 'scorer',
+                                    Automations: 'automation',
+                                    Benchmarks: 'benchmark',
+                                  }[page],
+                              )
+                            }
+                          >
+                            <Plus size={16} weight="bold" />
+                            New{' '}
+                            {
+                              {
+                                Settings: 'factory',
+                                Scorers: 'scorer',
+                                Automations: 'automation',
+                                Benchmarks: 'benchmark',
+                              }[page]
+                            }
+                          </button>
+                        )}
+                    </div>
+                  </div>
+                  {home ? (
+                    <>
+                      <Metrics />
+                      <Pipeline />
+                      <Table
+                        title="Recent runs"
+                        rows={f.runs.filter((r) => Date.now() - r.created < days * 86400000).slice(0, 8)}
+                        recent
+                      />
+                    </>
+                  ) : page === 'Metrics' ? (
+                    <Metrics expanded />
+                  ) : page === 'Inbox' ? (
+                    <Inbox />
+                  ) : page === 'Runs' ? (
+                    <>
+                      <QueueInfo />
+                      <Runs />
+                    </>
+                  ) : (
+                    <Page />
+                  )}
+                </div>
+              </main>
+            </div>
+          )}
+          {modal &&
+            (modal.type === 'Search' || modal.type === 'Notifications' ? (
+              <Search notifications={modal.type === 'Notifications'} />
+            ) : (
+              <Popup key={modal.type + (modal.value?.id ?? modal.value)} />
+            ))}
+          {!modal && toast && (
+            <div className={'toast ' + (toast.error ? 'warning' : '')}>{toast.text}</div>
+          )}
+        </React.Suspense>
+      </Context.Provider>
+    </IconContext.Provider>
+  )
+}
+createRoot(document.getElementById('root')).render(<App />)

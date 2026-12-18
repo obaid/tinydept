@@ -1,0 +1,598 @@
+import { pending, answer } from './inbox.js'
+import { projectMode } from './project.js'
+import { fileURLToPath } from 'node:url'
+import { feedbackPlan, measure } from './feedback.js'
+import { beforeShip } from '../src/delivery.js'
+import { changePr, event } from './github.js'
+import { signInRoutes } from './signins.js'
+import { group, groups, revise } from './stages.js'
+import express from 'express'
+import { join } from 'node:path'
+import { randomUUID, randomBytes } from 'node:crypto'
+import { storage } from './storage.js'
+import { workspaceRoutes, visible, workspaceList } from './workspaces.js'
+import { serverFor } from './connections.js'
+import { runnerStatus, workerProfile } from './cli.js'
+import { z } from 'zod'
+import { protect } from './auth.js'
+import { eventFor } from './hooks.js'
+import {
+  primary,
+  config,
+  cli,
+  task,
+  nonempty,
+  automation,
+  defaults,
+  benchmark,
+  builtins,
+} from './schema.js'
+import { run, home, move, stop, active, inspect, patch, publish, patchHash } from './runner.js'
+const port = Number(process.env.PORT || 4173)
+const app = express()
+app.use((req, res, next) => {
+  res.set('X-Frame-Options', 'DENY')
+  next()
+})
+process.umask(0o077)
+const db = storage(home)
+const { factories, save } = db
+app.disable('x-powered-by')
+protect(app, port, db)
+const requireItem = (item) => {
+  if (!item) throw Error('Item unavailable')
+  return item
+}
+function enqueue(f, input, source = 'Manual', trial) {
+  if (f.runs.filter((r) => r.status === 'Queued').length >= 50) throw Error('Queue full')
+  const { prompt, skipSpec } = task.parse(input)
+  const c = structuredClone(f.config)
+  // A one-run override applies to every enabled stage and judge. Model IDs
+  // are provider-specific, so never carry them over to a different CLI.
+  if (source === 'Manual' && input.cli !== undefined) {
+    const selected = cli.parse(input.cli)
+    for (const a of [...c.agents, ...c.scorers]) {
+      if ((a.cli ?? 'codex') !== selected) a.model = ''
+      a.cli = selected
+    }
+  }
+  for (const binding of c.mcp) serverFor(db, f.workspace, binding.serverId)
+  const target = primary(c, skipSpec)
+  if (trial) {
+    target.model = trial.model
+    if (trial.cli) target.cli = trial.cli
+  }
+  const r = {
+    id: randomUUID(),
+    number: ++f.sequence,
+    workspace: f.workspace,
+    isolated: !!workerProfile(db.resources.get(f.workspace)),
+    title: prompt.split('\n')[0].slice(0, 110),
+    prompt,
+    skipSpec,
+    status: 'Queued',
+    inboxVersion: 1,
+    config: c,
+    step: -1,
+    source,
+    created: Date.now(),
+    updated: Date.now(),
+    hasPatch: false,
+    tokens: 0,
+    elapsed: 0,
+    cost: null,
+    scores: [],
+    history: [],
+    benchmark: trial,
+    cli: target.cli || 'codex',
+    model: target.model,
+    version: f.version || 0,
+  }
+  move(r)
+  f.runs.unshift(r)
+  return r
+}
+function tick() {
+  for (const f of factories) {
+    for (const a of f.automations)
+      if (a.kind === 'Schedule' && a.enabled && a.next <= Date.now()) {
+        if (f.config.mcp.some((b) => !db.resources.get(b.serverId)?.approved)) continue
+        if (f.runs.filter((r) => r.status === 'Queued').length >= 50) continue
+        const r = enqueue(f, a, 'Schedule')
+        a.next = Date.now() + a.hours * 3600000
+        save(f, r)
+      }
+    const running = f.runs.filter((r) => active(r.id)).length
+    let slots = (f.config.maxConcurrentRuns ?? 1) - running
+    if (f.config.holdForReview !== false) {
+      slots -= f.runs.filter((r) => r.status === 'Waiting' && !r.intake && !active(r.id)).length
+    }
+    // Sequence numbers stay ordered even for tasks queued within the same millisecond.
+    const ready = f.runs
+      .filter((r) => r.status === 'Queued' && !active(r.id))
+      .sort((a, b) => a.number - b.number)
+    for (const r of ready.slice(0, Math.max(slots, 0))) run(f, r, () => save(f, r), db)
+  }
+}
+const timer = setInterval(tick, 1000)
+app.use((req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff')
+  res.set('Referrer-Policy', 'no-referrer')
+  if (!process.argv.includes('--dev'))
+    res.set(
+      'Content-Security-Policy',
+      "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
+    )
+  next()
+})
+app.use(
+  '/api',
+  express.json({
+    limit: '512kb',
+    verify(req, res, buf) {
+      req.rawBody = buf
+    },
+  }),
+)
+app.post('/api/hooks/:id', (req, res) => {
+  for (const f of factories) {
+    const a = f.automations.find((a) => a.id === req.params.id && a.enabled && a.kind !== 'Schedule')
+    if (!a) continue
+    const e = eventFor(a, req)
+    if (!e) break
+    if (e.challenge) return res.json({ challenge: e.challenge })
+    if (e.prompt === undefined) return res.sendStatus(204)
+    const existing = e.id && f.runs.find((r) => r.delivery === a.id + '/' + e.id)
+    if (existing) return res.json({ id: existing.id })
+    if (f.runs.filter((r) => r.intake && r.status === 'Waiting').length >= 50) return res.sendStatus(429)
+    const r = enqueue(
+      f,
+      { prompt: [a.prompt, nonempty.parse(e.prompt)].filter(Boolean).join('\n') },
+      a.kind,
+    )
+    if (e.id) r.delivery = a.id + '/' + e.id
+    if (a.kind !== 'Webhook') {
+      r.intake = true
+      r.status = 'Waiting'
+    }
+    save(f, r)
+    return res.json({ id: r.id })
+  }
+  res.sendStatus(403)
+})
+export const project = await projectMode(app, db, process.env.FOUNDRY_PROJECT)
+if (project) {
+  app.post(['/api/factories', '/api/workspaces'], (req, res) =>
+    res.status(400).json({ error: 'Start dev-factory in another folder for a separate project.' }),
+  )
+}
+workspaceRoutes(app, db, home)
+const cancelSignIns = signInRoutes(app)
+app.param('fid', (req, res, next, id) => {
+  req.f = factories.find((f) => f.id === id && visible(req.actor, f.workspace))
+  if (!req.f) return res.status(404).json({ error: 'Factory unavailable.' })
+  next()
+})
+app.param('rid', (req, res, next, id) => {
+  req.r = requireItem(req.f.runs.find((r) => r.id === id))
+  next()
+})
+function scoped(req) {
+  const workspaces = workspaceList(db, req.actor)
+  const list = factories.filter((f) => visible(req.actor, f.workspace))
+  const selected = list.find((f) => f.id === req.query.factory) || list[0]
+  const workspace =
+    workspaces.find((w) => w.id === (req.query.workspace || selected?.workspace)) || workspaces[0]
+  return { list, workspaces, workspace }
+}
+app.get('/api/runners', async (req, res) => {
+  const { workspace } = scoped(req)
+  res.json(workspace ? await runnerStatus(true, workerProfile(workspace)) : {})
+})
+function loopPreview({ id, name, config }) {
+  const plan = groups({ config })
+  return {
+    id,
+    name,
+    groups: plan.map((g) => g.map((i) => config.agents[i].stage)),
+    gates: plan.filter((g) => g.some((i) => config.agents[i].gate)).length,
+  }
+}
+const starters = builtins.map((t) => loopPreview({ ...t, config: defaults(undefined, t.id) }))
+function savedLoops(workspace) {
+  return db.all('loop').filter((t) => t.workspace === workspace)
+}
+function templateFor(workspace, id) {
+  if (starters.some((t) => t.id === id)) return null
+  const t = savedLoops(workspace).find((t) => t.id === id)
+  if (!t) throw Error('Factory loop unavailable in this workspace.')
+  for (const binding of t.config.mcp) serverFor(db, workspace, binding.serverId)
+  return t
+}
+app.post('/api/:fid/loops', (req, res) => {
+  const f = req.f
+  const name = nonempty.max(48).parse(req.body.name)
+  if (req.body.version !== (f.version || 0)) throw Error('Blueprint changed. Reopen the loop manager.')
+  const saved = savedLoops(f.workspace)
+  if (saved.length >= 40)
+    throw Error('Remove an unused loop first. Each workspace can save up to 40 loops.')
+  if ([...starters, ...saved].some((t) => t.name.toLowerCase() === name.toLowerCase()))
+    throw Error('Choose a unique loop name.')
+  const id = randomUUID()
+  for (const binding of f.config.mcp) serverFor(db, f.workspace, binding.serverId)
+  db.store({ id, type: 'loop', workspace: f.workspace, name, config: config.parse(f.config) })
+  res.json({ id })
+})
+app.put('/api/workspaces/:wid/default-loop', (req, res) => {
+  const defaultLoop = nonempty.parse(req.body.template)
+  templateFor(req.workspace.id, defaultLoop)
+  db.store({ ...req.workspace, defaultLoop })
+  res.json({ ok: true })
+})
+app.delete('/api/workspaces/:wid/loops/:loopId', (req, res) => {
+  const id = req.params.loopId
+  if (!savedLoops(req.workspace.id).some((t) => t.id === id)) throw Error('Loop unavailable.')
+  if (req.workspace.defaultLoop === id)
+    throw Error('Choose a different default before removing this loop.')
+  db.remove(id)
+  res.json({ ok: true })
+})
+app.get('/api/factories', async (req, res) => {
+  const { list, workspaces, workspace } = scoped(req)
+  res.json({
+    runners: workspace ? await runnerStatus(false, workerProfile(workspace)) : {},
+    actor: req.actor,
+    starters,
+    project: project?.summary(),
+    workspaces: workspaces.map((w) => ({
+      ...w,
+      defaultLoop: w.defaultLoop || 'loop',
+      loops: savedLoops(w.id).map(loopPreview),
+    })),
+    list: list.map(({ name, id, workspace, repo }) => ({ name, id, workspace, repo })),
+  })
+})
+app.post('/api/factories', async (req, res) => {
+  const name = nonempty.max(42).parse(req.body.name)
+  const workspace = req.body.workspace || 'default'
+  if (!workspaceList(db, req.actor).some((w) => w.id === workspace))
+    return res.status(403).json({ error: 'Workspace unavailable.' })
+  const path = nonempty.parse(req.body.repo)
+  if (!req.actor.owner && !factories.some((f) => f.workspace === workspace && f.repo === path))
+    return res.status(403).json({ error: 'The runner owner must connect this repository first.' })
+  const info = await inspect(path)
+  if (!req.actor.owner && path !== info.repo) throw Error('Repository path changed.')
+  const template =
+    nonempty.optional().parse(req.body.template) ?? db.resources.get(workspace).defaultLoop ?? 'loop'
+  const saved = templateFor(workspace, template)
+  const f = {
+    id: randomUUID(),
+    name,
+    ...info,
+    workspace,
+    sequence: 0,
+    config: saved ? config.parse(saved.config) : defaults(cli.optional().parse(req.body.cli), template),
+    runs: [],
+    automations: [],
+  }
+  factories.push(f)
+  save(f)
+  res.json({ id: f.id })
+})
+app.get('/api/:fid', (req, res) => {
+  const f = req.f
+  if (f.revision && req.query.revision === f.revision) return res.json({ unchanged: true })
+  res.json({
+    ...f,
+    automations: f.automations.map(({ secret, ...a }) => a),
+    runs: f.runs.map(
+      ({ history, config, prompt, delivery, progress, activity, actions, publishFolder, ...r }) => ({
+        ...r,
+        questions: pending({ ...r, history, config }).map((q) => ({
+          ...q,
+          agent: config.agents[q.step].name,
+          stage: config.agents[q.step].stage,
+        })),
+        answered: history.filter((h) => h.decisions).length,
+        reviewers:
+          r.status === 'Waiting' ? group({ ...r, config }).map((i) => config.agents[i].name) : undefined,
+        stage: config.agents[r.step].stage,
+        latest: r.status === 'Running' ? activity?.at(-1)?.text || progress : undefined,
+        stages: group({ config, ...r }).map((i) => config.agents[i].stage),
+      }),
+    ),
+  })
+})
+app.put('/api/:fid/config', (req, res) => {
+  const f = req.f
+  const next = config.parse(req.body.config)
+  for (const binding of next.mcp) serverFor(db, f.workspace, binding.serverId)
+  const name = nonempty.max(42).parse(req.body.name)
+  if ((f.version || 0) !== (req.body.version || 0))
+    throw Error('Configuration changed. Reopen the editor to get the latest changes.')
+  project?.update(f, name, next, req.body.deliveryMode)
+  f.version = (f.version || 0) + 1
+  f.config = next
+  f.name = name
+  save(f)
+  res.json({ ok: true })
+})
+app.post('/api/:fid/automations', (req, res) => {
+  const f = req.f
+  const a = automation.parse(req.body)
+  if (
+    !req.actor.owner &&
+    a.secretRef &&
+    !a.secretRef.startsWith('FOUNDRY_HOOK_' + f.workspace.toUpperCase().replaceAll('-', '_') + '_')
+  )
+    throw Error('Use a workspace-specific signing secret.')
+  if (a.kind === 'Schedule') nonempty.parse(a.prompt)
+  if (!['Webhook', 'Schedule'].includes(a.kind)) {
+    if (!a.scope || !a.secretRef || !process.env[a.secretRef])
+      throw Error('Set the scope and the signing secret environment variable, then restart the server.')
+  }
+  const current = req.body.id ? requireItem(f.automations.find((b) => b.id === req.body.id)) : null
+  const entry = {
+    ...a,
+    id: current?.id || randomUUID(),
+    secret: current?.secret || randomBytes(32).toString('hex'),
+    next: Date.now() + a.hours * 3600000,
+  }
+  if (current) Object.assign(current, entry)
+  else f.automations.push(entry)
+  save(f)
+  res.json({ ...entry, secret: undefined })
+})
+app.post('/api/:fid/automations/:aid/token', (req, res) => {
+  const a = requireItem(req.f.automations.find((a) => a.kind === 'Webhook' && a.id === req.params.aid))
+  res.json({ secret: a.secret })
+})
+app.delete('/api/:fid/automations/:aid', (req, res) => {
+  req.f.automations = req.f.automations.filter((a) => a.id !== req.params.aid)
+  save(req.f)
+  res.json({ ok: true })
+})
+app.post('/api/:fid/runs', (req, res) => {
+  const f = req.f
+  const requestId = z.string().uuid().optional().parse(req.body.requestId)
+  if (req.body.tasks !== undefined) {
+    const tasks = z.array(nonempty.max(10000)).min(1).max(12).parse(req.body.tasks)
+    if (!requestId || req.body.benchmark) throw Error('Invalid task batch')
+    const existing = f.runs.filter((r) => r.batch === requestId && r.author === req.actor.name)
+    if (existing.length) return res.json({ ids: existing.reverse().map((r) => r.id) })
+    if (f.runs.filter((r) => r.status === 'Queued').length + tasks.length > 50) throw Error('Queue full')
+    const runs = tasks.map((prompt) => {
+      const r = enqueue(f, { prompt })
+      r.batch = requestId
+      r.author = req.actor.name
+      return r
+    })
+    save(f, runs)
+    return res.json({ ids: runs.map((r) => r.id) })
+  }
+  const previous =
+    requestId && f.runs.find((r) => r.requestId === requestId && r.author === req.actor.name)
+  if (previous) return res.json({ id: previous.id })
+  const trial = req.body.benchmark ? benchmark.parse(req.body.benchmark) : null
+  const original = trial && requireItem(f.runs.find((r) => r.id === trial.runId))
+  if (original && (original.status !== 'Completed' || original.benchmark || !original.base))
+    throw Error('Select a completed original run.')
+  if (original) trial.base = original.base
+  const r = enqueue(f, original || req.body, trial ? 'Benchmark' : 'Manual', trial)
+  r.author = req.actor.name
+  r.requestId = requestId
+  save(f, r)
+  res.json({ id: r.id })
+})
+app.get('/api/:fid/activity', (req, res) => {
+  const events = []
+  for (const r of req.f.runs) {
+    if (req.query.run && r.id !== req.query.run) continue
+    const add = (e) =>
+      events.push({
+        id: r.id,
+        number: r.number,
+        title: r.title,
+        team: r.config.team || '',
+        version: r.version,
+        base: r.base,
+        ...e,
+        stage: r.config.agents[e.step]?.stage,
+      })
+    add({ at: r.created, kind: 'task', text: 'Task submitted · ' + (r.author || r.source) })
+    for (const a of r.activity || []) add(a)
+    for (const a of r.actions || [])
+      add({
+        at: a.at,
+        step: a.step,
+        kind: 'action',
+        text: [a.action, a.group, a.by].filter(Boolean).join(' · '),
+      })
+  }
+  events.sort((a, b) => b.at - a.at)
+  res.json(req.query.run ? events : events.slice(0, 500))
+})
+app.get('/api/:fid/runs/:rid', async (req, res) => {
+  const r = req.r
+  const available = r.pr && (await feedbackPlan(home, req.f, r).catch(() => null))
+  res.json({ ...r, questions: pending(r), ...(available ? { hasProductionChecks: true } : {}) })
+})
+app.get('/api/:fid/runs/:rid/patch', async (req, res) => {
+  if (!req.r.hasPatch) throw Error('No patch available')
+  res.type('text/plain').send(await patch(req.r))
+})
+const publishing = new Set()
+app.post('/api/:fid/runs/:rid', async (req, res) => {
+  const r = req.r,
+    f = req.f
+  const { action, feedback } = req.body
+  if (req.body.expected != null && req.body.expected !== r.updated)
+    throw Error('Run changed. Reopen it before continuing.')
+  if (publishing.has(r.id) || (active(r.id) && r.status === 'Completed'))
+    throw Error('Ship is busy. Refresh in a moment.')
+  if (
+    ['publish', 'sync-pr', 'approve-pr', 'merge-pr', 'confirm-release', 'check-production'].includes(
+      action,
+    )
+  ) {
+    if (!req.actor.owner)
+      return res.status(403).json({ error: 'GitHub actions require the runner owner.' })
+    if (r.status !== 'Completed' || r.benchmark) throw Error('Complete the run first.')
+    if (action === 'publish' && f.deliveryMode === 'patch')
+      throw Error('Enable draft PRs in Settings first.')
+    if (action !== 'publish' && req.body.expected !== r.updated)
+      throw Error('Refresh this PR before continuing.')
+    publishing.add(r.id)
+    try {
+      if (action === 'publish') {
+        const description = nonempty.max(50000).optional().parse(req.body.description)
+        await publish(f, r, req.actor.name, () => save(f, r), description)
+      } else if (action === 'check-production') {
+        await changePr(f, r, 'sync-pr', req.body, req.actor.name)
+        await measure(r, await feedbackPlan(home, f, r), req.actor.name)
+      } else await changePr(f, r, action, req.body, req.actor.name)
+      delete r.shipError
+      if (action !== 'sync-pr')
+        r.actions = [...(r.actions || []), { action, by: req.actor.name, step: r.step, at: Date.now() }]
+    } catch (e) {
+      r.shipError = e.message
+      event(r, action + ' · ' + e.message, req.actor.name)
+      throw e
+    } finally {
+      r.updated = Math.max(Date.now(), r.updated + 1)
+      publishing.delete(r.id)
+      save(f, r)
+    }
+  } else {
+    const actionStep = r.step
+    const actionGroup = r.intake
+      ? 'Intake'
+      : group(r)
+          .map((i) => r.config.agents[i].stage)
+          .join(' + ')
+    if (pending(r).length && ['approve', 'retry'].includes(action))
+      throw Error('Answer the agent questions before continuing.')
+    if (action === 'answer') {
+      answer(r, req.body, req.actor.name)
+    } else if (action === 'outcome' && r.status === 'Completed' && !r.benchmark) {
+      const result = z
+        .enum(['Local verification', 'Improved after release', 'No improvement', 'Regression'])
+        .parse(req.body.result)
+      if (
+        result !== 'Local verification' &&
+        r.pr &&
+        (!r.release || !r.pull?.matches || r.pull.merge !== r.release.commit)
+      )
+        throw Error('Confirm the production release before recording its impact.')
+      const note = nonempty.max(2000).parse(feedback)
+      r.updated = Math.max(r.updated + 1, Date.now())
+      ;(r.activity ??= []).push({
+        kind: 'outcome',
+        release: result !== 'Local verification' ? r.release?.commit : undefined,
+        step: r.step,
+        at: r.updated,
+        by: req.actor.name,
+        result,
+        note,
+        text: result + ' · ' + note,
+      })
+      save(f, r)
+      return res.json({ id: r.id })
+    } else if (action === 'cancel' && ['Queued', 'Running', 'Waiting'].includes(r.status)) {
+      if (active(r.id)) stop(r)
+      else {
+        r.status = 'Cancelled'
+        delete r.questions
+      }
+    } else if (action === 'approve' && r.status === 'Waiting') {
+      if (req.body.shipDraft === true) {
+        if (
+          !req.actor.owner ||
+          !f.github ||
+          f.deliveryMode === 'patch' ||
+          !beforeShip(r) ||
+          req.body.expected !== r.updated
+        )
+          throw Error('Only the owner can authorize Ship for this reviewed patch.')
+        const stamp = r.updated
+        const hash = await patchHash(r)
+        if (r.updated !== stamp || r.status !== 'Waiting')
+          throw Error('Run changed. Review the patch again.')
+        r.shipDraft = { by: req.actor.name, hash }
+        event(r, 'Authorized draft PR after Ship', req.actor.name, { hash })
+      }
+      r.history.push({
+        user: true,
+        author: req.actor.name,
+        step: r.step,
+        at: Date.now(),
+        approvedGroup: actionGroup,
+        text: 'Approved',
+      })
+      if (r.intake) {
+        r.intake = false
+        r.status = 'Queued'
+      } else {
+        move(r)
+        if (r.status === 'Completed')
+          r.activity = [
+            ...(r.activity || []),
+            { at: Date.now(), step: r.step, kind: 'status', text: 'Completed' },
+          ]
+      }
+    } else if (action === 'retry' && ['Failed', 'Cancelled', 'Waiting'].includes(r.status)) {
+      if (r.intake) throw Error('Approve or cancel the incoming request.')
+      if (feedback) nonempty.max(8000).parse(feedback)
+      if (r.status === 'Waiting') revise(r)
+      if (feedback?.trim())
+        r.history.push({
+          user: true,
+          author: req.actor.name,
+          step: r.step,
+          at: Date.now(),
+          text: nonempty.max(8000).parse(feedback),
+        })
+      delete r.questions
+      r.status = 'Queued'
+      r.error = null
+      r.scores = []
+    } else throw Error('This action is no longer available.')
+    r.updated = Math.max(r.updated + 1, Date.now())
+    r.actions = [
+      ...(r.actions || []),
+      { action, step: actionStep, group: actionGroup, by: req.actor.name, at: r.updated },
+    ]
+    save(f, r)
+  }
+  res.json({ id: r.id })
+})
+app.use('/api', (req, res) => res.status(404).json({ error: 'Unknown API endpoint' }))
+app.use('/api', (err, req, res, next) =>
+  res.status(400).json({
+    error:
+      err instanceof z.ZodError
+        ? err.issues.map((i) => i.path.join(' ') + ' ' + i.message).join('. ')
+        : err.message.slice(-1200),
+  }),
+)
+if (process.argv.includes('--dev')) {
+  const { createServer } = await import('vite')
+  const vite = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'spa' })
+  app.use(vite.middlewares)
+} else {
+  const dist = fileURLToPath(new URL('../dist/', import.meta.url))
+  app.use(express.static(dist))
+  app.get('/{*path}', (req, res) => res.sendFile(join(dist, 'index.html')))
+}
+export const server = app.listen(port, '127.0.0.1', () =>
+  console.log('Foundry running at http://127.0.0.1:' + port),
+)
+function shutdown() {
+  cancelSignIns()
+  clearInterval(timer)
+  for (const factory of factories) for (const r of factory.runs) if (active(r.id)) stop(r, true)
+  server.close()
+  setTimeout(() => process.exit(1), 10000).unref()
+}
+process.once('SIGTERM', shutdown)
+process.once('SIGINT', shutdown)

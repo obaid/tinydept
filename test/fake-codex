@@ -1,0 +1,32 @@
+#!/usr/bin/env node
+// Implements the subset of Codex JSONL used by the runner. No network or model calls.
+import fs from 'node:fs'
+if(process.argv.includes('--version'))process.exit(0)
+if(process.env.OPENAI_API_KEY||process.env.ANTHROPIC_API_KEY||process.env.CODEX_API_KEY)process.exit(11)
+if(process.argv.includes('login')){console.error('Logged in using ChatGPT');process.exit(0)}
+const prompt=fs.readFileSync(0,'utf8')
+const write=process.argv.includes('workspace-write')
+if(write!==/Current stage: (Implement|Draft|Polish)\./.test(prompt))process.exit(9)
+if(prompt.includes('Task: workspace test')){
+ if(!process.env.CODEX_HOME?.includes('/workspaces/')||process.env.FOUNDRY_MCP_TEST||!process.cwd().includes('/workspaces/'))process.exit(14)
+ if(prompt.includes('Current stage: Draft.')&&(!prompt.includes('Context for Kite [redacted]')||!prompt.includes('Style check')||prompt.includes('fixture-secret')))process.exit(15)
+}
+if(process.env.FOUNDRY_HOOK_TEST)process.exit(10)
+if(prompt.includes('Task: fail once')&&!prompt.includes('Human feedback: retry now'))process.exit(2)
+if(prompt.includes('Task: long task'))setTimeout(()=>{},20000)
+let metadata
+if(prompt.includes('Task: parallel')){
+  const stage=prompt.match(/Current stage: (\w+)\./)[1]
+  if(write){
+    const start=Date.now()
+    await new Promise(ok=>setTimeout(ok,350))
+    const file=prompt.includes('parallel conflict')?'collision.txt':stage+'.txt'
+    fs.writeFileSync(file,stage+(prompt.includes('fix output')?' edited':'')+'\n')
+    metadata=JSON.stringify({start,end:Date.now(),path:process.cwd()})
+  }else if(!fs.existsSync('Draft.txt') || !fs.existsSync('Polish.txt') || !prompt.includes('Polish: {'))process.exit(18)
+}else if(write)fs.writeFileSync('result.txt',prompt.includes('fix output')?'Updated\n':'Success\n')
+const asking=prompt.includes('Task: inbox fixture') && prompt.includes('Current stage: Spec.') && !prompt.includes('Human decisions for this task:')
+const questions=[{question:'Which scope?',evidence:'The request is ambiguous.',recommendation:'Start with copy.',options:['Copy only','Redesign']},{question:'What stays?'}]
+const text=asking?JSON.stringify({factoryQuestions:questions}):prompt.includes('Return only a JSON')?JSON.stringify({score:91,note:'Test result',suggestion:'test'}):metadata||'Agent output'
+console.log(JSON.stringify({type:'item.completed',item:{type:'agent_message',text}}))
+console.log(JSON.stringify({type:'turn.completed',usage:{input_tokens:500,output_tokens:150}}))

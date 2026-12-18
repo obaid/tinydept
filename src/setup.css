@@ -1,0 +1,248 @@
+.onboard {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 40px 24px;
+  background: radial-gradient(ellipse 65% 80% at 50% 10%, #1a1d1d, transparent), var(--base);
+}
+.setupFrame {
+  width: min(914px, 100%);
+  background: var(--card);
+  border: 1px solid #34363a;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 26px 78px #0004;
+}
+.setupFrame > header,
+.setupFrame > header div,
+.setupFrame > header small,
+.setupRow span,
+.setupContent footer,
+.setupBody nav button,
+.setupOption > span,
+.setupRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.setupFrame > header {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--edge);
+  padding: 19px 26px;
+  font-size: 18px;
+  letter-spacing: -0.55px;
+  font-weight: 600;
+}
+.setupFrame small,
+.setupNote p {
+  font-size: 13px;
+  letter-spacing: 0;
+  color: var(--muted);
+  font-weight: 400;
+}
+.setupFrame > header small span {
+  width: 7px;
+  height: 7px;
+  background: var(--lime);
+  border-radius: 50%;
+}
+.setupBody {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  min-height: 545px;
+}
+.setupBody nav {
+  background: #151619;
+  display: flex;
+  flex-direction: column;
+  padding: 36px 24px;
+  gap: 10px;
+  border-right: 1px solid var(--edge);
+}
+.setupBody nav button {
+  position: relative;
+  text-align: left;
+  color: var(--soft);
+  gap: 14px;
+  padding: 6px;
+}
+.setupBody nav b {
+  font-weight: 500;
+}
+.setupBody nav button span {
+  border-radius: 9px;
+  border: 1px solid #393b3e;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+}
+.setupBody nav button:not(:disabled) span {
+  color: var(--lime);
+}
+.setupBody nav button[aria-current] {
+  color: var(--lime);
+}
+.setupBody nav button[aria-current] span {
+  border-color: #7da84e;
+  background: #293522;
+}
+.setupNote {
+  margin: auto 4px 0;
+  color: var(--soft);
+  display: grid;
+  gap: 7px;
+  line-height: 1.5;
+}
+.setupNote svg {
+  color: var(--muted);
+}
+.setupContent {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 38px 48px 32px;
+}
+.stepCount {
+  font: 12px Mono;
+  letter-spacing: 1px;
+  color: var(--lime);
+}
+.setupContent h1 {
+  font-size: 29px;
+  line-height: 1.2;
+  letter-spacing: -1px;
+  margin: 13px 0 7px;
+}
+.setupContent p,
+.setupNote p {
+  line-height: 1.55;
+  margin: 0;
+  color: var(--muted);
+}
+.setupFields {
+  display: grid;
+  gap: 18px;
+  margin: 26px 0 28px;
+  overflow-wrap: anywhere;
+}
+.setupPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.setupPair label,
+.setupFrame .select,
+.setupFrame select {
+  min-width: 0;
+  width: 100%;
+}
+.setupList {
+  border: 1px solid #323439;
+  border-radius: 10px;
+  background: #141518;
+  padding: 0 16px;
+}
+.setupList .toggle {
+  padding: 12px 0;
+}
+.setupRow {
+  justify-content: space-between;
+  min-height: 49px;
+  font-size: 13px;
+  gap: 18px;
+  padding: 9px 0;
+  line-height: 1.5;
+}
+.setupList > * + * {
+  border-top: 1px solid var(--edge);
+}
+.setupRow > span {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.setupRow strong {
+  text-align: right;
+  font-weight: 500;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.setupRow .setupReady {
+  color: var(--lime);
+  gap: 5px;
+}
+.setupContent footer {
+  margin-top: auto;
+  justify-content: space-between;
+}
+.setupContent footer button {
+  height: 38px;
+  padding: 0 16px;
+}
+.setupOption {
+  white-space: normal;
+  text-align: left;
+  background: #141518;
+  border: 1px solid #393b3e;
+  border-radius: 10px;
+  padding: 16px 18px;
+}
+.setupOption:hover {
+  border-color: var(--muted);
+}
+.setupOption.chosen {
+  border-color: #99c96a;
+  background: #1d251b;
+}
+.setupOption.chosen small {
+  color: var(--lime);
+}
+.setupOption > span {
+  justify-content: space-between;
+}
+.setupOption p {
+  font-size: 13px;
+  margin-top: 8px;
+  color: var(--soft);
+}
+@media (max-width: 760px) {
+  .onboard {
+    padding: 12px;
+    display: block;
+  }
+  .setupBody,
+  .setupPair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .setupBody nav {
+    flex-direction: row;
+    justify-content: space-between;
+    border: 0;
+    padding: 10px;
+    gap: 0;
+  }
+  .setupNote,
+  .setupBody nav b {
+    display: none;
+  }
+  .setupContent {
+    padding: 24px 18px;
+    min-height: 510px;
+  }
+  .setupContent h1 {
+    font-size: 25px;
+  }
+  .setupFrame > header {
+    padding: 16px;
+  }
+  .setupRow {
+    gap: 10px;
+    font-size: 12px;
+  }
+  .setupFields {
+    gap: 14px;
+  }
+  .setupList {
+    padding: 0 10px;
+  }
+}

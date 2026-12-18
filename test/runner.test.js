@@ -1,0 +1,549 @@
+import test, { before, after } from 'node:test'
+import assert from 'node:assert/strict'
+import { spawn, execFileSync } from 'node:child_process'
+import { once } from 'node:events'
+import { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync, mkdirSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { tmpdir } from 'node:os'
+import { setTimeout as wait } from 'node:timers/promises'
+import { createHmac } from 'node:crypto'
+import { eventFor } from '../server/hooks.js'
+
+const work = mkdtempSync(join(tmpdir(), 'foundry-test-'))
+const repo = join(work, 'source')
+const bare = join(work, 'remote.git')
+const port = String(20000 + Math.floor(Math.random() * 20000))
+const base = 'http://127.0.0.1:' + port + '/api/'
+let server, fid
+const git = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim()
+async function start() {
+  server = spawn(process.execPath, ['server/index.js'], {
+    env: {
+      ...process.env,
+      PORT: port,
+      PATH: join(work, 'bin') + ':' + process.env.PATH,
+      GIT_CONFIG_GLOBAL: join(work, 'gitconfig'),
+      GIT_ALLOW_PROTOCOL: 'file',
+      FOUNDRY_HOME: join(work, 'state'),
+      FOUNDRY_CODEX: resolve('test/fake-codex'),
+      FOUNDRY_CLAUDE: resolve('test/fake-claude'),
+      ANTHROPIC_API_KEY: 'fixture',
+      OPENAI_API_KEY: 'fixture',
+      CODEX_API_KEY: 'fixture',
+      ANTHROPIC_AUTH_TOKEN: 'fixture',
+      CLAUDE_CODE_OAUTH_TOKEN: 'fixture',
+      FOUNDRY_HOOK_TEST: 'secret',
+    },
+    stdio: ['ignore', 'pipe', 'inherit'],
+  })
+  await once(server.stdout, 'data', { signal: AbortSignal.timeout(5000) })
+}
+async function stop() {
+  if (server.exitCode === null && !server.signalCode) {
+    server.kill()
+    await once(server, 'exit')
+  }
+}
+async function api(p, b, method = b ? 'POST' : 'GET', status = 200, headers = {}) {
+  const res = await fetch(base + p, {
+    method,
+    headers: { 'X-Foundry': '1', 'Content-Type': 'application/json', ...headers },
+    body: b && JSON.stringify(b),
+  })
+  const text = await res.text()
+  assert.equal(res.status, status, text.slice(0, 400))
+  return res.headers.get('Content-Type')?.includes('json') ? JSON.parse(text) : text
+}
+async function until(path, status) {
+  for (let i = 0; i < 120; i++) {
+    const r = await api(path)
+    if (r.status === status) return r
+    if (r.status === 'Failed') assert.fail(r.error)
+    await wait(100)
+  }
+  assert.fail('Timed out waiting for ' + status)
+}
+before(async () => {
+  execFileSync('git', ['init', '-q', '-b', 'main', repo])
+  function commit() {
+    git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qam', 'initial')
+  }
+  writeFileSync(join(repo, 'file.txt'), 'original')
+  writeFileSync(join(repo, '.env'), 'TEST_VALUE=fixture')
+  git('add', '.')
+  git('add', '-f', '.env')
+  commit()
+  execFileSync('git', ['init', '--bare', '-q', bare])
+  mkdirSync(join(work, 'bin'))
+  writeFileSync(join(work, 'bin', 'gh'), readFileSync(resolve('test/fake-github.cjs')), { mode: 0o700 })
+  const conf = join(work, 'gitconfig')
+  for (const [k, v] of [
+    ['url.file://' + bare + '.insteadOf', 'https://github.com/example/project.git'],
+    ['user.name', 'Test'],
+    ['user.email', 'test@example.invalid'],
+  ])
+    git('config', '--file', conf, k, v)
+  git('remote', 'add', 'origin', 'https://github.com/example/project.git')
+  await start()
+  fid = (await api('factories', { template: 'standard', name: 'Test', repo })).id
+})
+after(async () => {
+  await stop()
+  rmSync(work, { recursive: true, force: true })
+})
+test('rejects cross-origin requests, stale settings, invalid pipeline and missing repositories', async () => {
+  await api('factories', null, 'GET', 403, { Origin: 'https://example.org' })
+  await api('factories', { repo: '/not/a/repo', name: 'Invalid' }, 'POST', 400)
+  const f = await api(fid)
+  f.config.inputPrice = 1
+  await api(fid + '/config', f, 'PUT')
+  await api(fid + '/config', f, 'PUT', 400)
+  f.config.agents.pop()
+  await api(fid + '/config', f, 'PUT', 400)
+})
+test('Git pipeline gates, persisted approvals, revisions, patch isolation, scoring, replay pinned to original commit', async () => {
+  const path = fid + '/runs/'
+  const body = { prompt: 'write result', requestId: crypto.randomUUID() }
+  const { id } = await api(fid + '/runs', body)
+  assert.equal((await api(fid + '/runs', body)).id, id)
+  const url = path + id
+  let r = await until(url, 'Waiting')
+  assert.equal(r.step, 1)
+  assert.equal(r.base, git('rev-parse', 'HEAD'))
+  await stop()
+  await start()
+  assert.equal((await api(url)).status, 'Waiting')
+  await api(url, { action: 'approve' })
+  await api(url, { action: 'approve' }, 'POST', 400)
+  r = await until(url, 'Waiting')
+  assert.equal(r.step, 3)
+  await api(url, { action: 'approve', expected: 1 }, 'POST', 400)
+  assert.match(await api(url + '/patch'), /\+Success/)
+  await api(url, { action: 'retry', feedback: 'fix output' })
+  await until(url, 'Waiting')
+  assert.match(await api(url + '/patch'), /\+Updated/)
+  await api(url, { action: 'approve' })
+  r = await until(url, 'Completed')
+  assert.equal(r.scores[0].score, 91)
+  assert.ok(r.cost > 0 && r.tokens > 0)
+  await api(url, { action: 'publish' })
+  assert.equal((await api(url)).pr, 'https://github.com/example/project/pull/1')
+  assert.equal(git('--git-dir=' + bare, 'show', 'foundry/' + id + ':result.txt'), 'Updated')
+  await api(url, { action: 'publish' }, 'POST', 400)
+  assert.ok(!existsSync(join(repo, 'result.txt')))
+  assert.equal(git('status', '--porcelain'), '')
+  writeFileSync(join(repo, 'file.txt'), 'changed')
+  git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qam', 'change')
+  const replay = await api(fid + '/runs', { benchmark: { runId: id, model: 'test-model' } })
+  const result = await until(path + replay.id, 'Completed')
+  assert.equal(result.base, r.base)
+  assert.notEqual(git('rev-parse', 'HEAD'), result.base)
+  assert.equal(result.config.agents[2].model, 'test-model')
+  await api(path + replay.id, { action: 'publish' }, 'POST', 400)
+})
+test('handles failures, cancellation and restart recovery', async () => {
+  const path = fid + '/runs/'
+  const { id } = await api(fid + '/runs', { prompt: 'fail once' })
+  await until(path + id, 'Failed')
+  await api(path + id, { action: 'retry', feedback: 'retry now' })
+  await until(path + id, 'Waiting')
+  await api(path + id, { action: 'cancel' })
+  await until(path + id, 'Cancelled')
+  const run = await api(fid + '/runs', { prompt: 'long task' })
+  await until(path + run.id, 'Running')
+  await api(path + run.id, { action: 'cancel' })
+  await until(path + run.id, 'Cancelled')
+})
+test('GitHub intake rejects tampering, deduplicates signed deliveries and requires manual approval', async () => {
+  const automation = await api(fid + '/automations', {
+    name: 'Issues',
+    kind: 'GitHub',
+    secretRef: 'FOUNDRY_HOOK_TEST',
+    scope: 'org/main',
+    prompt: '',
+    hours: 1,
+    enabled: true,
+  })
+  const payload = { repository: { full_name: 'org/main' }, action: 'opened', issue: { title: 'Build' } }
+  const send = (b, status = 200) =>
+    api('hooks/' + automation.id, b, 'POST', status, {
+      'x-github-event': 'issues',
+      'x-hub-signature-256':
+        'sha256=' + createHmac('sha256', 'secret').update(JSON.stringify(payload)).digest('hex'),
+    })
+  await send({ ...payload, action: 'closed' }, 403)
+  const { id } = await send(payload)
+  assert.equal((await send(payload)).id, id)
+  const path = fid + '/runs/' + id
+  const r = await api(path)
+  assert.ok(r.intake && r.status === 'Waiting' && !r.base)
+  await api(path, { action: 'approve' })
+  assert.equal((await until(path, 'Waiting')).step, 1)
+  await api(path, { action: 'cancel' })
+})
+test('Slack and Linear verify payloads, timestamps and scopes', () => {
+  process.env.FOUNDRY_HOOK_TEST = 'secret'
+  for (const kind of ['Slack', 'Linear']) {
+    const a = { kind, scope: 'scope', secretRef: 'FOUNDRY_HOOK_TEST' }
+    const slack = kind === 'Slack'
+    const body = slack
+      ? { event: { type: 'app_mention', channel: 'scope', text: 'Do it' } }
+      : {
+          type: 'Issue',
+          action: 'create',
+          data: { teamId: 'scope', title: 'Do it' },
+          webhookTimestamp: Date.now(),
+        }
+    const rawBody = Buffer.from(JSON.stringify(body))
+    const t = Math.floor(Date.now() / 1000)
+    const signature = createHmac('sha256', 'secret')
+      .update(slack ? 'v0:' + t + ':' : '')
+      .update(rawBody)
+      .digest('hex')
+    const headers = slack
+      ? { 'x-slack-signature': 'v0=' + signature, 'x-slack-request-timestamp': String(t) }
+      : { 'linear-signature': signature }
+    const req = { headers, body, rawBody }
+    assert.equal(eventFor(a, req).prompt.trim(), 'Do it')
+    assert.deepEqual(eventFor({ ...a, scope: 'other' }, req), {})
+    if (slack) headers['x-slack-request-timestamp'] = '1'
+    else body.webhookTimestamp = 1
+    assert.equal(eventFor(a, req), null)
+  }
+})
+test('interrupted active work fails closed on restart and idle polls are small', async () => {
+  const { id } = await api(fid + '/runs', { prompt: 'long task' })
+  await until(fid + '/runs/' + id, 'Running')
+  await stop()
+  await start()
+  const r = await api(fid + '/runs/' + id)
+  assert.equal(r.status, 'Failed')
+  assert.match(r.error, /interrupted/)
+  const f = await api(fid)
+  assert.deepEqual(await api(fid + '?revision=' + f.revision), { unchanged: true })
+})
+test('CLI selection, mixed pipeline, scoped environment, error reporting and provider-specific usage', async () => {
+  const runners = await api('runners')
+  assert.equal(runners.codex.account, 'ChatGPT')
+  assert.equal(runners.claude.account, 'Claude Max')
+  assert.doesNotMatch(JSON.stringify(runners), /private@example/)
+  const { id } = await api('factories', { template: 'standard', name: 'Mixed', repo, cli: 'claude' })
+  const f = await api(id)
+  assert.ok([...f.config.agents, ...f.config.scorers].every((a) => a.cli === 'claude'))
+  for (const a of f.config.agents) a.gate = false
+  f.config.agents[1].cli = 'codex'
+  f.config.agents[1].model = 'codex-model'
+  f.config.agents[2].model = 'sonnet'
+  await api(id + '/config', f, 'PUT')
+  const path = id + '/runs'
+  const r = await api(path, { prompt: 'Mixed workflow' })
+  const done = await until(path + '/' + r.id, 'Completed')
+  assert.deepEqual(
+    done.history.map((h) => h.cli),
+    ['claude', 'codex', 'claude', 'claude', 'claude'],
+  )
+  assert.equal(done.history[2].tokens, 535)
+  assert.equal(done.history[2].model, 'claude-fixture')
+  assert.equal(done.scores[0].score, 94)
+  assert.equal(done.scores[0].account, 'Claude Max')
+  assert.match(await api(path + '/' + r.id + '/patch'), /\+Claude edited/)
+  const overridden = await api(path, { prompt: 'Override', cli: 'codex' })
+  const final = await until(path + '/' + overridden.id, 'Completed')
+  assert.ok(final.history.every((h) => h.cli === 'codex'))
+  assert.equal(final.config.agents[1].model, 'codex-model')
+  assert.equal(final.config.agents[2].model, '')
+  assert.equal((await api(id)).config.agents[2].model, 'sonnet')
+  const failed = await api(path, { prompt: 'fail claude' })
+  assert.match((await until(path + '/' + failed.id, 'Failed')).error, /Rate limit/)
+  await api(path, { prompt: 'Bad cli', cli: 'other' }, 'POST', 400)
+})
+
+test('atomic batches, project skills, MCP, credential proof and activity', async () => {
+  const { id } = await api('factories', { template: 'standard', name: 'Web', repo, cli: 'claude' })
+  const f = await api(id)
+  for (const a of f.config.agents) {
+    a.gate = false
+    a.enabled = ['Builder', 'Release agent'].includes(a.name)
+  }
+  f.config.team = 'Accessibility'
+  f.config.tools = [
+    { name: 'checkout', stages: ['Implement'] },
+    { name: 'changes', stages: ['Ship'] },
+    { name: 'whitespace', stages: ['Ship'] },
+  ]
+  f.config.skills = [{ name: 'UI rules', instructions: 'Apply UI rules.', stages: ['Implement'] }]
+  await api(id + '/config', f, 'PUT')
+  const path = id + '/runs'
+  const data = { tasks: ['one', 'two'], requestId: crypto.randomUUID() }
+  await api(path, { ...data, tasks: ['one', ' '] }, 'POST', 400)
+  assert.equal((await api(id)).runs.length, 0)
+  const result = await api(path, data)
+  assert.deepEqual(await api(path, data), result)
+  for (const rid of result.ids) {
+    const r = await until(path + '/' + rid, 'Completed')
+    const log = await api(id + '/activity?run=' + rid)
+    assert.ok(log.every((e) => e.id === rid && e.team === 'Accessibility'))
+    assert.equal(log.filter((e) => e.kind === 'auth' && e.apiKeySource === 'none').length, 3)
+    assert.equal(log.filter((e) => e.kind === 'skill').length, 1)
+    assert.equal(log.filter((e) => e.kind === 'mcp').length, 3)
+    assert.ok(log.some((e) => e.kind === 'mcp' && e.text.includes('result.txt')))
+    assert.equal(r.config.team, 'Accessibility')
+    assert.equal(existsSync(join(work, 'state', 'jobs', rid, 'repo', '.env')), false)
+    assert.ok(!(await api(path + '/' + rid + '/patch')).includes('.env'))
+  }
+  const bad = await api(path, { prompt: 'unexpected key' })
+  const r = await until(path + '/' + bad.id, 'Failed')
+  assert.match(r.error, /API key source/)
+  assert.equal(r.hasPatch, false)
+})
+
+test('parallel editors overlap, join before approval, preserve attribution and retry as a group', async () => {
+  const { id } = await api('factories', { template: 'standard', name: 'Concurrent', repo })
+  const f = await api(id)
+  const writer = f.config.agents[2],
+    read = f.config.agents[0]
+  f.config.agents = [
+    { ...writer, stage: 'Draft' },
+    { ...writer, stage: 'Polish', parallel: true, gate: true },
+    { ...read, stage: 'Check' },
+  ]
+  f.config.scorers = []
+  f.config.inputPrice = 1
+  await api(id + '/config', f, 'PUT')
+  const launch = async (prompt) => id + '/runs/' + (await api(id + '/runs', { prompt })).id
+  const path = await launch('parallel writers')
+  const r = await until(path, 'Waiting')
+  assert.deepEqual(
+    r.history.map((h) => h.step),
+    [0, 1],
+  )
+  assert.equal(r.tokens, 1300)
+  assert.ok(r.history.every((h) => h.tokens === 650 && h.cost === 0.0005))
+  assert.equal(r.cost, 0.001)
+  const [one, two] = r.history.map((h) => JSON.parse(h.text))
+  assert.ok(Math.max(one.start, two.start) < Math.min(one.end, two.end))
+  assert.notEqual(one.path, two.path)
+  assert.ok(!existsSync(one.path) && !existsSync(two.path))
+  const patch = await api(path + '/patch')
+  assert.match(patch, /Draft.txt/)
+  assert.match(patch, /Polish.txt/)
+  assert.deepEqual((await api(id)).runs[0].stages, ['Draft', 'Polish'])
+  await api(path, { action: 'retry', feedback: 'fix output' })
+  const again = await until(path, 'Waiting')
+  assert.deepEqual(
+    again.history.filter((h) => !h.user).map((h) => h.step),
+    [0, 1, 0, 1],
+  )
+  await api(path, { action: 'approve' })
+  const done = await until(path, 'Completed')
+  assert.equal(done.history.at(-1).step, 2)
+  const conflict = await launch('parallel conflict')
+  const failed = await until(conflict, 'Failed')
+  assert.match(failed.error, /Cannot combine/)
+  assert.equal(failed.hasPatch, false)
+  assert.equal(existsSync(join(work, 'state', 'jobs', failed.id, 'repo', 'collision.txt')), false)
+  const cancel = await launch('long task')
+  await until(cancel, 'Running')
+  await api(cancel, { action: 'cancel' })
+  const stopped = await until(cancel, 'Cancelled')
+  assert.equal(stopped.hasPatch, false)
+  assert.equal(stopped.history.length, 0)
+})
+
+test('default loop pauses twice, records groups, preserves evidence and keeps workspace templates independent', async () => {
+  const { id } = await api('factories', { name: 'Default web loop', repo })
+  const f = await api(id)
+  assert.deepEqual(
+    f.config.agents.map((a) => a.stage),
+    ['Triage', 'Spec', 'Implement', 'Verify', 'Accessibility', 'Ship'],
+  )
+  assert.equal(f.config.agents[4].parallel, true)
+  const run = await api(id + '/runs', { prompt: 'write result' })
+  const path = id + '/runs/' + run.id
+  let r = await until(path, 'Waiting')
+  assert.equal(r.step, 1)
+  await api(path, { action: 'outcome', result: 'Local verification', feedback: 'too soon' }, 'POST', 400)
+  await api(path, { action: 'approve', expected: r.updated })
+  r = await until(path, 'Waiting')
+  assert.equal(r.step, 3)
+  assert.deepEqual(
+    r.history.filter((h) => !h.user).map((h) => h.step),
+    [0, 1, 2, 3, 4],
+  )
+  await api(path, { action: 'approve', expected: r.updated })
+  r = await until(path, 'Completed')
+  assert.deepEqual(
+    r.actions.map((a) => a.group),
+    ['Spec', 'Verify + Accessibility'],
+  )
+  assert.equal(r.history.at(-1).step, 5)
+  await api(path, {
+    action: 'outcome',
+    expected: r.updated,
+    result: 'Local verification',
+    feedback: 'Checked the patch',
+  })
+  const activity = await api(id + '/activity')
+  assert.equal(activity.find((e) => e.kind === 'outcome').note, 'Checked the patch')
+  assert.deepEqual(
+    activity.filter((e) => e.kind === 'action').map((e) => e.stage),
+    ['Verify', 'Spec'],
+  )
+  const team = await api('workspaces', { name: 'Separate team' })
+  const { starters } = await api('factories')
+  assert.deepEqual(starters[0].groups[3], ['Verify', 'Accessibility'])
+  assert.equal(starters[0].gates, 2)
+  await api(id + '/loops', { name: 'Factory loop', version: 0 }, 'POST', 400)
+  const save = await api(id + '/loops', { name: 'Support', version: 0 })
+  await api(id + '/loops', { name: 'Support', version: 0 }, 'POST', 400)
+  await api('workspaces/' + team.id + '/default-loop', { template: save.id }, 'PUT', 400)
+  await api(
+    'factories',
+    { name: 'Wrong team', repo, workspace: team.id, template: save.id },
+    'POST',
+    400,
+  )
+  await api('workspaces/default/default-loop', { template: save.id }, 'PUT')
+  await api('workspaces/default/loops/' + save.id, null, 'DELETE', 400)
+  f.config.agents[0].name = 'New owner'
+  await api(id + '/config', f, 'PUT')
+  await stop()
+  await start()
+  const fresh = await api('factories')
+  assert.equal(fresh.workspaces.find((w) => w.id === team.id).loops.length, 0)
+  assert.equal(fresh.workspaces.find((w) => w.id === 'default').defaultLoop, save.id)
+  const clone = await api('factories', { repo, name: 'New support project' })
+  assert.deepEqual((await api(clone.id)).config, (await api(path)).config)
+  await api('workspaces/default/default-loop', { template: 'loop' }, 'PUT')
+  await api('workspaces/default/loops/' + save.id, null, 'DELETE')
+  assert.equal((await api(clone.id)).config.agents[0].name, 'Triage agent')
+})
+
+test('Ship opens a draft after owner opt-in, binds approval to the revision, and separates deployment from merge', async () => {
+  const { id } = await api('factories', { name: 'Delivery', repo })
+  const run = await api(id + '/runs', { prompt: 'write result' })
+  const path = id + '/runs/' + run.id
+  let r = await until(path, 'Waiting')
+  await api(path, { action: 'approve', expected: r.updated, shipDraft: true }, 'POST', 400)
+  await api(path, { action: 'approve', expected: r.updated })
+  r = await until(path, 'Waiting')
+  await api(path, { action: 'approve', expected: r.updated, shipDraft: true })
+  r = await until(path, 'Completed')
+  for (let i = 0; i < 80 && r.shipping; i++) {
+    await wait(100)
+    r = await api(path)
+  }
+  assert.equal(r.pull?.draft, true, r.shipError)
+  assert.ok(r.publishCommit && r.pull.matches)
+  assert.equal(r.pull.head, r.publishCommit)
+  const step = async (action, extra = {}, status = 200) => {
+    await api(
+      path,
+      {
+        action,
+        expected: r.updated,
+        head: r.pull.head,
+        base: r.pull.base,
+        merge: r.pull.merge,
+        ...extra,
+      },
+      'POST',
+      status,
+    )
+    r = await api(path)
+  }
+  await step('merge-pr', {}, 400)
+  await step('confirm-release', { evidence: 'too early' }, 400)
+  const outcome = { result: 'Improved after release', feedback: 'accepted' }
+  await step('outcome', outcome, 400)
+  await step('approve-pr', { head: 'fake' }, 400)
+  await step('approve-pr')
+  assert.equal(r.approval.head, r.publishCommit)
+  assert.equal(r.pull.draft, false)
+  assert.equal(r.pull.state, 'OPEN')
+  const file = join(work, 'pull.json')
+  const change = (patch) =>
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file)), ...patch }))
+  change({ headRefOid: 'd'.repeat(40) })
+  await step('merge-pr', {}, 400)
+  assert.equal(r.approval, undefined)
+  assert.equal(r.pull.matches, false)
+  change({ headRefOid: r.publishCommit })
+  await step('sync-pr')
+  await step('approve-pr')
+  change({ statusCheckRollup: [{ name: 'Build', status: 'IN_PROGRESS' }] })
+  await step('merge-pr', {}, 400)
+  change({ statusCheckRollup: [{ name: 'Build', conclusion: 'SUCCESS' }] })
+  await step('merge-pr')
+  assert.equal(r.pull.state, 'MERGED')
+  assert.equal(r.release, undefined)
+  await step('outcome', outcome, 400)
+  writeFileSync(join(work, 'deployed'), 'yes')
+  await step('sync-pr')
+  assert.equal(r.release.commit, r.pull.merge)
+  await step('outcome', outcome)
+  assert.equal(r.activity.at(-1).release, r.pull.merge)
+  assert.equal(r.activity.at(-1).note, 'accepted')
+})
+
+test('questions survive restart, hold the queue and resume without approving', async () => {
+  const { id } = await api('factories', { name: 'Inbox', template: 'standard', repo, cli: 'codex' })
+  const base = id + '/runs'
+  const { ids } = await api(base, {
+    tasks: ['inbox fixture', 'next task'],
+    requestId: crypto.randomUUID(),
+  })
+  const [first, second] = ids.map((v) => base + '/' + v)
+  const asked = await until(first, 'Waiting')
+  assert.equal(asked.questions.length, 2)
+  assert.equal(asked.questions[0].step, 1)
+  await stop()
+  await start()
+  await wait(1200)
+  assert.equal((await api(second)).status, 'Queued')
+  assert.equal(
+    (await api(id)).runs.find((r) => r.id === ids[0]).questions[0].agent,
+    asked.config.agents[1].name,
+  )
+  for (const action of ['approve', 'retry'])
+    await api(first, { action, expected: asked.updated }, 'POST', 400)
+  for (const answers of [[], ['A'], ['A', ' ']])
+    await api(first, { action: 'answer', answers, expected: asked.updated }, 'POST', 400)
+  const response = { action: 'answer', answers: ['Copy only', 'Keep heading'], expected: asked.updated }
+  await api(first, { ...response, expected: 0 }, 'POST', 400)
+  await api(first, response)
+  await api(first, response, 'POST', 400)
+  const revised = await until(first, 'Waiting')
+  assert.equal(revised.step, 1)
+  assert.deepEqual(revised.questions, [])
+  assert.equal(revised.history.filter((h) => h.approvedGroup).length, 0)
+  assert.equal(revised.history.find((h) => h.decisions).decisions[1].answer, 'Keep heading')
+  assert.equal((await api(second)).status, 'Queued')
+  const events = await api(id + '/activity?run=' + ids[0])
+  assert.equal(events.filter((e) => e.kind === 'question').length, 2)
+  assert.equal(events.filter((e) => e.kind === 'answer').length, 1)
+  await api(first, { action: 'cancel' })
+  await until(second, 'Waiting')
+  await api(second, { action: 'cancel' })
+})
+test('per-factory concurrency and release of slots during review are configurable', async () => {
+  const { id } = await api('factories', { name: 'Queue', template: 'standard', repo, cli: 'codex' })
+  const f = await api(id)
+  const base = id + '/runs'
+  const { ids } = await api(base, {
+    tasks: ['first gate', 'long task', 'long task B'],
+    requestId: crypto.randomUUID(),
+  })
+  const [first, second, third] = ids.map((v) => base + '/' + v)
+  await until(first, 'Waiting')
+  f.config.holdForReview = false
+  await api(id + '/config', f, 'PUT')
+  await until(second, 'Running')
+  assert.equal((await api(third)).status, 'Queued')
+  const latest = await api(id)
+  latest.config.maxConcurrentRuns = 2
+  await api(id + '/config', latest, 'PUT')
+  await until(third, 'Running')
+  assert.equal((await api(second)).status, 'Running')
+  for (const path of [first, second, third]) await api(path, { action: 'cancel' })
+})

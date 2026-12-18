@@ -1,0 +1,265 @@
+import { readFileSync } from 'node:fs'
+import { parse } from 'yaml'
+import { z } from 'zod'
+export const stages = ['Triage', 'Spec', 'Implement', 'Review', 'Ship']
+export const agentNames = ['Triage agent', 'Spec writer', 'Builder', 'Reviewer', 'Release agent']
+const instructions = [
+  'Inspect the repository for relevant code, clarify scope, identify risks, and outline the smallest practical change.',
+  'Write a concise implementation plan with affected files, acceptance criteria and a test strategy. Account for feedback.',
+  'Implement the requested change. Add relevant regression coverage. Run the appropriate checks, fix failures and summarize changes and verification. Leave edits uncommitted.',
+  'Review the actual changes against the request. Check for regressions, correctness, maintainability and missing tests. Clearly identify blockers and give a recommendation.',
+  'Write a concise pull request description with summary, verification evidence, known limitations and rollout considerations.',
+]
+export const cli = z.enum(['codex', 'claude'])
+const model = z
+  .string()
+  .trim()
+  .max(90)
+  .regex(/^(?:[\w][\w.-]*)?$/)
+export const nonempty = z.string().trim().min(1)
+export const task = z.object({ prompt: nonempty.max(10000), skipSpec: z.boolean().default(false) })
+const bindings = z.array(nonempty.max(48)).max(24)
+export const workspaceId = z.string().regex(/^[a-z][a-z0-9-]{0,47}$/)
+export const connection = z.object({
+  name: nonempty.max(60),
+  endpoint: z.discriminatedUnion('type', [
+    z.object({
+      type: z.literal('http'),
+      url: z
+        .url()
+        .max(2048)
+        .refine((v) => {
+          const u = new URL(v)
+          return (
+            !u.username &&
+            !u.password &&
+            !u.search &&
+            !u.hash &&
+            (u.protocol === 'https:' ||
+              (u.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname)))
+          )
+        }, 'Use HTTPS or a loopback HTTP URL without credentials, fragments or query strings.'),
+    }),
+    z.object({
+      type: z.literal('stdio'),
+      command: nonempty.startsWith('/').max(1024),
+      args: z.array(z.string().max(1024)).max(32),
+    }),
+  ]),
+  secretRef: z
+    .string()
+    .regex(/^FOUNDRY_MCP_[A-Z0-9_]+$/)
+    .optional(),
+})
+export function upgrade(c) {
+  if (!c?.agents || !Array.isArray(c.agents)) return c
+  const legacy = c.agents.length === 5 && c.agents.every((a) => a && !('stage' in Object(a)))
+  return {
+    ...c,
+    skills: c.skills || [],
+    tools: c.tools || [],
+    mcp: c.mcp || [],
+    agents: legacy
+      ? c.agents.map((a, i) => ({ ...a, stage: stages[i], write: i === 2, optional: i === 1 }))
+      : c.agents,
+  }
+}
+export const primary = (c, skipSpec = false) => {
+  const active = c.agents.filter((a) => enabled({ skipSpec }, a))
+  return active.find((a) => a.write) || active[0]
+}
+export const enabled = (r, a) => a.enabled && !(r.skipSpec && a.optional)
+
+export const config = z.preprocess(
+  upgrade,
+  z
+    .object({
+      maxConcurrentRuns: z.number().int().min(1).max(4).default(1),
+      holdForReview: z.boolean().default(true),
+      team: z.string().trim().max(60).default(''),
+      skills: z
+        .array(z.object({ name: nonempty.max(60), instructions: nonempty.max(6000), stages: bindings }))
+        .max(12)
+        .default([]),
+      tools: z
+        .array(
+          z.object({
+            name: z.enum(['checkout', 'changes', 'whitespace']),
+            mode: z.enum(['before', 'agent']).optional(),
+            stages: bindings,
+          }),
+        )
+        .max(3)
+        .default([]),
+      mcp: z
+        .array(
+          z.object({
+            serverId: z.uuid(),
+            tool: nonempty.max(128),
+            mode: z.enum(['before', 'agent']).optional(),
+            args: z
+              .string()
+              .max(8192)
+              .refine((v) => {
+                try {
+                  const a = JSON.parse(v)
+                  return a !== null && typeof a === 'object' && !Array.isArray(a)
+                } catch {
+                  return false
+                }
+              }, 'Tool arguments must be a JSON object.')
+              .default('{}'),
+            stages: bindings,
+          }),
+        )
+        .max(24)
+        .default([]),
+      agents: z
+        .array(
+          z.object({
+            stage: nonempty.max(48),
+            write: z.boolean().default(false),
+            parallel: z.boolean().optional(),
+            optional: z.boolean().default(false),
+            name: nonempty.max(50),
+            instructions: nonempty.max(8000),
+            cli: cli.default('codex'),
+            model,
+            enabled: z.boolean(),
+            gate: z.boolean(),
+          }),
+        )
+        .min(1)
+        .max(24),
+      scorers: z
+        .array(
+          z.object({
+            name: nonempty.max(60),
+            rubric: nonempty.max(4000),
+            threshold: z.number().int().min(1).max(100),
+            enabled: z.boolean(),
+            cli: cli.default('codex'),
+            model,
+          }),
+        )
+        .max(10),
+      inputPrice: z.number().min(0).max(10000),
+      outputPrice: z.number().min(0).max(10000),
+      context: z.string().max(10000),
+    })
+    .superRefine((c, ctx) => {
+      for (const items of [c.skills, c.tools]) {
+        if (new Set(items.map((item) => item.name.toLowerCase())).size !== items.length)
+          ctx.addIssue({ code: 'custom', message: 'Use unique skill and tool names.' })
+      }
+      if (!c.agents.some((a) => a.enabled && !a.optional))
+        ctx.addIssue({ code: 'custom', message: 'Keep at least one required stage enabled.' })
+      let width = 0
+      for (const a of c.agents) {
+        if (a.parallel && (!width || width >= 4))
+          ctx.addIssue({
+            code: 'custom',
+            message: 'Start each group with a sequential stage and use up to four stages per group.',
+          })
+        width = a.parallel ? width + 1 : 1
+      }
+      const labels = c.agents.map((a) => a.stage)
+      if (new Set(labels.map((s) => s.toLowerCase())).size !== labels.length)
+        ctx.addIssue({ code: 'custom', message: 'Stage names must be unique.' })
+      for (const item of [...c.skills, ...c.tools, ...c.mcp]) {
+        if (item.stages.some((s) => !labels.includes(s)))
+          ctx.addIssue({
+            code: 'custom',
+            message: 'Every skill and tool must reference an existing stage.',
+          })
+      }
+      if (Buffer.byteLength(JSON.stringify(c)) > 450000)
+        ctx.addIssue({ code: 'custom', message: 'Blueprint exceeds 450 KB.' })
+      if (new Set(c.scorers.map((s) => s.name)).size !== c.scorers.length)
+        ctx.addIssue({ code: 'custom', message: 'Scorer names must be unique.' })
+    }),
+)
+const starter = config.parse(
+  parse(readFileSync(new URL('./factory-loop.yaml', import.meta.url), 'utf8'), { maxAliasCount: 0 }),
+)
+export const builtins = [
+  { id: 'loop', name: 'Factory loop' },
+  { id: 'standard', name: 'Code change' },
+  { id: 'minimal', name: 'Build your own' },
+]
+export function defaults(cli = 'codex', template = 'loop') {
+  if (template === 'loop') {
+    const c = structuredClone(starter)
+    for (const a of c.agents) a.cli = cli
+    return c
+  }
+  if (template === 'minimal') {
+    const c = defaults(cli, 'standard')
+    c.agents = [
+      {
+        ...c.agents[0],
+        stage: 'Analyze',
+        name: 'Analyst',
+        instructions:
+          'Inspect the repository and answer the task with evidence from relevant files. Identify outstanding questions.',
+      },
+    ]
+    c.scorers = []
+    return c
+  }
+  return {
+    maxConcurrentRuns: 1,
+    holdForReview: true,
+    team: '',
+    skills: [],
+    tools: [],
+    mcp: [],
+    agents: stages.map((s, i) => ({
+      stage: s,
+      write: i === 2,
+      optional: i === 1,
+      name: agentNames[i],
+      instructions: instructions[i],
+      cli,
+      model: '',
+      enabled: true,
+      gate: i === 1 || i === 3,
+    })),
+    scorers: [
+      {
+        name: 'Code quality',
+        rubric:
+          'Assess correctness, simplicity, error handling and consistency with project conventions. Deduct for unnecessary churn or unhandled edge cases.',
+        threshold: 80,
+        enabled: true,
+        cli,
+        model: '',
+      },
+      {
+        name: 'Test coverage',
+        rubric:
+          'Assess evidence of validation, test relevance and protection against regressions. Penalize redundant tests.',
+        threshold: 75,
+        enabled: false,
+        cli,
+        model: '',
+      },
+    ],
+    inputPrice: 0,
+    outputPrice: 0,
+    context: '',
+  }
+}
+export const automation = z.object({
+  name: nonempty.max(60),
+  kind: z.enum(['Webhook', 'Schedule', 'GitHub', 'Linear', 'Slack']),
+  scope: z.string().trim().max(200).optional(),
+  secretRef: z
+    .string()
+    .regex(/^FOUNDRY_HOOK_[A-Z0-9_]+$/)
+    .optional(),
+  prompt: z.string().max(8000),
+  hours: z.number().int().min(1).max(720),
+  enabled: z.boolean(),
+})
+export const benchmark = z.object({ runId: nonempty, model, cli: cli.optional() })

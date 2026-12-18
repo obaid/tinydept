@@ -1,0 +1,9 @@
+node_modules
+dist
+.env*
+.foundry
+.factory/
+.DS_Store
+
+# Local recordings and exports can include private repository data
+walkthrough/

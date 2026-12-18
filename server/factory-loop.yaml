@@ -1,0 +1,92 @@
+# Foundry starter for a web project. Open Blueprint → Definition in a new factory.
+# Submit an idea or bug as a task. For a bug, include steps to reproduce it.
+# After release, compare the observed result with the acceptance criteria.
+# Submit a new task with the evidence and original run number if there is a gap.
+team: ""
+context: >
+  Work on one user problem. Track the expected behavior, actual behavior and
+  evidence. Distinguish confirmed facts from assumptions. Never deploy, publish
+  or claim that a release improved the product without post-release evidence.
+skills:
+  - name: Evidence for review
+    instructions: >
+      Cite file paths and line numbers for each issue. Record what was checked,
+      what passed, what failed and what still needs testing. Give precise manual
+      steps for checks that require a browser or another tool.
+    stages: [Verify, Accessibility]
+tools:
+  - name: checkout
+    mode: agent
+    stages: [Triage]
+  - name: changes
+    mode: agent
+    stages: [Verify, Accessibility]
+  - name: whitespace
+    mode: agent
+    stages: [Verify]
+mcp: []
+agents:
+  - stage: Triage
+    name: Triage agent
+    cli: claude
+    model: ""
+    enabled: true
+    gate: false
+    instructions: >
+      Call git_checkout. Identify who is affected, the user problem, urgency,
+      relevant files and uncertainties. Define a small, observable success
+      criterion and a baseline if one is available.
+  - stage: Spec
+    name: Spec writer
+    cli: claude
+    model: ""
+    enabled: true
+    gate: true
+    instructions: >
+      Translate triage into scope, acceptance criteria, edge cases, tests and a
+      post-release check. Flag decisions requiring human input before implementation.
+  - stage: Implement
+    name: Builder
+    cli: claude
+    model: ""
+    enabled: true
+    write: true
+    gate: false
+    instructions: >
+      Make the smallest change that satisfies the approved spec. Add relevant
+      regression coverage and leave the edits uncommitted. List outstanding checks.
+  - stage: Verify
+    name: Regression reviewer
+    cli: claude
+    model: ""
+    enabled: true
+    gate: true
+    instructions: >
+      Call git_changes and git_whitespace. Review the patch against each acceptance
+      criterion. Evaluate the tests and identify missing coverage. Separate static
+      checks from test execution. Recommend approval or specific changes.
+  - stage: Accessibility
+    name: Accessibility reviewer
+    cli: claude
+    model: ""
+    enabled: true
+    parallel: true
+    gate: false
+    instructions: >
+      Call git_changes. Review the same patch for semantic controls, keyboard
+      navigation, focus behavior and announced state. Describe the impact of any
+      issue and how to verify it, or explain why this change has no user interface.
+  - stage: Ship
+    name: Release agent
+    cli: claude
+    model: ""
+    enabled: true
+    gate: false
+    instructions: >
+      Draft a pull request description using both reviews. List blockers,
+      remaining checks, rollout and rollback steps. Define how and when the team
+      should check the outcome after release. Include a follow-up task for triage
+      if that check fails. Publishing and deployment are manual.
+scorers: []
+inputPrice: 0
+outputPrice: 0
