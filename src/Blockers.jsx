@@ -94,7 +94,7 @@ export function BlockerPicker({ current, items, add, drafting }) {
   )
 }
 export function Dependencies({ run, refresh }) {
-  const { f, root, perform, open, busy } = useApp()
+  const { f, root, perform, open, busy, displayName } = useApp()
   const downstream = f.runs.filter((other) => other.blockers?.some((item) => item.id === run.id))
   const items = run.blockers || []
   const operator = root.actor.role !== 'viewer'
@@ -144,7 +144,7 @@ export function Dependencies({ run, refresh }) {
             </button>
             <Markdown>{b.reason}</Markdown>
             <span>
-              {b.by} · {parent?.status} ·{' '}
+              {b.source === 'triage' ? b.by : displayName(b.by)} · {parent?.status} ·{' '}
               {b.until === 'merged'
                 ? 'Wait for PR merge'
                 : b.until === 'confirmed'

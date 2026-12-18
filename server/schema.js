@@ -289,8 +289,24 @@ export function defaults(cli = 'codex', template = 'loop') {
 }
 export const automation = z.object({
   name: nonempty.max(60),
-  kind: z.enum(['Webhook', 'Schedule', 'GitHub', 'Linear', 'Slack']),
-  githubLabels: z.array(nonempty.max(100).regex(/^[^\r\n]+$/)).min(1).max(50).optional(),
+  kind: z.enum(['Webhook', 'Schedule', 'GitHub', 'Linear', 'Slack', 'Jira']),
+  connected: z.boolean().optional(),
+  updates: z.boolean().optional(),
+  condition: nonempty.max(160).optional(),
+  startState: nonempty.max(160).optional(),
+  reviewState: nonempty.max(160).optional(),
+  notifyChannel: z
+    .string()
+    .regex(/^[CG][A-Z0-9]+$/)
+    .optional(),
+  mergeState: nonempty.max(160).optional(),
+  scopeName: nonempty.max(200).optional(),
+  conditionName: nonempty.max(200).optional(),
+  githubLabels: z
+    .array(nonempty.max(100).regex(/^[^\r\n]+$/))
+    .min(1)
+    .max(50)
+    .optional(),
   pollMinutes: z.union([z.literal(1), z.literal(5), z.literal(15), z.literal(60)]).optional(),
   scope: z.string().trim().max(200).optional(),
   secretRef: z

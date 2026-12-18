@@ -179,6 +179,7 @@ function useThread(run) {
   return [detail, () => setRetry(retry + 1)]
 }
 function History({ run, detail, retry }) {
+  const { displayName, activityText } = useApp()
   if (detail === null)
     return (
       <button className="link historyRetry" onClick={retry}>
@@ -208,7 +209,7 @@ function History({ run, detail, retry }) {
             >
               <div className="sentReply">
                 <div className="askMeta">
-                  <b>{h.author || 'Operator'}</b>
+                  <b>{displayName(h.author) || 'Operator'}</b>
                   <Time at={h.at} />
                 </div>
                 <Markdown>{q.answer}</Markdown>
@@ -219,8 +220,8 @@ function History({ run, detail, retry }) {
           <div key={i} className="threadNote">
             {h.approvedGroup ? <CheckCircle weight="fill" color="var(--lime)" /> : <ChatsCircle />}
             <div>
-              <b>{h.author || h.by || 'Foundry'}</b>{' '}
-              {h.approvedGroup ? 'approved ' + h.approvedGroup : <Markdown>{h.text}</Markdown>}
+              <b>{displayName(h.author || h.by) || 'Foundry'}</b>{' '}
+              {h.approvedGroup ? 'approved ' + h.approvedGroup : <Markdown>{activityText(h)}</Markdown>}
             </div>
             <Time at={h.at} />
           </div>
@@ -338,7 +339,7 @@ function Threads({ rows, selected, select, drafts }) {
 }
 
 function BlockingRuns({ run }) {
-  const { f, open } = useApp()
+  const { f, open, displayName } = useApp()
   return (
     <div className="blockingRuns">
       {run.blockers.map((b) => {
@@ -372,7 +373,7 @@ function BlockingRuns({ run }) {
                   Review blocking run{run.blockers.length > 1 ? ' #' + b.run : ''} <ArrowUpRight />
                 </button>
               )}
-              <span>Added by {b.by}</span>
+              <span>Added by {b.source === 'triage' ? b.by : displayName(b.by, true)}</span>
             </div>
           </section>
         )

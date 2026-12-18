@@ -1,3 +1,4 @@
+import { attribution } from './attribution'
 import AgentAvatar from './AgentAvatar'
 import { BuildGuide, showBuilder } from './BuildGuide'
 import { readRoute, routePath } from './routes'
@@ -497,6 +498,7 @@ function App() {
   const waiting = f?.runs.filter(needsAttention).length || 0
   const building = dismissed !== f?.id && showBuilder(f, root)
   const ctx = {
+    ...attribution(root.actor),
     building,
     dismissBuilder: () => {
       localStorage.setItem('build:' + f.id, 'dismissed')

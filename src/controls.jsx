@@ -1,4 +1,14 @@
 import Usage from './Usage'
+import {
+  Integrations,
+  Connection,
+  Actions,
+  ConnectedRule,
+  AutomationLog,
+  TestTrigger,
+  Interval,
+  Brand,
+} from './Integrations'
 import { GitHubLabels, LabelSummary } from './GitHubLabels'
 import { TaskInput, RunReferences, withReferences } from './References'
 import { Preview, CheckFields, defaultCheck } from './Preview'
@@ -144,6 +154,7 @@ function Settings() {
           <ArrowUpRight />
         </button>
       </section>
+      {root.project && root.actor.owner && <Integrations />}
       <section className="panel pad">
         <h2>Run settings</h2>
         <label>
@@ -709,13 +720,18 @@ function Automation({ value }) {
   const [a, S] = useState(value || { kind: 'Webhook', name: '', hours: 24, prompt: '', enabled: true })
   const path = f.id + '/automations'
   const poll = a.kind === 'GitHub' && !!a.pollMinutes
-  const trigger = poll ? 'poll' : a.kind
+  const trigger = poll ? 'poll' : a.connected ? 'local' + a.kind : a.kind
   function changeTrigger(kind) {
     const usePoll = kind === 'poll'
+    const connected = kind.startsWith('local')
     S({
-      ...a,
-      kind: usePoll ? 'GitHub' : kind,
-      pollMinutes: usePoll ? 1 : undefined,
+      prompt: a.prompt,
+      hours: a.hours,
+      enabled: a.enabled,
+      id: a.id,
+      connected: connected || undefined,
+      kind: usePoll ? 'GitHub' : connected ? kind.slice(5) : kind,
+      pollMinutes: usePoll ? 1 : connected && kind !== 'localSlack' ? 5 : undefined,
       githubLabels: usePoll || kind === 'GitHub' ? a.githubLabels : undefined,
       name: usePoll && !a.name ? 'New GitHub issues' : a.name,
       scope: usePoll ? f.github : undefined,
@@ -739,7 +755,9 @@ function Automation({ value }) {
           perform(
             () => api(path, a),
             (r) =>
-              r.kind !== 'Schedule' && !r.pollMinutes && !value ? open('Edit automation', r) : close(),
+              r.kind !== 'Schedule' && !r.connected && !r.pollMinutes && !value
+                ? open('Edit automation', r)
+                : close(),
             'Automation saved',
           )
         }
@@ -754,12 +772,21 @@ function Automation({ value }) {
             <option>Webhook</option>
             <option>Schedule</option>
             {(local || poll) && <option value="poll">GitHub issues · Local polling</option>}
+            {local && (
+              <>
+                <option value="localLinear">Linear · Issue status</option>
+                <option value="localJira">Jira · Work item status</option>
+                <option value="localSlack">Slack · App mention</option>
+              </>
+            )}
             <option value="GitHub">GitHub · Signed webhook</option>
-            <option>Linear</option>
-            <option>Slack</option>
+            <option value="Linear">Linear · Signed webhook</option>
+            <option value="Slack">Slack · Signed webhook</option>
           </Select>
         </label>
-        {poll ? (
+        {a.connected ? (
+          <ConnectedRule a={a} set={S} />
+        ) : poll ? (
           <>
             <div className="pollRepo">
               <div className="flex">
@@ -768,8 +795,11 @@ function Automation({ value }) {
               </div>
               {f.github ? (
                 <p>
-                  Uses your local GitHub CLI sign-in. Matching issues go to Inbox for approval. Pull
-                  requests are skipped.
+                  Uses{' '}
+                  {f.integrations?.GitHub?.key
+                    ? 'your saved GitHub token'
+                    : 'your local GitHub CLI sign-in'}
+                  . Matching issues go to Inbox for approval. Pull requests are skipped.
                 </p>
               ) : (
                 <p>Set a GitHub origin remote and restart the factory to enable polling.</p>
@@ -780,19 +810,7 @@ function Automation({ value }) {
                 </button>
               )}
             </div>
-            <label>
-              Check for issues
-              <Select
-                label="Check for issues"
-                value={a.pollMinutes}
-                onChange={(v) => S({ ...a, pollMinutes: Number(v) })}
-              >
-                <option value="1">Every minute</option>
-                <option value="5">Every 5 minutes</option>
-                <option value="15">Every 15 minutes</option>
-                <option value="60">Every hour</option>
-              </Select>
-            </label>
+            <Interval a={a} set={S} />
             <p>
               Checks run while the factory is open. Pausing skips issues and labels added during the
               pause.
@@ -852,6 +870,7 @@ function Automation({ value }) {
             set={(githubLabels) => S({ ...a, githubLabels })}
           />
         )}
+        {local && poll && <Actions a={a} set={S} />}
         <label>
           {a.kind === 'Schedule'
             ? 'Task'
@@ -864,6 +883,7 @@ function Automation({ value }) {
             onChange={(e) => S({ ...a, prompt: e.target.value })}
           />
         </label>
+        {local && !a.connected && !poll && <TestTrigger a={a} />}
         <Toggle value={a.enabled} set={(enabled) => S({ ...a, enabled })}>
           Enabled
         </Toggle>
@@ -900,7 +920,11 @@ function Automation({ value }) {
         )}
         <Submit
           disabled={
-            a.githubLabels?.length === 0 || (poll && (!local || !f.github || f.github !== a.scope))
+            (a.enabled &&
+              a.connected &&
+              (!f.integrations?.[a.kind]?.id || !a.scope || (a.kind !== 'Slack' && !a.condition))) ||
+            a.githubLabels?.length === 0 ||
+            (poll && (!local || !f.github || f.github !== a.scope))
           }
         />
       </Form>
@@ -921,92 +945,110 @@ function Automations() {
           notify(
             received
               ? received + (received === 1 ? ' issue sent' : ' issues sent') + ' to Inbox'
-              : 'Checked GitHub · No new issues',
+              : 'Checked ' + a.kind + ' · No new issues',
           )
       },
     )
     setChecking(null)
   }
   return (
-    <section className="panel">
-      <div className="between">
-        <h2>Run triggers</h2>
-        <a className="link" href="/docs/automations" target="_blank" rel="noopener">
-          Setup guide <ArrowUpRight size={15} />
-        </a>
-      </div>
-      {f.automations.map((a) =>
-        a.pollMinutes ? (
-          <div key={a.id} className="pollRow">
-            <button className="row" onClick={() => open('Edit automation', a)}>
-              <GithubLogo />
+    <>
+      <section className="panel">
+        <div className="between">
+          <h2>Run triggers</h2>
+          <a className="link" href="/docs/automations" target="_blank" rel="noopener">
+            Setup guide <ArrowUpRight size={15} />
+          </a>
+        </div>
+        {f.automations.map((a) =>
+          a.pollMinutes || a.connected ? (
+            <div key={a.id} className="pollRow">
+              <button className="row" onClick={() => open('Edit automation', a)}>
+                <Brand name={a.kind} />
+                <div className="grow">
+                  <b>{a.name}</b>
+                  <p>
+                    {a.connected
+                      ? a.kind +
+                        ' · ' +
+                        (a.scopeName || a.scope) +
+                        (a.condition ? ' · ' + (a.conditionName || a.condition) : '')
+                      : a.scope}{' '}
+                    ·{' '}
+                    {a.kind === 'Slack'
+                      ? 'Socket Mode'
+                      : a.pollMinutes === 1
+                        ? 'Every minute'
+                        : a.pollMinutes === 60
+                          ? 'Hourly'
+                          : 'Every ' + a.pollMinutes + ' minutes'}
+                  </p>
+                  {a.kind === 'GitHub' && <LabelSummary automation={a} />}
+                  {a.updates && <p>Outbound updates enabled</p>}
+                  {a.enabled && (
+                    <p title={a.checked ? new Date(a.checked).toLocaleString() : undefined}>
+                      {a.checked
+                        ? 'Last checked ' + ago(a.checked)
+                        : a.pollError
+                          ? 'No successful checks'
+                          : 'Waiting for first check'}
+                    </p>
+                  )}
+                  {a.enabled && a.pollError && <p className="pollError">{a.pollError}</p>}
+                </div>
+                <small>
+                  {!a.enabled
+                    ? 'Paused'
+                    : a.pollError
+                      ? 'Retrying'
+                      : a.checked
+                        ? 'Connected'
+                        : 'Enabled'}
+                </small>
+                <CaretRight />
+              </button>
+              {a.enabled && a.pollMinutes && root.actor.owner && (
+                <button type="button" className="btn" disabled={busy} onClick={() => check(a)}>
+                  <ArrowsClockwise />
+                  {checking === a.id ? 'Checking…' : 'Check now'}
+                </button>
+              )}
+            </div>
+          ) : (
+            <button className="row" key={a.id} onClick={() => open('Edit automation', a)}>
+              {a.kind === 'Schedule' ? <Clock /> : <Lightning />}
               <div className="grow">
                 <b>{a.name}</b>
                 <p>
-                  {a.scope} ·{' '}
-                  {a.pollMinutes === 1
-                    ? 'Every minute'
-                    : a.pollMinutes === 60
-                      ? 'Hourly'
-                      : 'Every ' + a.pollMinutes + ' minutes'}
+                  {a.kind === 'Webhook'
+                    ? 'Authenticated webhook'
+                    : a.kind !== 'Schedule'
+                      ? a.kind + ' · ' + a.scope
+                      : 'Every ' +
+                        a.hours +
+                        'h' +
+                        (a.enabled ? ' · Next ' + new Date(a.next).toLocaleString() : '')}
                 </p>
-                <LabelSummary automation={a} />
-                {a.enabled && (
-                  <p title={a.checked ? new Date(a.checked).toLocaleString() : undefined}>
-                    {a.checked
-                      ? 'Last checked ' + ago(a.checked)
-                      : a.pollError
-                        ? 'No successful checks'
-                        : 'Waiting for first check'}
-                  </p>
-                )}
-                {a.enabled && a.pollError && <p className="pollError">{a.pollError}</p>}
+                {a.kind === 'GitHub' && <LabelSummary automation={a} />}
               </div>
-              <small>
-                {!a.enabled ? 'Paused' : a.pollError ? 'Retrying' : a.checked ? 'Connected' : 'Enabled'}
-              </small>
+              <small>{a.enabled ? 'Enabled' : 'Paused'}</small>
               <CaretRight />
             </button>
-            {a.enabled && root.actor.owner && (
-              <button type="button" className="btn" disabled={busy} onClick={() => check(a)}>
-                <ArrowsClockwise />
-                {checking === a.id ? 'Checking…' : 'Check now'}
-              </button>
-            )}
-          </div>
-        ) : (
-          <button className="row" key={a.id} onClick={() => open('Edit automation', a)}>
-            {a.kind === 'Schedule' ? <Clock /> : <Lightning />}
-            <div className="grow">
-              <b>{a.name}</b>
-              <p>
-                {a.kind === 'Webhook'
-                  ? 'Authenticated webhook'
-                  : a.kind !== 'Schedule'
-                    ? a.kind + ' · ' + a.scope
-                    : 'Every ' +
-                      a.hours +
-                      'h' +
-                      (a.enabled ? ' · Next ' + new Date(a.next).toLocaleString() : '')}
-              </p>
-              {a.kind === 'GitHub' && <LabelSummary automation={a} />}
-            </div>
-            <small>{a.enabled ? 'Enabled' : 'Paused'}</small>
-            <CaretRight />
-          </button>
-        ),
-      )}
-      {!f.automations.length && (
-        <Empty>
-          <Lightning size={32} />
-          Add GitHub issues, a schedule or a webhook.
-          <button className="btn" onClick={() => open('New automation')}>
-            <Plus />
-            Add a trigger
-          </button>
-        </Empty>
-      )}
-    </section>
+          ),
+        )}
+        {!f.automations.length && (
+          <Empty>
+            <Lightning size={32} />
+            Add GitHub issues, a schedule or a webhook.
+            <button className="btn" onClick={() => open('New automation')}>
+              <Plus />
+              Add a trigger
+            </button>
+          </Empty>
+        )}
+      </section>
+      <AutomationLog />
+    </>
   )
 }
 function Scorer({ i }) {
@@ -1667,7 +1709,7 @@ function Worktree({ path }) {
 }
 
 export function Run({ id, full = false }) {
-  const { f, open, perform, busy, notify, root } = useApp()
+  const { f, open, perform, busy, notify, root, displayName, activityText, activityAgent } = useApp()
   const [r, R] = useState(),
     [feedback, F] = useState(''),
     [patch, P] = useState(null),
@@ -1880,7 +1922,7 @@ export function Run({ id, full = false }) {
                         </b>
                         {event && <time>{new Date(event.at).toLocaleTimeString()}</time>}
                       </div>
-                      <code>{event?.text || 'Starting…'}</code>
+                      <code>{activityText(event) || 'Starting…'}</code>
                     </div>
                   )
                 })
@@ -1928,10 +1970,10 @@ export function Run({ id, full = false }) {
                     (a) =>
                       new Date(a.at).toLocaleTimeString() +
                       ' · ' +
-                      (a.agent ? a.agent + ' · ' : '') +
+                      (a.agent ? activityAgent(a) + ' · ' : '') +
                       r.config.agents[a.step].stage +
                       ' · ' +
-                      a.text,
+                      activityText(a),
                   )
                   .join('\n')}
               </pre>
@@ -1954,7 +1996,7 @@ export function Run({ id, full = false }) {
                     <AgentAvatar name={r.config.agents[h.step].name} size={20} />
                   )}{' '}
                   {h.user
-                    ? (h.author || 'You') +
+                    ? (displayName(h.author) || 'You') +
                       ' · ' +
                       (h.decisions
                         ? 'Answers'
@@ -2150,13 +2192,13 @@ export function Run({ id, full = false }) {
           {finished && !r.benchmark && (
             <Outcome run={r} path={path} refresh={() => setSequence((v) => v + 1)} />
           )}
-          {r.author && <p>Started by {r.author}</p>}
+          {r.author && <p>Started by {r.proposal ? r.author : displayName(r.author, true)}</p>}
           {r.actions?.length > 0 && (
             <details className="entry">
               <summary>Action history</summary>
               {r.actions.map((a, i) => (
                 <p key={i}>
-                  {a.by} · {a.action} {a.group} · {new Date(a.at).toLocaleString()}
+                  {displayName(a.by)} · {a.action} {a.group} · {new Date(a.at).toLocaleString()}
                 </p>
               ))}
             </details>
@@ -2235,6 +2277,8 @@ export function Popup() {
       return <Library />
     case 'Factory definition':
       return <Definition />
+    case 'Integration':
+      return <Connection kind={value} />
     case 'New automation':
     case 'Edit automation':
       return <Automation value={value} />

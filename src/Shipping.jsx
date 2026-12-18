@@ -4,7 +4,7 @@ import { GitPullRequest, ArrowUpRight } from '@phosphor-icons/react'
 import { useApp, api } from './common'
 
 export function Shipping({ run: r, path, refresh }) {
-  const { root, f, perform, busy } = useApp()
+  const { root, f, perform, busy, displayName } = useApp()
   const [description, setDescription] = useState(() => r.history.findLast((h) => !h.user)?.text || '')
   const [proof, setProof] = useState('')
   const p = r.pull
@@ -123,7 +123,7 @@ export function Shipping({ run: r, path, refresh }) {
           )}
           {r.approval && (
             <p>
-              Approved by {r.approval.by} · {new Date(r.approval.at).toLocaleString()}
+              Approved by {displayName(r.approval.by, true)} · {new Date(r.approval.at).toLocaleString()}
             </p>
           )}
           {open && !r.approval && (

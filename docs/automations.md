@@ -2,23 +2,29 @@
 
 An automation turns an event into a task for your existing pipeline. Start with GitHub polling if you work locally and want to review requests before agents start. Use a prompt webhook for a trusted script that should queue work immediately.
 
+For local account setup, status updates and private Slack delivery, follow [Connect your tools](integrations.md). Existing signed webhooks remain available as separate triggers.
+
 ## Choose a trigger
 
 | Trigger | Use it for | First stop |
 | --- | --- | --- |
 | [GitHub issues · Local polling](#poll-github-issues) | New open issues or issues you label for the factory | Inbox |
+| [Linear · Issue status](integrations.md) | Tickets entering a team status | Inbox |
+| [Jira · Work item status](integrations.md) | Work items entering a project status | Inbox |
+| [Slack · App mention](integrations.md) | Live mentions in a channel over Socket Mode | Inbox |
 | [Webhook](#send-a-task-from-a-script) | A trusted script sending a JSON prompt | Runs |
 | [Schedule](#schedule-a-recurring-task) | Repeating a saved task every few hours | Runs |
 | [GitHub · Signed webhook](#receive-a-signed-github-webhook) | Immediate delivery when an issue opens or receives a selected label | Inbox |
-| [Linear](#connect-linear) | Issues created for one team | Inbox |
-| [Slack](#connect-slack) | A person mentioning your app in one channel | Inbox |
+| [Linear · Signed webhook](#connect-linear) | Issues created for one team | Inbox |
+| [Slack · Signed webhook](#connect-slack) | A person mentioning your app in one channel | Inbox |
 
 **Inbox** means a person must approve intake before any agent starts. **Runs** means the task joins the queue immediately and can use your subscription. Your pipeline’s later approval gates still apply to both.
 
 1. [Set up the project](setup.md) and try [one manual run](first-run.md). Check the project name and CLI sign-ins.
 2. Open **Automations** in the sidebar. Review existing triggers before adding another. Select a row to edit it.
 3. Choose **New automation**. Give it a name that describes what it does, then follow the steps for your trigger below. On a team server, an admin manages automations.
-4. Leave the factory process running. You can close the dashboard tab. Local checks and schedules stop when the server stops.
+4. In local mode, use **Test automation** to preview an integrated source or **Test configuration** for a webhook or schedule. The configuration check validates settings only. After saving, verify delivery with the steps below.
+5. Leave the factory process running. You can close the dashboard tab. Local checks and schedules stop when the server stops.
 
 ## Poll GitHub issues
 
@@ -145,7 +151,7 @@ See [GitHub’s webhook setup](https://docs.github.com/en/webhooks/using-webhook
 1. As a Linear workspace admin, open **Settings → Administration → API → Webhooks**. Choose the team and **Issues** resource. Use a dedicated HTTPS URL you control.
 2. Record the team’s internal UUID. If you need to look it up, use an authenticated Linear GraphQL client and run `query { teams { nodes { id name } } }`. Match the team name and copy its `id`. The issue prefix such as `ENG` will not match.
 3. Create the webhook and get its **Signing secret** from the webhook details. If you need the destination before Foundry has generated its path, reserve a URL on your proxy first. Keep delivery disabled during setup if available.
-4. Follow [signed webhook preparation](#prepare-signed-webhooks) with `FOUNDRY_HOOK_LINEAR`. In Foundry, name the automation **Linear issues**, choose **Linear**, enter the **Team ID** and variable name, enable it and save. Route the reserved URL to the saved path. Enable delivery in Linear.
+4. Follow [signed webhook preparation](#prepare-signed-webhooks) with `FOUNDRY_HOOK_LINEAR`. In Foundry, name the automation **Linear issues**, choose **Linear · Signed webhook**, enter the **Team ID** and variable name, enable it and save. Route the reserved URL to the saved path. Enable delivery in Linear.
 5. Create a new issue in that team. Check **Inbox → Approvals** for its title and description. Updates, comments and other teams do not create requests. If signatures fail, check the secret and the server clock. Foundry requires a delivery timestamp within one minute.
 
 See [Linear’s webhook guide](https://linear.app/developers/webhooks).
@@ -154,7 +160,7 @@ See [Linear’s webhook guide](https://linear.app/developers/webhooks).
 
 1. Open the Slack app you want to mention. Under **Basic Information → App Credentials**, find the **Signing Secret**. In **OAuth & Permissions**, add the bot scope `app_mentions:read`. Install or reinstall the app in the workspace with the required permissions.
 2. Invite the app to your test channel. Open the channel details and copy its channel ID. Use the ID shown in the channel details, such as `C0123456789`.
-3. Follow [signed webhook preparation](#prepare-signed-webhooks) with `FOUNDRY_HOOK_SLACK`. Create **Slack mentions**, choose **Slack**, enter the **Channel ID** and variable name, enable and save. Route the public URL to the saved path.
+3. Follow [signed webhook preparation](#prepare-signed-webhooks) with `FOUNDRY_HOOK_SLACK`. Create **Slack mentions**, choose **Slack · Signed webhook**, enter the **Channel ID** and variable name, enable and save. Route the public URL to the saved path.
 4. In Slack’s **Event Subscriptions**, enable events and enter the public **Request URL**. Wait for verification, subscribe to the bot event `app_mention` and save. If Slack requests a reinstall, finish it before testing. A Slack app has one Events API request URL. Check existing integrations before replacing it.
 5. From a human account in the configured channel, mention the app with a task such as “@Factory check keyboard focus after clearing filters.” Check **Inbox → Approvals** for the request. Bot messages, other channels and ordinary messages without a mention are ignored. Foundry does not post a Slack reply.
 

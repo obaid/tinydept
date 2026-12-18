@@ -221,12 +221,13 @@ function VerificationSteps({ item }) {
   )
 }
 function Evidence({ path, item, stale }) {
+  const { displayName } = useApp()
   const [video, set] = useState(false)
   return (
     <div className="runEvidence">
       <div className="between">
         <strong>
-          {item.by} · {item.stage}
+          {item.stage === 'Manual review' ? displayName(item.by) : item.by} · {item.stage}
         </strong>
         {item.plan.video && (
           <button type="button" className="link" onClick={() => set(!video)}>

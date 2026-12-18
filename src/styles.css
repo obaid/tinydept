@@ -2637,3 +2637,65 @@ fieldset.stageFields {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+.integrationBrand {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  flex: none;
+  font-size: 20px;
+  font-weight: 650;
+  background: #292a30;
+}
+.integrationBrand.Linear {
+  background: #343154;
+  color: #c4bcff;
+}
+.integrationBrand.Jira {
+  background: #182e50;
+  color: #74b6ff;
+}
+.integrationBrand.Slack {
+  background: #402738;
+  color: #fcadd2;
+}
+.connectedText {
+  color: var(--lime);
+}
+.ruleActions {
+  display: grid;
+  gap: 12px;
+  font-size: 13px;
+  background: var(--base);
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  padding: 14px;
+}
+.ruleActions .toggle {
+  align-items: center;
+}
+.triggerLog {
+  margin-top: 18px;
+}
+.triggerLog > div {
+  max-height: 420px;
+  overflow: auto;
+}
+.triggerLog > div > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 4px;
+  font-size: 13px;
+  border-top: 1px solid var(--edge);
+  overflow-wrap: anywhere;
+}
+.triggerLog small {
+  color: var(--muted);
+}
+.connections .link svg,
+.triggerLog .link svg {
+  width: 15px;
+  height: 15px;
+}

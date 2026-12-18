@@ -23,11 +23,12 @@ export function useDraft(run) {
 }
 
 export function Exchange({ turn, agent }) {
+  const { displayName } = useApp()
   return (
     <div className="exchange">
       <div className="sentReply">
         <div className="askMeta">
-          <b>{turn.author}</b> · Follow-up · {ago(turn.at)}
+          <b>{displayName(turn.author)}</b> · Follow-up · {ago(turn.at)}
         </div>
         <Markdown>{turn.question}</Markdown>
       </div>

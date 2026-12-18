@@ -143,7 +143,7 @@ export function Loops() {
 }
 
 export function Outcome({ run, path, refresh }) {
-  const { root, open, perform, busy } = useApp()
+  const { root, open, perform, busy, displayName } = useApp()
   const [note, setNote] = useState('')
   const [kind, select] = useState('Local verification')
   const operator = root.actor.role !== 'viewer'
@@ -154,7 +154,7 @@ export function Outcome({ run, path, refresh }) {
       {results.map((o) => (
         <div key={o.at}>
           <b>
-            {o.result} · {o.by}
+            {o.result} · {displayName(o.by)}
           </b>
           <Markdown>{o.note}</Markdown>
         </div>

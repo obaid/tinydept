@@ -30,7 +30,7 @@ export function pollSettings(f, a, previous, project, now = Date.now()) {
   }
 }
 
-async function readPage(scope, since, page, signal) {
+async function readPage(scope, since, page, signal, token) {
   const query = new URLSearchParams({
     state: 'open',
     sort: 'created',
@@ -39,10 +39,10 @@ async function readPage(scope, since, page, signal) {
     page: String(page),
     since: new Date(since).toISOString().replace(/\.\d+Z$/, 'Z'),
   })
-  return githubPage(scope, 'issues?' + query, signal)
+  return githubPage(scope, 'issues?' + query, signal, token)
 }
 
-async function githubPage(scope, path, signal) {
+async function githubPage(scope, path, signal, token) {
   const { stdout } = await exec(
     'gh',
     ['api', '--hostname', 'github.com', 'repos/' + scope + '/' + path],
@@ -50,7 +50,7 @@ async function githubPage(scope, path, signal) {
       signal,
       timeout: 30000,
       maxBuffer: 12 * 1024 * 1024,
-      env: { ...process.env, GH_PROMPT_DISABLED: '1' },
+      env: { ...process.env, ...(token ? { GH_TOKEN: token } : {}), GH_PROMPT_DISABLED: '1' },
     },
   )
   const rows = JSON.parse(stdout)
@@ -58,13 +58,13 @@ async function githubPage(scope, path, signal) {
   return rows
 }
 
-export async function repositoryLabels(scope) {
+export async function repositoryLabels(scope, token) {
   if (!validScope(scope)) throw Error('Check the GitHub origin remote.')
   const names = []
   const signal = AbortSignal.timeout(15000)
   try {
     for (let page = 1; ; page++) {
-      const labels = await githubPage(scope, 'labels?per_page=100&page=' + page, signal)
+      const labels = await githubPage(scope, 'labels?per_page=100&page=' + page, signal, token)
       names.push(...labels.map((label) => label.name))
       if (labels.length < 100) return names
     }
@@ -75,12 +75,13 @@ export async function repositoryLabels(scope) {
 
 // For older issues, an updated timestamp alone could just mean someone commented.
 // Only fetch history for an open, currently matching issue without an intake.
-async function recentlyLabeled(scope, number, names, since, signal) {
+async function recentlyLabeled(scope, number, names, since, signal, token) {
   for (let page = 1; ; page++) {
     const events = await githubPage(
       scope,
       'issues/' + number + '/events?per_page=100&page=' + page,
       signal,
+      token,
     )
     if (
       events.some(
@@ -95,7 +96,30 @@ async function recentlyLabeled(scope, number, names, since, signal) {
   }
 }
 
-export function issuePoller({ enqueue, save, fetchPage = readPage, labelAdded = recentlyLabeled }) {
+export async function previewIssues(a, token) {
+  if (!validScope(a.scope)) throw Error('Check GitHub repository.')
+  const issues = await githubPage(
+    a.scope,
+    'issues?state=open&per_page=50',
+    AbortSignal.timeout(15000),
+    token,
+  )
+  return issues
+    .filter(
+      (i) => !i.pull_request && (!a.githubLabels || matchingLabels(a.githubLabels, i.labels).length),
+    )
+    .map((i) => ({ title: '#' + i.number + ' · ' + i.title }))
+}
+
+export function issuePoller({
+  enqueue,
+  save,
+  credentials,
+  attribute,
+  record,
+  fetchPage = readPage,
+  labelAdded = recentlyLabeled,
+}) {
   const active = new Map()
   const controller = new AbortController()
   const current = (f, a) =>
@@ -111,9 +135,10 @@ export function issuePoller({ enqueue, save, fetchPage = readPage, labelAdded = 
       } else {
         // GitHub filters on updated_at. Overlap checks for delayed indexing and
         // deduplicate by issue identity, even after edits, retries or a restart.
+        const token = credentials ? (await credentials(f, 'GitHub')).token : undefined
         const since = Math.max(a.pollFrom, (a.checked || 0) - 2 * minute)
         pages: for (let page = 1; ; page++) {
-          const issues = await fetchPage(a.scope, since, page, controller.signal)
+          const issues = await fetchPage(a.scope, since, page, controller.signal, token)
           if (!current(f, a)) return { received, stopped: true }
           for (const issue of issues) {
             if (
@@ -132,7 +157,14 @@ export function issuePoller({ enqueue, save, fetchPage = readPage, labelAdded = 
             if (a.githubLabels && !matches.length) continue
             if (Date.parse(issue.created_at) < a.pollFrom) {
               if (!matches.length) continue
-              const added = await labelAdded(a.scope, issue.number, matches, since, controller.signal)
+              const added = await labelAdded(
+                a.scope,
+                issue.number,
+                matches,
+                since,
+                controller.signal,
+                token,
+              )
               if (!current(f, a)) return { received, stopped: true }
               if (!added || f.runs.some((r) => r.githubIssue === id)) continue
             }
@@ -156,6 +188,7 @@ export function issuePoller({ enqueue, save, fetchPage = readPage, labelAdded = 
             run.githubIssue = id
             run.intake = true
             run.status = 'Waiting'
+            attribute?.(f, a, run, { repo: a.scope, number: issue.number })
             save(f, run)
             received++
           }
@@ -170,6 +203,7 @@ export function issuePoller({ enqueue, save, fetchPage = readPage, labelAdded = 
           : 'Check failed. Check gh auth status, repository access and your connection.'
     }
     if (!error) a.checked = start
+    record?.(f, a, error || 'Checked · ' + received + ' new', null, !!error)
     a.pollError = error
     a.next = Date.now() + a.pollMinutes * minute
     save(f)

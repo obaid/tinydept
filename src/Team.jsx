@@ -579,7 +579,7 @@ const types = {
   stage: 'Stage',
 }
 export function Activity() {
-  const { f, open, filters, setFilters } = useApp()
+  const { f, open, filters, setFilters, activityText, activityAgent } = useApp()
   const { run = '', kind = '' } = filters
   const R = (run) => setFilters({ ...filters, run }, false)
   const K = (kind) => setFilters({ ...filters, kind }, false)
@@ -652,13 +652,13 @@ export function Activity() {
         <button className="event" key={i} onClick={() => open('Run', e.id)}>
           <time title={new Date(e.at).toLocaleString()}>{new Date(e.at).toLocaleTimeString()}</time>
           <span className={'eventkind ' + e.kind}>{types[e.kind] || 'Tool'}</span>
-          <span className="eventtext">{e.text}</span>
+          <span className="eventtext">{activityText(e)}</span>
           <span className="eventstage">
             {e.agent ? (
               <>
                 <AgentAvatar name={e.agent} size={20} />
                 <span>
-                  <b>{e.agent}</b>
+                  <b>{activityAgent(e)}</b>
                   {e.stage}
                 </span>
               </>

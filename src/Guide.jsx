@@ -30,6 +30,7 @@ const sections = [
   [
     'Running a factory',
     [
+      ['integrations', 'Integrations'],
       ['automations', 'Automations'],
       ['review', 'Review in the Inbox'],
       ['verification', 'Browser verification'],

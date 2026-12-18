@@ -270,7 +270,9 @@ For a TLS reverse proxy, set `FOUNDRY_ORIGIN` to the exact HTTPS origin without 
 
 ### Intake
 
-Open **Automations → Setup guide** for [step-by-step instructions for all six triggers](docs/automations.md). The guide explains which ones queue work immediately, how to test delivery, and how to pause or remove a trigger.
+In local projects, open **Settings → Integrations** to [connect GitHub, Linear, Jira Cloud or Slack](docs/integrations.md). Choose the sources and conditions in **Automations**, preview matches, and check delivery history. Source comments, status transitions and Slack merge notifications are optional. Existing signed webhooks, schedules and GitHub polling keep working.
+
+Open **Automations → Setup guide** for [step-by-step instructions for all triggers](docs/automations.md). The guide explains which ones queue work immediately, how to test delivery, and how to pause or remove a trigger.
 
 For a local project with a GitHub.com origin, choose **Automations → New automation → GitHub issues · Local polling**. Foundry uses your signed-in GitHub CLI to check the connected repository while `npx dev-factory` runs. Choose a 1, 5, 15 or 60 minute interval or select **Check now**. Choose **All issues** or [**Specific labels**](docs/automations.md#choose-github-labels) to send only issues matching any selected label. Adding a selected label to an older open issue works too. Each request waits in **Inbox → Approvals**. No tunnel or signing secret is needed. See [GitHub issue polling](docs/setup.md#bring-new-github-issues-into-the-inbox).
 

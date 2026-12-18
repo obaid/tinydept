@@ -21,6 +21,7 @@ import { serverFor } from './connections.js'
 import { runnerStatus, workerProfile } from './cli.js'
 import { z } from 'zod'
 import { protect } from './auth.js'
+import { integrations, linked, record, attribute } from './integrations.js'
 import { eventFor } from './hooks.js'
 import { issuePoller, polling, pollSettings, repositoryLabels } from './issue-polling.js'
 import {
@@ -118,15 +119,18 @@ function enqueue(f, input, source = 'Manual', trial) {
   f.runs.unshift(r)
   return r
 }
-const githubPolls = issuePoller({ enqueue, save })
+const services = integrations({ save, enqueue })
+const githubPolls = issuePoller({ enqueue, save, credentials: services.credentials, record, attribute })
 function tick() {
   for (const f of factories) {
+    if (project) services.tick(f)
     for (const a of f.automations) {
       if (project && polling(a)) githubPolls.tick(f, a)
       if (a.kind === 'Schedule' && a.enabled && a.next <= Date.now()) {
         if (f.config.mcp.some((b) => !db.resources.get(b.serverId)?.approved)) continue
         if (f.runs.filter((r) => ['Queued', 'Blocked'].includes(r.status)).length >= 50) continue
         const r = enqueue(f, a, 'Schedule')
+        attribute(f, a, r)
         a.next = Date.now() + a.hours * 3600000
         save(f, r)
       }
@@ -177,17 +181,22 @@ app.use(
 app.post('/api/hooks/:id', (req, res) => {
   for (const f of factories) {
     const a = f.automations.find(
-      (a) => a.id === req.params.id && a.enabled && !polling(a) && a.kind !== 'Schedule',
+      (a) => a.id === req.params.id && a.enabled && !linked(a) && a.kind !== 'Schedule',
     )
     if (!a) continue
     const e = eventFor(a, req)
     if (!e) break
     if (e.challenge) return res.json({ challenge: e.challenge })
     if (e.prompt === undefined) return res.sendStatus(204)
+    const sourceEvent =
+      ['Slack', 'Linear'].includes(a.kind) && e.id ? [a.kind, a.scope, e.id].join('/') : undefined
     const existing =
       e.id &&
       f.runs.find(
-        (r) => r.delivery === a.id + '/' + e.id || (e.githubIssue && r.githubIssue === e.githubIssue),
+        (r) =>
+          r.delivery === a.id + '/' + e.id ||
+          (sourceEvent && r.sourceEvent === sourceEvent) ||
+          (e.githubIssue && r.githubIssue === e.githubIssue),
       )
     if (existing) return res.json({ id: existing.id })
     if (f.runs.filter((r) => r.intake && r.status === 'Waiting').length >= 50) return res.sendStatus(429)
@@ -196,12 +205,14 @@ app.post('/api/hooks/:id', (req, res) => {
       { prompt: [a.prompt, nonempty.parse(e.prompt)].filter(Boolean).join('\n') },
       a.kind,
     )
+    if (sourceEvent) r.sourceEvent = sourceEvent
     if (e.githubIssue) r.githubIssue = e.githubIssue
     if (e.id) r.delivery = a.id + '/' + e.id
     if (a.kind !== 'Webhook') {
       r.intake = true
       r.status = 'Waiting'
     }
+    attribute(f, a, r)
     save(f, r)
     return res.json({ id: r.id })
   }
@@ -347,7 +358,7 @@ app.get('/api/:fid', (req, res) => {
   if (f.revision && req.query.revision === f.revision) return res.json({ unchanged: true })
   res.json({
     ...f,
-    automations: f.automations.map(({ secret, ...a }) => a),
+    automations: f.automations.map(({ secret, baseline, ...a }) => a),
     runs: f.runs.map(
       ({
         history,
@@ -402,15 +413,69 @@ app.put('/api/:fid/config', (req, res) => {
   save(f)
   res.json({ ok: true })
 })
+app.post('/api/:fid/integrations/:kind', async (req, res) => {
+  if (!project || !req.actor.owner) return res.sendStatus(403)
+  const { kind } = req.params
+  const { action, scope } = req.body
+  if (kind === 'Jira' && action === 'login' && !req.actor.local) return res.sendStatus(403)
+  if (action === 'options') {
+    res.json(await services.options(req.f, kind, nonempty.max(200).optional().parse(scope)))
+  } else res.json(await services.connect(req.f, kind, req.body))
+})
+app.post('/api/:fid/automations/preview', async (req, res) => {
+  if (!project || !req.actor.owner) return res.sendStatus(403)
+  const a = automation.parse({ ...req.body, name: 'Preview' })
+  if (!linked(a)) {
+    if (a.kind === 'Schedule') {
+      nonempty.parse(a.prompt)
+      return res.json({
+        message:
+          'Valid schedule. First run ' +
+          new Date(Date.now() + a.hours * 3600000).toISOString() +
+          ' if saved now.',
+      })
+    }
+    if (a.kind === 'Webhook')
+      return res.json({
+        message:
+          'Valid prompt webhook. Save to get a URL and token. Send {} to test authentication without starting work.',
+      })
+    if (a.kind === 'Jira' || !a.scope || !a.secretRef || !process.env[a.secretRef])
+      throw Error('Check the scope and signing secret environment variable.')
+    return res.json({
+      message:
+        'Scope set and signing variable found. Send a signed test event after saving to verify delivery.',
+    })
+  }
+  if (a.connected && !['Linear', 'Slack', 'Jira'].includes(a.kind))
+    throw Error('Choose a connected source.')
+  try {
+    const rows = await services.inspect(req.f, a)
+    res.json({ count: rows.length, sample: rows.slice(0, 4).map((item) => item.title.slice(0, 150)) })
+  } catch {
+    throw Error('Test failed. Check the connection, filter and access in Settings.')
+  }
+})
 app.get('/api/:fid/github-labels', async (req, res) => {
   if (!project || !req.actor.owner) return res.sendStatus(403)
-  res.json(await repositoryLabels(req.f.github))
+  res.json(await repositoryLabels(req.f.github, (await services.credentials(req.f, 'GitHub')).token))
 })
-app.post('/api/:fid/automations', (req, res) => {
+app.post('/api/:fid/automations', async (req, res) => {
   const f = req.f
   const a = automation.parse(req.body)
   const current = req.body.id ? requireItem(f.automations.find((b) => b.id === req.body.id)) : null
-  if (a.pollMinutes && !polling(a)) throw Error('Only GitHub supports polling.')
+  if (a.kind === 'Jira' && !a.connected) throw Error('Connect Jira first.')
+  if ((a.connected || current?.connected || a.updates) && (!project || !req.actor.owner))
+    return res.sendStatus(403)
+  if (a.notifyChannel && (!a.updates || a.kind === 'Slack'))
+    throw Error('Enable source updates before sending merge notifications.')
+  if (a.updates && !linked(a)) throw Error('Select a connected trigger for updates.')
+  if (
+    (a.startState || a.reviewState || a.mergeState) &&
+    (!a.connected || !a.updates || !['Linear', 'Jira'].includes(a.kind))
+  )
+    throw Error('Enable issue updates first.')
+  if (a.pollMinutes && !linked(a)) throw Error('Only GitHub supports polling.')
   if (a.githubLabels) {
     if (a.kind !== 'GitHub') throw Error('Only GitHub automations support issue labels.')
     const names = a.githubLabels.map((name) => name.toLowerCase())
@@ -426,33 +491,38 @@ app.post('/api/:fid/automations', (req, res) => {
   )
     throw Error('Use a workspace-specific signing secret.')
   if (a.kind === 'Schedule') nonempty.parse(a.prompt)
-  if (!polling(a) && !['Webhook', 'Schedule'].includes(a.kind)) {
+  if (!linked(a) && !['Webhook', 'Schedule'].includes(a.kind)) {
     if (!a.scope || !a.secretRef || !process.env[a.secretRef])
       throw Error('Set the scope and the signing secret environment variable, then restart the server.')
   }
+  const original = f.automations
+  const state = linked(a) ? await services.prepare(f, a, current) : {}
+  if (f.automations !== original || (current && !f.automations.includes(current)))
+    throw Error('Settings changed. Try again.')
   const entry = {
     ...a,
     id: current?.id || randomUUID(),
     secret: current?.secret || randomBytes(32).toString('hex'),
     ...(polling(a) ? pollSettings(f, a, current, project) : { next: Date.now() + a.hours * 3600000 }),
+    ...state,
   }
   // Replacing the entry also invalidates in-flight polls from the previous settings.
-  if (current) f.automations[f.automations.indexOf(current)] = entry
-  else f.automations.push(entry)
+  if (current) f.automations = f.automations.map((item) => (item === current ? entry : item))
+  else f.automations = [...f.automations, entry]
   save(f)
-  res.json({ ...entry, secret: undefined })
+  res.json({ ...entry, secret: undefined, baseline: undefined })
 })
 app.post('/api/:fid/automations/:aid/check', async (req, res) => {
   if (!project || !req.actor.owner) return res.sendStatus(403)
-  const a = requireItem(req.f.automations.find((a) => a.id === req.params.aid && polling(a)))
-  res.json(await githubPolls.poll(req.f, a))
+  const a = requireItem(req.f.automations.find((a) => a.id === req.params.aid && linked(a)))
+  res.json(await (polling(a) ? githubPolls : services).poll(req.f, a))
 })
 app.post('/api/:fid/automations/:aid/token', (req, res) => {
   const a = requireItem(req.f.automations.find((a) => a.kind === 'Webhook' && a.id === req.params.aid))
   res.json({ secret: a.secret })
 })
 app.delete('/api/:fid/automations/:aid', (req, res) => {
-  if (!req.actor.owner && req.f.automations.some((a) => a.id === req.params.aid && polling(a)))
+  if (!req.actor.owner && req.f.automations.some((a) => a.id === req.params.aid && linked(a)))
     return res.sendStatus(403)
   req.f.automations = req.f.automations.filter((a) => a.id !== req.params.aid)
   save(req.f)
@@ -760,6 +830,9 @@ app.post('/api/:fid/runs/:rid', async (req, res) => {
       r.scores = []
     } else throw Error('This action is no longer available.')
     r.updated = Math.max(r.updated + 1, Date.now())
+    const automationSource = f.automations.find((a) => a.id === r.automationId)
+    if (automationSource && actionGroup === 'Intake' && ['cancel', 'approve'].includes(action))
+      record(f, automationSource, action === 'cancel' ? 'Intake cancelled' : 'Intake approved', r)
     r.actions = [
       ...(r.actions || []),
       { action, step: actionStep, group: actionGroup, by: req.actor.name, at: r.updated },
@@ -794,6 +867,7 @@ function shutdown() {
   closePreviews()
   cancelSignIns()
   clearInterval(timer)
+  services.stop()
   githubPolls.stop()
   for (const factory of factories) for (const r of factory.runs) if (active(r.id)) stop(r, true)
   server.close()

@@ -87,7 +87,7 @@ try {
         assert.ok(found, file + ' has broken link ' + link)
       }
       assert.equal(await page.locator('article h1').innerText(), md.split('\n')[0].slice(2))
-      assert.equal(await page.locator('article section .md a').count(), links.length)
+      assert.equal(await page.locator('article .md a').count(), links.length)
       assert.ok(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         file + ' overflow at ' + width,
