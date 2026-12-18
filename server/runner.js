@@ -1,6 +1,7 @@
 import { visualCheck } from './schema.js'
 import { policy, resolveReview, evidenceContext, contract, planPrompt, decode } from './verification.js'
 import { runTests } from './test-run.js'
+import { worktreeCommands } from './worktrees.js'
 import { recover, providerError } from './recovery.js'
 import {
   reviewProblem,
@@ -457,6 +458,7 @@ function context(r) {
   ].join('\n\n')
 }
 
+const worktree = worktreeCommands(git)
 const trees = join(homedir(), '.codex', 'worktrees')
 async function maskEnv(path) {
   const files = (await git(path, 'ls-files', '-z'))
@@ -473,17 +475,17 @@ async function addTree(source, base, name, label) {
   await mkdir(trees, { recursive: true, mode: 0o700 })
   const dest = join(await mkdtemp(join(trees, 'factory-' + label + '-')), name)
   try {
-    await git(source, 'worktree', 'add', '--detach', dest, base)
+    await worktree(source, 'add', '--detach', dest, base)
     await maskEnv(dest)
     return dest
   } catch (e) {
-    await git(source, 'worktree', 'remove', '--force', dest).catch(() => {})
+    await worktree(source, 'remove', '--force', dest).catch(() => {})
     await rmdir(dirname(dest)).catch(() => {})
     throw e
   }
 }
 async function discard(source, path) {
-  await git(source, 'worktree', 'remove', '--force', path)
+  await worktree(source, 'remove', '--force', path)
   await rmdir(dirname(path))
 }
 // A linked .git file points outside the checkout. Export only the pinned revision
