@@ -2,6 +2,14 @@
 
 This Cloudflare Worker serves the static launch site, field guide, film and downloadable CLI. The interactive office runs in the visitor’s browser. It uses a simulated issue. It has no GitHub connection or dashboard API.
 
+The primary **See how it works** button opens the 36-second video. Its four preview frames come from `launch/Tiny-Dept-Launch.mp4`. The page loads the full video only when someone opens it. **Try demo** starts the interactive example.
+
+If you replace the film, update the duration in `main.jsx` and `test.mjs`. Choose four representative frames and regenerate the preview from the repository root with FFmpeg.
+
+```sh
+ffmpeg -i launch/Tiny-Dept-Launch.mp4 -vf "select='eq(n,414)+eq(n,564)+eq(n,681)+eq(n,881)',scale=176:99:flags=lanczos,tile=1x4" -frames:v 1 -c:v libwebp -quality 89 website/film-frames.webp
+```
+
 ## Build and test from the repository root
 
 Use Node.js 24, npm, Git and a local Chrome installation or Playwright Chromium.

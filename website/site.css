@@ -193,14 +193,10 @@ footer {
   gap: 30px;
 }
 .navLinks > a:hover,
-.film:hover,
 footer a:hover,
 footer button:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
-}
-.film svg {
-  font-size: 15px;
 }
 .tools {
   gap: 0;
@@ -356,6 +352,42 @@ h2 span {
 .hot,
 .choices .hot {
   background: var(--red);
+}
+.actions .film {
+  padding: 0 14px 0 7px;
+  gap: 11px;
+  white-space: nowrap;
+}
+.reel {
+  display: grid;
+  place-items: center;
+  width: 65px;
+  aspect-ratio: 16/9;
+  color: var(--paper);
+  background: var(--ink) url('./film-frames.webp') center top / 100% 400% no-repeat;
+  border-radius: 5px;
+  box-shadow: 0 0 0 1.5px var(--ink);
+}
+.reel svg {
+  padding: 4px 4px 4px 5px;
+  background: var(--ink);
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font-size: 24px;
+}
+.duration {
+  font:
+    650 12px/1.3 Mono,
+    monospace;
+  letter-spacing: -0.03em;
+}
+.film:is(:hover, :focus-visible) .reel {
+  animation: preview 2.6s steps(4, end) infinite;
+}
+@keyframes preview {
+  to {
+    background-position: center 133.3333%;
+  }
 }
 .actions .cli {
   background: var(--ink);
@@ -710,6 +742,21 @@ dialog a {
     gap: 3vw;
   }
 }
+@media (max-width: 735px) {
+  .actions {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 13px;
+  }
+  .actions .film {
+    grid-column: 1/-1;
+    padding-inline: 12px;
+  }
+  .actions .try,
+  .actions .cli {
+    padding-inline: 14px;
+  }
+}
 @media (max-width: 760px) {
   nav,
   footer {
@@ -733,12 +780,6 @@ dialog a {
     width: 32px;
     height: 32px;
     font-size: 14px;
-  }
-  .film span {
-    display: none;
-  }
-  .film svg {
-    font-size: 18px;
   }
   .intro p {
     max-width: 420px;
@@ -812,14 +853,21 @@ dialog a {
     font-size: 1.1em;
   }
   .actions {
-    flex-direction: column;
+    grid-template-columns: 1fr;
     gap: 13px;
-    margin-top: 23px;
+    margin-top: 19px;
     width: min(100%, 280px);
   }
   .actions button {
     width: 100%;
     min-height: 47px;
+  }
+  .actions .film {
+    padding-inline: 7px;
+    gap: 9px;
+  }
+  .reel {
+    width: 57px;
   }
   .cli code {
     font-size: 13px;

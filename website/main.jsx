@@ -6,6 +6,7 @@ import {
   CaretDown,
   Check,
   Copy,
+  GameController,
   Moon,
   Sun,
   Play,
@@ -64,9 +65,9 @@ const tabs = [
   [
     '02',
     'Build',
-    'Run independent tickets side by side.',
+    'Select a teammate to see live work.',
     'overview',
-    'Pipeline overview and recent runs',
+    'Team office with Lens and Echo working on two runs',
   ],
   ['03', 'Review', 'Ask a follow-up before you approve.', 'question', 'Inbox discussion with an agent'],
 ]
@@ -402,9 +403,6 @@ function App() {
             Tiny Dept.
           </a>
           <div className="navLinks">
-            <button aria-label="Launch film" className="film" onClick={() => show('film')}>
-              <Play weight="fill" /> <span>Launch film</span>
-            </button>
             <a href="/docs">
               Docs <ArrowUpRight weight="bold" />
             </a>
@@ -456,9 +454,26 @@ function App() {
                 From GitHub issue to pull request with Claude Code or Codex.
               </p>
               <div className="actions">
-                <button className="hot" ref={start} onClick={() => go(0)}>
-                  <Play weight="fill" />
-                  Play demo
+                <button
+                  className="hot film"
+                  onClick={() => show('film')}
+                  aria-haspopup="dialog"
+                  aria-describedby="film-duration"
+                >
+                  <span className="reel" aria-hidden="true">
+                    <Play weight="fill" />
+                  </span>
+                  See how it works
+                  <span className="duration" aria-hidden="true">
+                    0:36
+                  </span>
+                </button>
+                <span id="film-duration" hidden>
+                  Play a 36-second video
+                </span>
+                <button className="try" ref={start} onClick={() => go(0)}>
+                  <GameController weight="bold" />
+                  Try demo
                 </button>
                 <button className="cli" onClick={copy} aria-label={'Copy ' + __CLI__}>
                   <span aria-hidden="true">❯</span> <code aria-live="polite">{copied || __CLI__}</code>
@@ -543,7 +558,13 @@ function App() {
       <dialog
         ref={dialog}
         className={modal === 'film' || modal === 'capture' ? 'media' : ''}
-        aria-label={typeof modal === 'number' ? team[modal][0] : 'Tiny Dept.'}
+        aria-label={
+          typeof modal === 'number'
+            ? team[modal][0]
+            : modal === 'film'
+              ? 'How Tiny Dept. works'
+              : 'Tiny Dept.'
+        }
         onClose={() => show(null)}
         onClick={(e) => {
           if (e.target === e.currentTarget) dialog.current.close()
@@ -555,13 +576,7 @@ function App() {
               <X weight="bold" />
             </button>
             {modal === 'film' ? (
-              <video
-                controls
-                autoPlay
-                playsInline
-                src="/launch.mp4"
-                aria-label="Tiny Dept. launch film"
-              />
+              <video controls autoPlay playsInline src="/launch.mp4" aria-label="How Tiny Dept. works" />
             ) : modal === 'capture' ? (
               <img src={'/images/' + tabs[tab][3] + '.webp'} alt={tabs[tab][4]} />
             ) : modal === 'install' ? (
