@@ -29,7 +29,7 @@ async function start() {
       HOME: root,
       PORT: String(port),
       FOUNDRY_PROJECT: repo,
-      FOUNDRY_HOME: join(repo, '.factory/.local'),
+      FOUNDRY_HOME: join(repo, '.tinydept/.local'),
       FOUNDRY_CLAUDE: bin,
       FOUNDRY_CODEX: bin,
       GH_CONFIG_DIR: root,
@@ -70,7 +70,7 @@ try {
   writeFileSync(join(repo, 'package.json'), JSON.stringify({ scripts: { test: 'node check.cjs' } }))
   writeFileSync(
     join(repo, 'check.cjs'),
-    "const fs=require('node:fs');if(fs.existsSync('.env')||fs.existsSync('.factory')||process.env.ANTHROPIC_API_KEY)process.exit(23);if(fs.readFileSync('result','utf8')!=='clean')process.exit(1);console.log('revision OK')",
+    "const fs=require('node:fs');if(fs.existsSync('.env')||fs.existsSync('.factory')||fs.existsSync('.tinydept')||fs.existsSync('nested/.factory')||fs.existsSync('nested/.tinydept')||process.env.ANTHROPIC_API_KEY)process.exit(23);if(fs.readFileSync('result','utf8')!=='clean')process.exit(1);console.log('revision OK')",
   )
   writeFileSync(join(repo, '.env'), 'TEST=ignored')
   writeFileSync(
@@ -81,6 +81,10 @@ try {
     )).listen(+process.env.PORT,'127.0.0.1')
   `,
   )
+  for (const name of ['.tinydept', 'nested/.factory', 'nested/.tinydept']) {
+    mkdirSync(join(repo, name), { recursive: true })
+    writeFileSync(join(repo, name, 'sentinel'), 'private')
+  }
   git('add', '-f', '.')
   git('-c', 'user.name=tests', '-c', 'user.email=tests@example.invalid', 'commit', '-qm', 'baseline')
   initFolder(repo)

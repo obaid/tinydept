@@ -17,6 +17,8 @@ import {
 } from './blockers.js'
 import { pending, answer, ask, finishDiscussion } from './inbox.js'
 import { projectMode } from './project.js'
+import { initFolder, legacy } from './project-folder.js'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { feedbackPlan, measure } from './feedback.js'
 import {
@@ -61,6 +63,11 @@ app.use((req, res, next) => {
   next()
 })
 process.umask(0o077)
+// "Update and restart" can replace just the dashboard under an older
+// supervisor. Migrate before SQLite opens, while the previous worker is gone.
+const projectRoot = process.env.FOUNDRY_PROJECT
+if (projectRoot && process.env.FOUNDRY_HOME === join(projectRoot, legacy, '.local'))
+  initFolder(projectRoot, process.env.FOUNDRY_SUPERVISED === '1' && process.env.FOUNDRY_INSTANCE)
 const office = officeFeed()
 const db = storage(home, office.changed)
 const { factories, save } = db

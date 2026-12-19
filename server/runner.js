@@ -30,6 +30,7 @@ import { promisify } from 'node:util'
 import { unlink, writeFile, mkdir, readFile, rename, mkdtemp, rm, rmdir } from 'node:fs/promises'
 import { join, basename, dirname } from 'node:path'
 import { homedir } from 'node:os'
+import { current, legacy } from './project-folder.js'
 import { createInterface } from 'node:readline'
 import { command, names, workerProfile } from './cli.js'
 import { projectTool } from './tools.js'
@@ -39,7 +40,12 @@ import { startWorker } from './isolation.js'
 export { move }
 import { connectMcp, serverFor } from './connections.js'
 const exec = promisify(execFile)
-export const home = process.env.FOUNDRY_HOME || join(homedir(), '.foundry')
+const projectRoot = process.env.FOUNDRY_PROJECT
+const configuredHome = process.env.FOUNDRY_HOME || join(homedir(), '.foundry')
+export const home =
+  projectRoot && configuredHome === join(projectRoot, legacy, '.local')
+    ? join(projectRoot, current, '.local')
+    : configuredHome
 const dir = (r) =>
   join(
     r.workspace && r.workspace !== 'default' ? join(home, 'workspaces', r.workspace) : home,

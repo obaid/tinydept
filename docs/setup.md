@@ -33,9 +33,15 @@ The launcher finds the Git root, prints the dashboard address and opens it. **In
 
 ## Upgrade an existing project
 
-If you used `npx @obaidahmed/foundry` or `npx dev-factory`, keep your `.factory/` directory. All three launchers reuse the same configuration, history and local connections. Wait until active work finishes and stop the dashboard with Ctrl+C. Start `npx tinydept` in the same folder. If you leave an older instance running, the launcher will reopen that instance.
+New projects use `.tinydept/`. Starting with version 0.3.3, the current `tinydept`, `dev-factory` and `@obaidahmed/foundry` launchers all use the same folder.
 
-New projects also use `.factory/`. There is no need to rename it to `.tinydept/`. If npm reports `tinydept: command not found`, [check for an old source link](troubleshooting.md#npx-cannot-find-tinydept).
+1. In your main checkout, run `npx tinydept@latest doctor` to see the current project folder without moving it. If the dashboard is open, wait for active work to finish and press Ctrl+C in its terminal. Running the launcher again while the old dashboard is live reopens it and defers migration.
+2. Leave `.factory/` in place. For an extra recovery point, [back up the stopped project](maintenance.md#back-up-and-restore). Start `npx tinydept@latest` in the same checkout. It renames the entire folder to `.tinydept/`, including hidden files, uncommitted blueprint edits and the local database. The old name becomes a relative symlink to that same folder.
+3. Check an existing run and your Inbox. If you tracked the blueprint in Git, [review the move](#what-to-commit) before committing. If both folders contain independent project data, Tiny Dept. [stops without choosing a history](maintenance.md#resolve-a-folder-conflict).
+
+Keep the link for older scripts and pinned MCP clients on migrated projects. Launchers from 0.3.2 and earlier can reject symlinks at startup or look for an old folder in a fresh clone. Use a current version to start the dashboard and [update pinned MCP commands](#connect-claude-code-or-codex-to-this-factory) on new projects.
+
+If npm reports `tinydept: command not found`, [check for an old source link](troubleshooting.md#npx-cannot-find-tinydept).
 
 For a global installation, use `npm install -g tinydept`, then run `tinydept` from your project. Use `npx tinydept` without a global install.
 
@@ -69,14 +75,14 @@ Already working in another terminal? You can ask Claude Code or Codex to check w
 
 Finish setup with `npx tinydept` and keep that terminal running. Use the same release for the dashboard and the MCP command. In **Settings → Project MCP server**, keep **Suggest** for Inbox approvals or choose **Observe** for read-only access. Tiny Dept.'s own stage agents get their tools automatically. For other sessions, configure each client once from the repository root. Initializing a factory leaves your client configuration alone.
 
-**Already connected?** Existing `npx @obaidahmed/foundry mcp` and `npx dev-factory mcp` entries still work. To upgrade, edit the existing `factory` entry in `.mcp.json` or `.codex/config.toml`. Keep the command as `npx` and set its arguments to `["--yes", "tinydept@0.3.2", "mcp"]`. Restart the client and check the tools below. A version pin keeps using that release until you change it.
+**Already connected?** Existing `npx @obaidahmed/foundry mcp` and `npx dev-factory mcp` entries still work. To upgrade, edit the existing `factory` entry in `.mcp.json` or `.codex/config.toml`. Keep the command as `npx` and set its arguments to `["--yes", "tinydept@0.3.3", "mcp"]`. Restart the client and check the tools below. A version pin keeps using that release until you change it.
 
 ### Claude Code
 
 From the project root, run this once to add the server to the project's `.mcp.json` file.
 
 ```sh
-claude mcp add --transport stdio --scope project factory -- npx --yes tinydept@0.3.2 mcp
+claude mcp add --transport stdio --scope project factory -- npx --yes tinydept@0.3.3 mcp
 claude mcp get factory
 ```
 
@@ -89,7 +95,7 @@ Add the following table to `.codex/config.toml` under the repository root. Creat
 ```toml
 [mcp_servers.factory]
 command = "npx"
-args = ["--yes", "tinydept@0.3.2", "mcp"]
+args = ["--yes", "tinydept@0.3.3", "mcp"]
 ```
 
 Start Codex in this repository. Project configuration applies only to trusted projects. Review the repository and the command before trusting them. Run `codex mcp get factory` from the same folder to check the entry.
@@ -110,7 +116,7 @@ Look in **Inbox → Approvals** for a proposal from **External MCP client**. Rev
 
 - If the dashboard restarts, reconnect the server or restart the client. If the tools are missing, check that the dashboard is running, access is enabled and your session loaded the project configuration. Run `npx tinydept status` from the same directory to verify the target.
 - Linked worktrees can reach the main checkout's factory when the client configuration is available there. Run the client inside the worktree so the launcher can find the project. A separate clone needs its own running dashboard.
-- The examples pin the MCP launcher to 0.3.2. Update the pin deliberately when upgrading. Share reviewed `.mcp.json` and `.codex/config.toml` entries if the team wants the same setup. Keep secrets and `.factory/.local/` private. Each teammate connects to their own local history.
+- The examples pin the MCP launcher to 0.3.3. Update the pin deliberately when upgrading. Share reviewed `.mcp.json` and `.codex/config.toml` entries if the team wants the same setup. Keep secrets and `.tinydept/.local/` private. Each teammate connects to their own local history.
 
 See [reviewing follow-ups](review.md) for approval rules and limits.
 
@@ -152,16 +158,18 @@ For a shared project, commit the blueprint and ignore rule together after review
 
 | File | What to do |
 | --- | --- |
-| `.factory/factory.yaml` | Review agents, gates, delivery settings, instructions, skills and tool bindings like code. Remove secrets and private data before sharing. |
-| `.factory/.gitignore` | Commit this file with the `/.local/` rule so every checkout ignores private state. |
-| `.factory/.local/` | Keep this directory out of version control. It holds the database, run history, attachments and local state. Include it only in a [private backup](maintenance.md#back-up-and-restore). |
+| `.tinydept/factory.yaml` | Review agents, gates, delivery settings, instructions, skills and tool bindings like code. Remove secrets and private data before sharing. |
+| `.tinydept/.gitignore` | Commit this file with the `/.local/` rule so every checkout ignores private state. |
+| `.tinydept/.local/` | Keep this directory out of version control. It holds the database, run history, attachments and local state. Include it only in a [private backup](maintenance.md#back-up-and-restore). |
 
 From the main checkout, stage only the shared files and review the diff before committing.
 
 ```sh
-git add .factory/factory.yaml .factory/.gitignore
-git diff --cached -- .factory
+git add .tinydept/factory.yaml .tinydept/.gitignore
+git diff --cached -- .tinydept
 ```
+
+If Git tracked the old blueprint, review `git status --short` first. When the only tracked changes under `.factory` are the two expected deletions, use `git add -u -- .factory` to stage those deletions. Review the combined move with `git diff --cached -- .factory .tinydept`. Leave the local `.factory` symlink untracked. If your team also tracks skills or other files, review and stage those moves separately.
 
 Dashboard edits update the main checkout's YAML. Restart Tiny Dept. after editing that file by hand. A teammate who clones the repository gets the shared settings and connects their own accounts and tools.
 

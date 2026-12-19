@@ -54,8 +54,8 @@ test('folder setup protects private state from redirects and tracking', (t) => {
   rmSync(join(root, '.factory'))
   execFileSync('git', ['init', '-q'], { cwd: root })
   initFolder(root)
-  writeFileSync(join(root, '.factory/.local/secret'), 'test')
-  execFileSync('git', ['add', '-f', '.factory/.local/secret'], { cwd: root })
+  writeFileSync(join(root, '.tinydept/.local/secret'), 'test')
+  execFileSync('git', ['add', '-f', '.tinydept/.local/secret'], { cwd: root })
   assert.throws(() => initFolder(root), /tracking/)
 })
 
@@ -94,7 +94,7 @@ test('folder CLI starts once, preserves human files, runs in worktrees and reope
   const cliAt = (cwd, ...args) =>
     execFileSync(process.execPath, [entry, ...args], { ...opts, cwd, timeout: 20000 })
   const cli = (...args) => cliAt(root, ...args)
-  const local = join(root, '.factory/.local/instance.json')
+  const local = join(root, '.tinydept/.local/instance.json')
   let child, url
   const stop = async () => {
     if (child && child.exitCode === null && !child.signalCode) {
@@ -139,7 +139,9 @@ test('folder CLI starts once, preserves human files, runs in worktrees and reope
       body: body && JSON.stringify(body),
       headers: { 'Content-Type': 'application/json', 'X-Foundry': '1' },
     })
-    const data = await res.json()
+    const data = res.headers.get('content-type')?.includes('application/json')
+      ? await res.json()
+      : await res.text()
     assert.equal(res.status, 200, JSON.stringify(data).slice(0, 150))
     return data
   }
@@ -162,6 +164,7 @@ test('folder CLI starts once, preserves human files, runs in worktrees and reope
   rmSync(legacy)
   rmdirSync(join(root, 'node_modules'))
   assert.ok(!existsSync(join(root, '.factory')))
+  assert.ok(!existsSync(join(root, '.tinydept')))
   await start()
   const index = readFileSync(join(pkg, 'dist/index.html'), 'utf8')
   for (const path of ['/', '/overview', '/runs/abc', '/inbox?filter=Approvals', '/docs/setup']) {
@@ -192,10 +195,11 @@ test('folder CLI starts once, preserves human files, runs in worktrees and reope
     review: false,
     delivery: 'patch',
   })
+  assert.ok(!existsSync(join(root, '.factory')))
   assert.equal(git('ls-files'), '')
-  assert.equal(git('check-ignore', '.factory/.local/instance.json'), '.factory/.local/instance.json')
-  assert.equal(parse(readFileSync(join(root, '.factory/factory.yaml'), 'utf8')).name, 'Local')
-  git('add', '.factory/.gitignore', '.factory/factory.yaml')
+  assert.equal(git('check-ignore', '.tinydept/.local/instance.json'), '.tinydept/.local/instance.json')
+  assert.equal(parse(readFileSync(join(root, '.tinydept/factory.yaml'), 'utf8')).name, 'Local')
+  git('add', '.tinydept/.gitignore', '.tinydept/factory.yaml')
   git('commit', '-qm', 'Share the blueprint')
   assert.match(cli('run', 'Make a change'), /Queued/)
   let run
@@ -214,7 +218,7 @@ test('folder CLI starts once, preserves human files, runs in worktrees and reope
   assert.match(cli('logs', '1'), /Implement/)
   const nested = join(run.worktree, 'nested folder')
   mkdirSync(nested)
-  const privateDir = join(run.worktree, '.factory/.local')
+  const privateDir = join(run.worktree, '.tinydept/.local')
   assert.ok(cliAt(nested).includes('Already running · ' + url))
   for (let i = 0; i < 40 && !existsSync(capture); i++) await sleep(50)
   assert.equal(new URL(readFileSync(capture, 'utf8').trim()).href, new URL(url).href)
@@ -223,7 +227,7 @@ test('folder CLI starts once, preserves human files, runs in worktrees and reope
   mkdirSync(privateDir)
   writeFileSync(join(privateDir, 'instance.json'), '{}')
   writeFileSync(join(privateDir, 'foundry.sqlite'), 'untouched')
-  writeFileSync(join(run.worktree, '.factory/factory.yaml'), 'stale: worktree copy')
+  writeFileSync(join(run.worktree, '.tinydept/factory.yaml'), 'stale: worktree copy')
   assert.match(cliAt(nested, 'logs', '1'), /Implement/)
   assert.ok(cliAt(nested, 'doctor').includes('Tiny Dept. · ' + root + '\n'))
   const client = new Client({ name: 'test-client', version: '1' })
@@ -268,14 +272,27 @@ test('folder CLI starts once, preserves human files, runs in worktrees and reope
   }
   await stop()
   // A blueprint alone must not redirect a standalone worktree's factory.
-  const parentLocal = join(root, '.factory/.local')
+  const parentLocal = join(root, '.tinydept/.local')
   renameSync(parentLocal, join(base, 'saved-local'))
   try {
     assert.ok(cliAt(nested, 'doctor').includes('Tiny Dept. · ' + run.worktree + '\n'))
   } finally {
     renameSync(join(base, 'saved-local'), parentLocal)
   }
+  // Simulate an upgrade with a completed run, a pending MCP proposal and a
+  // cancelled proposal. Launch from the linked checkout, not the main one.
+  const old = join(root, '.factory')
+  const current = join(root, '.tinydept')
+  const yaml = readFileSync(join(current, 'factory.yaml'))
+  renameSync(current, old)
+  assert.match(cliAt(nested, 'doctor'), /\.factory \(moves to \.tinydept/)
+  assert.ok(!existsSync(current))
   await start(nested)
+  assert.equal(realpathSync(old), current)
+  assert.deepEqual(readFileSync(join(current, 'factory.yaml')), yaml)
+  assert.equal(git('check-ignore', '.tinydept/.local/foundry.sqlite'), '.tinydept/.local/foundry.sqlite')
+  assert.match(cli('logs', '1'), /Implement/)
+  assert.match(await api(id + '/runs/' + run.id + '/patch'), /result.txt/)
   assert.equal((await api('project/identity')).root, root)
   assert.equal((await api('factories')).project.configured, true)
   assert.equal((await api('factories')).list[0].id, id)

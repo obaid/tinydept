@@ -11,7 +11,7 @@ import assert from 'node:assert/strict'
 const base = mkdtempSync(join(tmpdir(), 'foundry-poll-'))
 const cwd = join(base, 'project')
 const entry = process.argv[2] || resolve('bin/foundry.js')
-const instance = join(cwd, '.factory/.local/instance.json')
+const instance = join(cwd, '.tinydept/.local/instance.json')
 const file = join(base, 'issues.json')
 const git = (...args) => execFileSync('git', args, { cwd })
 let browser, child, url, project
@@ -137,7 +137,7 @@ esac
       await dialog.getByLabel('When status becomes').fill('Ready')
     }
     if (kind === 'Slack') await dialog.getByLabel('Channel').selectOption('C123')
-    console.log("Testing",kind)
+    console.log('Testing', kind)
     await button('Test automation').click()
     await dialog.getByText(/No runs created|Channel access verified/).waitFor()
     await page.setViewportSize({ width: 390, height: 844 })

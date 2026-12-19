@@ -7,6 +7,7 @@ import { once } from 'node:events'
 import { pipeline } from 'node:stream/promises'
 import { homedir } from 'node:os'
 import { resolve } from 'node:path'
+import { current, legacy } from './project-folder.js'
 
 const exec = promisify(execFile)
 const image = process.env.FOUNDRY_WORKER_IMAGE || 'foundry-worker:1'
@@ -24,8 +25,14 @@ const hardening = [
   '--tmpfs=/tmp:rw,nosuid,nodev,size=512m,mode=1777',
 ]
 export function volume(id, cli) {
+  // This path is a namespace for existing Docker login volumes. Keep it stable
+  // across the project directory rename without redirecting standalone homes.
+  const home = resolve(process.env.FOUNDRY_HOME || homedir() + '/.foundry')
+  const root = process.env.FOUNDRY_PROJECT
+  const profileHome =
+    root && home === resolve(root, current, '.local') ? resolve(root, legacy, '.local') : home
   const prefix = createHash('sha256')
-    .update(resolve(process.env.FOUNDRY_HOME || homedir() + '/.foundry') + '\0' + id)
+    .update(profileHome + '\0' + id)
     .digest('hex')
     .slice(0, 24)
   return 'foundry-' + prefix + '-' + cli

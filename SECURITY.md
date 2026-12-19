@@ -8,7 +8,7 @@ If you suspect unauthorized access, exposure of credentials, an approval bypass 
 2. If the button is unavailable, contact a maintainer privately. If you have no private contact, open an issue asking only for a private reporting channel. Leave out the affected component, impact, reproduction steps and all other details.
 3. In the private report, include the Tiny Dept. version, operating system, execution mode, expected permissions, observed impact and a minimal reproduction with synthetic data. Indicate whether the problem also occurs on the latest release if you can check safely.
 
-Never include live credentials, repository contents, original logs, private screenshots or a copy of `.factory/.local/`. Do not publish a proof of concept, issue or pull request containing vulnerability details while the report is being assessed.
+Never include live credentials, repository contents, original logs, private screenshots or a copy of `.tinydept/.local/` or `.factory/.local/`. Do not publish a proof of concept, issue or pull request containing vulnerability details while the report is being assessed.
 
 ## Operate a local project safely
 

@@ -29,7 +29,7 @@ async function verifySetup(custom) {
       },
     },
   )
-  const instance = join(cwd, '.factory/.local/instance.json')
+  const instance = join(cwd, '.tinydept/.local/instance.json')
   let browser
   try {
     for (let i = 0; i < 180 && !existsSync(instance) && child.exitCode === null; i++) await delay(100)
@@ -155,7 +155,7 @@ async function verifySetup(custom) {
         await page.getByText('What happens after Plan?').waitFor({ timeout: 15000 })
         assert.equal(new URL(page.url()).pathname, '/blueprint')
         const stages = () =>
-          parse(readFileSync(join(cwd, '.factory/factory.yaml'), 'utf8')).config.agents
+          parse(readFileSync(join(cwd, '.tinydept/factory.yaml'), 'utf8')).config.agents
         assert.equal(stages()[0].instructions, 'Find risks and propose tests.')
         assert.equal(stages()[0].gate, true)
         assert.equal(stages()[0].write, false)
@@ -300,7 +300,7 @@ async function verifySetup(custom) {
         await button('CLI sign-ins').click()
         assert.equal(await button('New factory').count(), 0)
         await button('Close').click()
-        const saved = parse(readFileSync(join(cwd, '.factory/factory.yaml'), 'utf8'))
+        const saved = parse(readFileSync(join(cwd, '.tinydept/factory.yaml'), 'utf8'))
         assert.equal(saved.name, 'Paper Mill')
         assert.equal(saved.config.agents[0].cli, 'codex')
         assert.equal(saved.config.agents[0].stage, 'Triage')

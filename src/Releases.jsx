@@ -157,7 +157,7 @@ export function Updates() {
               <>
                 <p>
                   Save unsent drafts first. Tiny Dept. will reload this page on the same port. Your
-                  settings, run history and pending approvals stay in <code>.factory/</code>.
+                  settings, run history and pending approvals stay in <code>.tinydept/</code>.
                 </p>
                 {update.blocked && update.blocked !== (failure || update.error) && (
                   <p className="warning">{update.blocked}</p>

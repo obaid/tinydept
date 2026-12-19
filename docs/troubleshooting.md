@@ -14,7 +14,7 @@ If `npx tinydept` prints `tinydept: command not found` after upgrading from `dev
 2. If the launcher reports an old link, run `ls -ld node_modules/dev-factory` to see which checkout it references. Update that **source checkout** to Tiny Dept. 0.3.2 or later. If you need to keep that checkout pinned, you can continue using `npx tinydept@latest` in your project.
 3. After updating the linked checkout, check `npx tinydept --version` and start `npx tinydept`. If an older dashboard is open, [restart it when idle](setup.md#check-for-updates).
 
-Leave `.factory/` in place. The launcher fix preserves your configuration, history and approvals.
+Leave project files in place. The current launcher [upgrades a legacy `.factory/` folder automatically](setup.md#upgrade-an-existing-project). If it finds two independent folders, [resolve the conflict](maintenance.md#resolve-a-folder-conflict) before restarting.
 
 ## I ran npx again and still see the old version
 

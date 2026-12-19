@@ -177,7 +177,7 @@ function Settings() {
         {root.project && (
           <>
             <label>
-              Project definition<code>.factory/factory.yaml</code>
+              Project definition<code>.tinydept/factory.yaml</code>
             </label>
             <Toggle value={delivery === 'draft'} set={(v) => setDelivery(v ? 'draft' : 'patch')}>
               Allow owner-approved draft pull requests
@@ -300,9 +300,8 @@ function Settings() {
           {access !== 'off' && (
             <p>
               Agents can read this project’s blueprint, run titles and recent stage events. To connect an
-              external MCP client, configure it to run{' '}
-              <code>npx --yes tinydept@0.3.2 mcp</code> in this project while the dashboard is
-              running.{' '}
+              external MCP client, configure it to run <code>npx --yes tinydept@0.3.3 mcp</code> in this
+              project while the dashboard is running.{' '}
               <a
                 className="link"
                 href="/docs/setup#connect-claude-code-or-codex-to-this-factory"
@@ -2168,7 +2167,11 @@ export function Run({ id, full = false }) {
   const preview = <Preview key={r.id} run={r} refresh={refresh} />
   return (
     <RunFrame id={id} number={r.number} full={full}>
-      {stamp > 0 && <span role="status" key={stamp} className="deptStamp">Approved</span>}
+      {stamp > 0 && (
+        <span role="status" key={stamp} className="deptStamp">
+          Approved
+        </span>
+      )}
       <div className="runSummary">
         <div className="between">
           <Status questions={asking} s={r.status} />

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
 import { parseArgs } from 'node:util'
 import { currentVersion, reopenMessage } from '../server/releases.js'
+import { current, initFolder, projectFolder } from '../server/project-folder.js'
 
 process.umask(0o077)
 const pkg = fileURLToPath(new URL('../', import.meta.url))
@@ -49,8 +50,11 @@ function factoryRoot(checkout) {
   if (main === checkout || !records.some((r) => r.startsWith('worktree ' + checkout + '\0')))
     return checkout
   // A committed blueprint alone doesn't mean this clone has a local factory.
-  const folder = join(main, '.factory')
-  if (!existsSync(join(folder, 'factory.yaml')) || !existsSync(join(folder, '.local/foundry.sqlite')))
+  const folder = projectFolder(main)
+  if (
+    !existsSync(join(folder, '.local/foundry.sqlite')) ||
+    !(existsSync(join(folder, 'factory.yaml')) || existsSync(join(main, current, 'factory.yaml')))
+  )
     return checkout
   return realpathSync(main)
 }
@@ -105,7 +109,8 @@ async function main() {
   npx tinydept build-worker       Build the Docker agent image
   npx tinydept install-browser    Install Chromium and FFmpeg for previews
 
-Start from a trusted folder. Uses .factory/factory.yaml and private .factory/.local/.
+Start from a trusted folder. Uses .tinydept/factory.yaml and private .tinydept/.local/.
+Starting a stopped legacy project moves .factory to .tinydept and keeps a compatibility link.
 Linked worktrees use the main checkout's existing factory and run history.
 Keep the dashboard running for run, status, logs and mcp. Ctrl+C stops the server.`)
   if (command === 'build-worker') {
@@ -144,17 +149,20 @@ Keep the dashboard running for run, status, logs and mcp. Ctrl+C stops the serve
     if (command !== 'mcp') console.log('Linked worktree · Using the main project factory at ' + root)
     process.chdir(root)
   }
-  const local = join(root, '.factory', '.local')
-  const file = join(local, 'instance.json')
+  const folder = projectFolder(root)
+  const marker = join(folder, '.local', 'instance.json')
   process.env.FOUNDRY_PROJECT = root
-  process.env.FOUNDRY_HOME = local
-  const { discover, initFolder } = await import('../server/project.js')
+  process.env.FOUNDRY_HOME = join(root, current, '.local')
   if (command === 'doctor') {
+    const { discover } = await import('../server/project.js')
     const { runnerStatus } = await import('../server/cli.js')
     const [info, runners] = await Promise.all([discover(root), runnerStatus()])
     console.log(
       'Tiny Dept. · ' +
         root +
+        '\nProject files · ' +
+        folder +
+        (basename(folder) === current ? '' : ' (moves to .tinydept on the next cold start)') +
         '\nGit · ' +
         (info.branch || info.head || 'No commit') +
         '\nGitHub · ' +
@@ -169,7 +177,6 @@ Keep the dashboard running for run, status, logs and mcp. Ctrl+C stops the serve
     return
   }
   const action = ['run', 'status', 'mcp', 'logs'].includes(command)
-  if (!action) initFolder(root)
   let address, identity
   const request = async (path, body) => {
     const res = await fetch(address + '/api/' + path, {
@@ -183,8 +190,8 @@ Keep the dashboard running for run, status, logs and mcp. Ctrl+C stops the serve
     if (!res.ok) throw Error(result.error || 'Request failed.')
     return result
   }
-  if (existsSync(file)) {
-    const saved = JSON.parse(readFileSync(file, 'utf8'))
+  if (existsSync(marker)) {
+    const saved = JSON.parse(readFileSync(marker, 'utf8'))
     if (Number.isInteger(saved.port) && saved.port > 0 && saved.port < 65536) {
       address = 'http://127.0.0.1:' + saved.port
       try {
@@ -243,6 +250,10 @@ Keep the dashboard running for run, status, logs and mcp. Ctrl+C stops the serve
   }
   if (address) {
     console.log(reopenMessage(address, identity))
+    if (basename(folder) !== current)
+      console.log(
+        'Project files stay in .factory until you stop this dashboard and start Tiny Dept. again.',
+      )
     if (!opts['no-open']) show(address)
     return
   }
@@ -254,6 +265,10 @@ Keep the dashboard running for run, status, logs and mcp. Ctrl+C stops the serve
         if (e.code !== 'EADDRINUSE') throw e
         return choosePort(0)
       })
+  const readyFolder = initFolder(root)
+  if (readyFolder !== folder)
+    console.log('Moved .factory to .tinydept. Existing paths work through the .factory link.')
+  const file = join(readyFolder, '.local', 'instance.json')
   process.env.PORT = String(port)
   const id = randomUUID()
   process.env.FOUNDRY_INSTANCE = id
@@ -274,7 +289,7 @@ Keep the dashboard running for run, status, logs and mcp. Ctrl+C stops the serve
         '   Account · ' +
         (project.login || 'Signed out'),
     )
-    console.log('Project files · .factory/   Stop · Ctrl+C')
+    console.log('Project files · .tinydept/   Stop · Ctrl+C')
     if (!opts['no-open']) show('http://127.0.0.1:' + port + '/')
   })
 }

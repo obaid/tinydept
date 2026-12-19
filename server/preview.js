@@ -242,9 +242,17 @@ export async function loadSnapshot({ repo, tree, name, signal, port = 0, image, 
       tree,
       '--',
       '.',
-      ...['.env*', '.factory', '.npmrc', '.netrc', '*.pem', '*.key', '.git-credentials'].map(
-        (s) => ':(exclude,glob,icase)**/' + s,
-      ),
+      // Git's glob pathspec matches the directory entry and its contents separately.
+      ...[
+        '.env*',
+        '.factory',
+        '.tinydept',
+        '.npmrc',
+        '.netrc',
+        '*.pem',
+        '*.key',
+        '.git-credentials',
+      ].flatMap((s) => [':(exclude,glob,icase)**/' + s, ':(exclude,glob,icase)**/' + s + '/**']),
     ],
     { stdio: ['ignore', 'pipe', 'ignore'], signal: loading },
   )

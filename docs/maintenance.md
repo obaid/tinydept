@@ -6,9 +6,9 @@ Use this guide for a project started with `npx tinydept`. The standalone server 
 
 | Location | Contents |
 | --- | --- |
-| `.factory/factory.yaml` | Shared blueprint, agent prompts, skill text, delivery settings and tool bindings. Review it like code before sharing. |
-| `.factory/.gitignore` | The `/.local/` rule keeps local data out of new Git commits. |
-| `.factory/.local/` | Private SQLite state, approvals, jobs, logs, proposed changes, attachments, evidence and connection state. |
+| `.tinydept/factory.yaml` | Shared blueprint, agent prompts, skill text, delivery settings and tool bindings. Review it like code before sharing. |
+| `.tinydept/.gitignore` | The `/.local/` rule keeps local data out of new Git commits. |
+| `.tinydept/.local/` | Private SQLite state, approvals, jobs, logs, proposed changes, attachments, evidence and connection state. |
 | `~/.codex/worktrees/factory-…/` | Detached run checkouts. Even Claude Code runs use this location. Temporary stage checkouts can disappear when stages finish. |
 | Outside the repository | CLI accounts, the OS credential store and Docker profiles use separate storage. A project backup alone cannot restore every connection. |
 
@@ -21,9 +21,15 @@ Never share the database, private state, provider credentials or raw logs. Befor
 3. Press Ctrl+C in the launcher terminal. Closing a browser tab alone leaves the process running.
 4. To return, start Tiny Dept. in the same checkout and verify the project, run numbers and approvals. Reconnect MCP clients. Re-enable any rules you paused.
 
+## Resolve a folder conflict
+
+If a teammate has already moved the shared blueprint in Git and only `.factory/.local/` remains, Tiny Dept. moves that local database and its files alongside the new blueprint when there is no new local state. It leaves a `.factory` link so older paths keep working.
+
+If both locations contain project data and the launcher reports a conflict, stop all dashboards and make a private backup of **both real directories**. Check the blueprint and history you intend to use. Move the other directory outside the repository, keep it as a backup, then start Tiny Dept. again. Never overwrite one database with the other or combine SQLite files by hand. If the two directories have different histories you need to retain, keep each in a separate checkout.
+
 ## Back up and restore
 
-Stop the dashboard before copying files. Keep backups in private, access-controlled storage outside your repositories. Keep the main checkout, its Git metadata, the entire `.factory/` folder including hidden files, and the run worktrees you still need together. Git worktrees have pointers to the main repository. A fresh clone or a copy of the YAML alone cannot reopen those runs.
+Stop the dashboard before copying files. Keep backups in private, access-controlled storage outside your repositories. Back up the main checkout, its Git metadata and the run worktrees you still need together. Include hidden files in the project data folder (`.factory/` before the upgrade, `.tinydept/` afterward). Preserve the compatibility symlink as a link. Git worktrees have pointers to the main repository. A fresh clone or a copy of the YAML alone cannot reopen those runs.
 
 Restore the matching backup to the original paths with Tiny Dept. stopped. Keep the current files separately until you have verified the restore. Check `git worktree list` and `npx tinydept doctor`. Start the dashboard and check an older run’s patch, evidence and pending decisions before sending new work. Reconnect accounts and tools if needed.
 
@@ -43,6 +49,6 @@ If you have finished with the run and the checkout is clean, use `git worktree r
 
 ## Try setup again or stop using Tiny Dept.
 
-To rehearse setup without changing your history, [create a practice project](quickstart.md) or use a new clone. A linked worktree reopens the existing factory. Keep the original `.factory/` intact.
+To rehearse setup without changing your history, [create a practice project](quickstart.md) or use a new clone. A linked worktree reopens the existing factory. Keep the original `.tinydept/` intact.
 
 To stop using Tiny Dept., disable triggers, disconnect integrations in Settings and revoke any dedicated provider credentials you no longer need. Stop the server and remove only the Tiny Dept. entries you added to client configuration. With a global installation, `npm uninstall -g tinydept` removes the launcher. An npx launch needs no global uninstall. Your project data remains available.

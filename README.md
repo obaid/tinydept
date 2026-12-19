@@ -91,7 +91,7 @@ After release, try the same refresh on the deployed board. If the right request 
 
 ## Upgrading from Foundry or dev-factory
 
-Existing projects need no migration. `npx @obaidahmed/foundry` and `npx dev-factory` remain available. All three commands use the same `.factory/` folder and running dashboard. To upgrade, wait for active work to finish, stop the dashboard with Ctrl+C and run `npx tinydept` in the same project. Keep your existing MCP server name and [update its command](docs/setup.md#connect-claude-code-or-codex-to-this-factory).
+New projects use `.tinydept/`. To upgrade an existing project, let active work finish, stop the dashboard with Ctrl+C and start the current version of `npx tinydept` in the same checkout. It [moves the entire project folder](docs/setup.md#upgrade-an-existing-project) from `.factory/` to `.tinydept/` and leaves a compatibility link for older tools. The current `npx @obaidahmed/foundry` and `npx dev-factory` launchers open the same dashboard. Keep your existing MCP server name and [update its command](docs/setup.md#connect-claude-code-or-codex-to-this-factory).
 
 If an old `dev-factory` link causes `tinydept: command not found`, run `npx tinydept@latest` and follow the [launcher troubleshooting steps](docs/troubleshooting.md#npx-cannot-find-tinydept). The same command enables registry updates after you stop the early 0.3.0 direct download.
 
@@ -110,7 +110,7 @@ npx tinydept logs 1 --follow
 npx tinydept worktrees
 ```
 
-Run `npx tinydept` again to reopen the project, even from a linked worktree. You can share a reviewed `.factory/factory.yaml` with your team. **Keep `.factory/.local/` private.** It holds local history, jobs, and connection state. [See what to commit](docs/setup.md#what-to-commit).
+Run `npx tinydept` again to reopen the project, even from a linked worktree. You can share a reviewed `.tinydept/factory.yaml` with your team. **Keep `.tinydept/.local/` private.** It holds local history, jobs, and connection state. [See what to commit](docs/setup.md#what-to-commit).
 
 ## Run from source
 

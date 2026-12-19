@@ -50,7 +50,7 @@ async function launch() {
     env,
     stdio: ['ignore', 'ignore', 'inherit'],
   })
-  const instance = join(repo, '.factory/.local/instance.json')
+  const instance = join(repo, '.tinydept/.local/instance.json')
   for (let i = 0; i < 160 && !existsSync(instance) && child.exitCode === null; i++) await wait(100)
   assert.ok(existsSync(instance), 'The project dashboard did not start')
   return 'http://127.0.0.1:' + JSON.parse(readFileSync(instance)).port
@@ -122,8 +122,8 @@ try {
   assert.match(run('logs', '1'), /Implement/)
   assert.match(run('worktrees'), /factory-/)
   assert.equal(
-    read('git', 'check-ignore', '.factory/.local/instance.json'),
-    '.factory/.local/instance.json',
+    read('git', 'check-ignore', '.tinydept/.local/instance.json'),
+    '.tinydept/.local/instance.json',
   )
   assert.ok(!existsSync(join(repo, 'result.txt')))
   await stop()

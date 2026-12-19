@@ -23,7 +23,7 @@ If a dependent run is waiting for this PR to merge, use the factory's publishing
 Use this path to keep a change local. If another run depends on a merged PR, use the GitHub path instead.
 
 1. In **Review changes**, confirm the files and select **Download patch**. Finish the local approval. Download again if the patch changes.
-2. In your original checkout, run `git status --short` and `git rev-parse HEAD`. Use the reviewed base revision with no unrelated staged changes or edits to tracked files. A new `.factory/` folder may be untracked after setup. Leave it alone while applying the patch. [Review the shared files separately](setup.md#what-to-commit).
+2. In your original checkout, run `git status --short` and `git rev-parse HEAD`. Use the reviewed base revision with no unrelated staged changes or edits to tracked files. A new `.tinydept/` folder may be untracked after setup. Leave it alone while applying the patch. [Review the shared files separately](setup.md#what-to-commit).
 3. Choose an unused branch name and replace the example filename with the download. Check that the patch applies before changing any files.
 
    ```sh

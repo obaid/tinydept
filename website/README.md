@@ -49,4 +49,4 @@ npm run deploy --prefix website
 SITE_URL=https://tinydept.dev npm test --prefix website
 ```
 
-Keep the domain on the static Worker. Never point it at a local dashboard or serve a checkout, .factory directory or staging archive directory as a website.
+Keep the domain on the static Worker. Never point it at a local dashboard or serve a checkout, `.tinydept/` or `.factory/` directory or staging archive directory as a website.

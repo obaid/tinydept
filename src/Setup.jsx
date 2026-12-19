@@ -265,7 +265,7 @@ export default function Setup({ launch, setLaunch, offline }) {
                     </h1>
                     <p>
                       {shared && step >= 2
-                        ? 'This project inherits its settings from .factory/factory.yaml.'
+                        ? 'This project inherits its settings from .tinydept/factory.yaml.'
                         : step === 1 && w.isolated
                           ? 'Sign in separately for each CLI you use in Docker.'
                           : current[3]}
@@ -527,10 +527,10 @@ export default function Setup({ launch, setLaunch, offline }) {
                             : 'Patch only'}
                         </Row>
                         <Row label="Shareable" icon={GitBranch}>
-                          .factory/factory.yaml
+                          .tinydept/factory.yaml
                         </Row>
                         <Row label="Private" icon={FolderOpen}>
-                          .factory/.local/
+                          .tinydept/.local/
                         </Row>
                       </div>
                       <p>

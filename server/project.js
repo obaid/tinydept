@@ -1,50 +1,19 @@
-import { execFile, execFileSync } from 'node:child_process'
+import { execFile } from 'node:child_process'
 import { currentVersion, releases } from './releases.js'
 import { promisify } from 'node:util'
 import { randomUUID } from 'node:crypto'
 import { basename, join } from 'node:path'
-import {
-  existsSync,
-  lstatSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  writeFileSync,
-  renameSync,
-  realpathSync,
-} from 'node:fs'
+import { existsSync, readFileSync, readdirSync, writeFileSync, renameSync, realpathSync } from 'node:fs'
 import { parse, stringify } from 'yaml'
 import { z } from 'zod'
 import { config, cli, defaults, builtins, nonempty } from './schema.js'
 import { inspect } from './runner.js'
+import { current, legacy, safe } from './project-folder.js'
 import { loopPreview } from './stages.js'
 import { blueprints, configuredAgents } from '../src/blueprints.js'
+export { initFolder } from './project-folder.js'
 const exec = promisify(execFile)
-const repoFile = (root) => join(root, '.factory', 'factory.yaml')
-const safe = (path, kind) => {
-  const stat = lstatSync(path, { throwIfNoEntry: false })
-  if (stat && (!stat[kind]() || stat.isSymbolicLink()))
-    throw Error('Expected a regular file or directory at ' + path)
-  return stat
-}
-export function initFolder(root) {
-  const folder = join(root, '.factory'),
-    local = join(folder, '.local'),
-    ignore = join(folder, '.gitignore')
-  if (!safe(folder, 'isDirectory')) mkdirSync(folder, { mode: 0o700 })
-  safe(local, 'isDirectory')
-  safe(repoFile(root), 'isFile')
-  if (existsSync(join(root, '.git'))) {
-    const out = execFileSync('git', ['ls-files', '--', '.factory/.local'], { cwd: root })
-    if (out.length) throw Error('Remove .factory/.local from Git tracking before starting.')
-  }
-  const prev = safe(ignore, 'isFile') ? readFileSync(ignore, 'utf8') : ''
-  if (prev.trimEnd().split(/\r?\n/).at(-1) !== '/.local/')
-    writeFileSync(ignore, prev + (prev && !prev.endsWith('\n') ? '\n' : '') + '/.local/\n')
-  if (!existsSync(local)) mkdirSync(local, { mode: 0o700 })
-  for (const n of ['instance.json', 'foundry.sqlite', 'foundry.sqlite-journal'])
-    safe(join(local, n), 'isFile')
-}
+const repoFile = (root) => join(root, current, 'factory.yaml')
 async function cmd(cwd, exe, ...args) {
   return (
     await exec(exe, args, {
@@ -96,9 +65,13 @@ export async function discover(root) {
             : 'Git'
   const docs = ['AGENTS.md', 'CLAUDE.md'].filter((n) => existsSync(join(root, n)))
   const skills = []
-  for (const d of ['.agents/skills', '.claude/skills', '.factory/skills']) {
+  const seen = new Set()
+  for (const d of ['.agents/skills', '.claude/skills', current + '/skills', legacy + '/skills']) {
     const dir = join(root, d)
-    if (!existsSync(dir) || !realpathSync(dir).startsWith(root + '/')) continue
+    if (!existsSync(dir)) continue
+    const actual = realpathSync(dir)
+    if (!actual.startsWith(root + '/') || seen.has(actual)) continue
+    seen.add(actual)
     for (const e of readdirSync(dir, { withFileTypes: true }).slice(0, 60)) {
       const path = join(d, e.name, 'SKILL.md')
       if (e.isDirectory() && existsSync(join(root, path))) skills.push(path)
@@ -153,7 +126,7 @@ export async function projectMode(app, db, root, updateState) {
   let shared = load(root)
   const existing = db.factories[0]
   if (existing) {
-    if (!shared) throw Error('Restore .factory/factory.yaml to reopen this project.')
+    if (!shared) throw Error('Restore .tinydept/factory.yaml to reopen this project.')
     if (!info.head) throw Error('Restore the project Git checkout first.')
     const { config, name, delivery } = shared.value
     if (

@@ -23,7 +23,7 @@ const base = mkdtempSync(join(tmpdir(), 'foundry-upgrade-'))
 const cwd = join(base, 'project')
 // Exercise the published manifest and allowlisted files, not the private checkout.
 const { cwd: pkg, file, pkg: manifest } = stageRelease(base)
-const marker = join(cwd, '.factory/.local/instance.json')
+const marker = join(cwd, '.tinydept/.local/instance.json')
 const read = (path) => JSON.parse(readFileSync(path))
 mkdirSync(cwd)
 symlinkSync(resolve('node_modules'), join(pkg, 'node_modules'), 'dir')
@@ -78,7 +78,7 @@ try {
     review: true,
     delivery: 'patch',
   })
-  const yaml = join(cwd, '.factory/factory.yaml')
+  const yaml = join(cwd, '.tinydept/factory.yaml')
   const before = readFileSync(yaml, 'utf8')
   const proposal = await api('project/mcp', {
     instance,

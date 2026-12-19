@@ -144,7 +144,7 @@ export function LaunchScreen({
     ).length
   const stages = factory?.config.agents.filter((a) => a.enabled).length
   const checks = ready && [
-    ['Blueprint saved', '.factory/factory.yaml'],
+    ['Blueprint saved', '.tinydept/factory.yaml'],
     [
       'Pipeline configured',
       stages +
@@ -161,14 +161,19 @@ export function LaunchScreen({
       <div className="screenSweep" aria-hidden="true" />
       {ready ? (
         <div className="clockIn">
-          {factory.config.agents.filter(a => a.enabled).slice(0, 8).map((a,i) =>
-            <span key={i} style={{animationDelay: i * 100 + 'ms'}} title={a.name}>
-              <AgentAvatar name={a.name} size={32} />
-              <small>{a.name}</small>
-            </span>
-          )}
+          {factory.config.agents
+            .filter((a) => a.enabled)
+            .slice(0, 8)
+            .map((a, i) => (
+              <span key={i} style={{ animationDelay: i * 100 + 'ms' }} title={a.name}>
+                <AgentAvatar name={a.name} size={32} />
+                <small>{a.name}</small>
+              </span>
+            ))}
         </div>
-      ) : <AssemblyLine />}
+      ) : (
+        <AssemblyLine />
+      )}
       <h1>{factory?.name || name}</h1>
       <div className="bootLog" role="status" aria-atomic="true">
         {ready ? (
