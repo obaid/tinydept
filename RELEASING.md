@@ -1,8 +1,8 @@
 # Releasing Tiny Dept.
 
-Version 0.3.0 ships as a [direct download](https://tinydept.dev/v0.3.0.tgz). Follow the [website release procedure](website/README.md) for that channel. Do not push an npm release tag for a direct-only release. The direct archive sets `tinydeptDirect` so that the server never checks for updates from the unclaimed package.
+The [first direct download](https://tinydept.dev/v0.3.0.tgz) stays available for existing installs and MCP clients. It carries a `tinydeptDirect` flag that disables registry updates. Keep its original bytes and digest intact. See the [website procedure](website/README.md).
 
-Before switching to the registry, verify ownership and first publication of `tinydept`, check the trusted publisher on all three packages against `obaid/tinydept`, `publish.yml` and the `npm` environment, and switch the CLI, docs and MCP examples together. Check the archives and their installed commands again.
+For npm releases, check the trusted publisher on all three packages against `obaid/tinydept`, `publish.yml` and the `npm` environment.
 
 A stable Git tag on a commit already in `main` releases three public npm packages (`tinydept`, `@obaidahmed/foundry` and `dev-factory`). Branch pushes and pull requests only run checks. Keep access to push version tags and edit workflows limited to release maintainers.
 

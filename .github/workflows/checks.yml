@@ -36,7 +36,6 @@ jobs:
       - name: Check the direct archive and interactive office
         if: matrix.suite == 'browser'
         run: |
-          node scripts/direct.mjs
           npm run build --prefix website
           CHROME_CHANNEL=chrome npm test --prefix website
       - name: Verify recovery and visual checks with sandboxed system Chrome

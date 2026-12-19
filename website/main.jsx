@@ -58,7 +58,7 @@ const team = [
   ],
 ]
 const active = [[0], [1], [2], [3, 4], [5]]
-const download = __CLI__.slice(4)
+const download = 'https://tinydept.dev/v0.3.0.tgz'
 const tabs = [
   ['01', 'Plan', 'Pick a workflow or build your own.', 'setup', 'Onboarding pipeline selector'],
   [
@@ -442,8 +442,8 @@ function App() {
         <div className="pitch">
           {stage === -1 ? (
             <div className="intro">
-              <a className="eyebrow" href={download} download>
-                <i /> V{__VERSION__} &nbsp;·&nbsp; DOWNLOAD .TGZ ↓
+              <a className="eyebrow" href="https://www.npmjs.com/package/tinydept">
+                <i /> V{__VERSION__} &nbsp;·&nbsp; VIEW ON NPM ↗
               </a>
               <h1>
                 <span className="spark" aria-hidden="true" />
@@ -461,8 +461,7 @@ function App() {
                   Play demo
                 </button>
                 <button className="cli" onClick={copy} aria-label={'Copy ' + __CLI__}>
-                  <span aria-hidden="true">❯</span>{' '}
-                  <code aria-live="polite">{copied || 'Copy install command'}</code>
+                  <span aria-hidden="true">❯</span> <code aria-live="polite">{copied || __CLI__}</code>
                   {copied ? <Check /> : <Copy />}
                 </button>
               </div>
@@ -578,7 +577,7 @@ function App() {
                   Setup guide <ArrowRight />
                 </a>
                 <a href={download} download>
-                  Download .tgz <ArrowRight />
+                  Original v0.3.0 archive <ArrowRight />
                 </a>
                 <a href={download + '.sha256'}>SHA-256 checksum</a>
               </>

@@ -68,7 +68,7 @@ try {
   repo = realpathSync(folder)
   assert.ok(repo.startsWith(root + '/'))
   assert.throws(() => read('/bin/bash', '-ec', red), /ENOENT.*result.txt/)
-  assert.equal(start, 'npx https://tinydept.dev/v0.3.0.tgz doctor\nnpx https://tinydept.dev/v0.3.0.tgz')
+  assert.equal(start, 'npx tinydept doctor\nnpx tinydept')
   assert.ok(run('doctor').includes(repo))
   const url = await launch()
   browser = await chromium.launch({

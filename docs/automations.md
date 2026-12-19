@@ -37,7 +37,7 @@ The steps below use a signed-in GitHub CLI on the machine running the project. Y
    gh auth status
    ```
 
-2. Start `npx https://tinydept.dev/v0.3.0.tgz` in that folder. If an older instance is still running, stop it first. Polling requires 0.1.7 or newer. Stop any previous polling script before switching.
+2. Start `npx tinydept` in that folder. If an older instance is still running, stop it first. Polling requires 0.1.7 or newer. Stop any previous polling script before switching.
 3. In **Automations → New automation**, name it **New GitHub issues**. Select **GitHub issues · Local polling** under **Trigger**. To convert an existing issue automation, edit its row and change **Trigger** instead.
 4. Check the detected owner and repository. Tiny Dept. reads the project’s origin. If the repository is wrong, correct the remote and restart the factory before continuing.
 5. Under **Check for issues**, choose an interval of 1, 5, 15 or 60 minutes. For a first test, choose **Every minute**. Optionally add instructions such as “Ask for reproduction steps before proposing a fix.”
@@ -126,7 +126,7 @@ Follow this section for GitHub push delivery, Linear and Slack. Skip it for poll
      read -rs FOUNDRY_HOOK_GITHUB
      printf '\n'
      export FOUNDRY_HOOK_GITHUB
-     npx https://tinydept.dev/v0.3.0.tgz
+     npx tinydept
    )
    ```
 

@@ -7,8 +7,7 @@ import { chromium } from 'playwright'
 import express from 'express'
 
 process.chdir(import.meta.dirname)
-const version = JSON.parse(readFileSync('../package.json')).version
-const archive = '/v' + version + '.tgz'
+const archive = '/v0.3.0.tgz'
 let server, browser
 try {
   let site = process.env.SITE_URL
@@ -68,11 +67,8 @@ try {
     }
     await click('Pet the office cat')
     await page.getByText('+1 morale').waitFor()
-    await click('Copy npx https://tinydept.dev' + archive)
-    assert.equal(
-      await page.evaluate(() => navigator.clipboard.readText()),
-      'npx https://tinydept.dev' + archive,
-    )
+    await click('Copy npx tinydept')
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'npx tinydept')
     await click('Play demo')
     await click('Follow system')
     await click('Revise')
@@ -99,7 +95,7 @@ try {
     await click('Enlarge dashboard screenshot')
     await click('Close')
     await click('Install')
-    assert.equal(await page.locator('dialog code').innerText(), 'npx https://tinydept.dev' + archive)
+    assert.equal(await page.locator('dialog code').innerText(), 'npx tinydept')
     await click('Close')
     console.log(
       'All desks, demo, keyboard revision, approval, install, film and screenshots passed at',

@@ -344,7 +344,7 @@ export default function Setup({ launch, setLaunch, offline }) {
                       </label>
                       {w.isolated && !p.docker && (
                         <p className="warning">
-                          Start Docker and run <code>npx https://tinydept.dev/v0.3.0.tgz build-worker</code> before
+                          Start Docker and run <code>npx tinydept build-worker</code> before
                           running a task.
                         </p>
                       )}

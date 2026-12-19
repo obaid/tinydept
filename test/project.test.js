@@ -38,7 +38,7 @@ test('the compatibility launcher and MCP instructions target the current Tiny De
     'src/controls.jsx',
     'compat/README.md',
   ])
-    assert.ok(readFileSync(path, 'utf8').includes('https://tinydept.dev/v' + pkg.version + '.tgz'), path)
+    assert.ok(readFileSync(path, 'utf8').includes(pkg.name + '@' + pkg.version), path)
 })
 
 test('folder setup protects private state from redirects and tracking', (t) => {

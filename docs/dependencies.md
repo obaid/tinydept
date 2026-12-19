@@ -53,5 +53,5 @@ If the new code is essential, preserve the old run for review and create a new d
 For a local project, inspect the worktree list without changing any files.
 
 ```sh
-npx https://tinydept.dev/v0.3.0.tgz worktrees
+npx tinydept worktrees
 ```

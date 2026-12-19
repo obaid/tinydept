@@ -6,7 +6,7 @@ A reproducible bug report, a confusing setup step or a test for a missed case ma
 
 Start with a small, disposable repository. The [practice run](docs/quickstart.md) gives you one file to check and two decisions to make. In an issue, include the following.
 
-- The launcher version from `npx https://tinydept.dev/v0.3.0.tgz --version` and the running version from the sidebar. They can differ.
+- The launcher version from `npx tinydept --version` and the running version from the sidebar. They can differ.
 - Your OS, Node.js version, local or Docker execution, and which CLI you used.
 - What you did, what you expected, what happened and the first relevant error. For a documentation problem, include a link to the section.
 

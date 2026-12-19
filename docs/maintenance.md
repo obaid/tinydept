@@ -1,6 +1,6 @@
 # Manage project data
 
-Use this guide for a project started with `npx https://tinydept.dev/v0.3.0.tgz`. The standalone server started with `npm start` uses its own data directory. A second clone of a project gets a separate local history.
+Use this guide for a project started with `npx tinydept`. The standalone server started with `npm start` uses its own data directory. A second clone of a project gets a separate local history.
 
 ## Know what lives where
 
@@ -25,7 +25,7 @@ Never share the database, private state, provider credentials or raw logs. Befor
 
 Stop the dashboard before copying files. Keep backups in private, access-controlled storage outside your repositories. Keep the main checkout, its Git metadata, the entire `.factory/` folder including hidden files, and the run worktrees you still need together. Git worktrees have pointers to the main repository. A fresh clone or a copy of the YAML alone cannot reopen those runs.
 
-Restore the matching backup to the original paths with Tiny Dept. stopped. Keep the current files separately until you have verified the restore. Check `git worktree list` and `npx https://tinydept.dev/v0.3.0.tgz doctor`. Start the dashboard and check an older run’s patch, evidence and pending decisions before sending new work. Reconnect accounts and tools if needed.
+Restore the matching backup to the original paths with Tiny Dept. stopped. Keep the current files separately until you have verified the restore. Check `git worktree list` and `npx tinydept doctor`. Start the dashboard and check an older run’s patch, evidence and pending decisions before sending new work. Reconnect accounts and tools if needed.
 
 ## Inspect or retire a worktree
 

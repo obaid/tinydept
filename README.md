@@ -18,7 +18,7 @@
 </p>
 
 ```sh
-npx https://tinydept.dev/v0.3.0.tgz
+npx tinydept
 ```
 
 [**Tiny Dept.**](https://tinydept.dev) opens a dashboard for the Git project you’re in. Define how your team turns a ticket into a patch, then reuse that process on every run. Each run gets its own Git worktree, conversation, and record of what the agents checked.
@@ -37,7 +37,7 @@ npx https://tinydept.dev/v0.3.0.tgz
 On **macOS or Linux**, use Node.js 24 or newer, npm, Git, and tar. Install **Claude Code** or **Codex**. You can use either one for the whole pipeline or choose a different provider for each stage.
 
 1. Open a terminal in a repository you trust. Commit the changes you want agents to see.
-2. Run `npx https://tinydept.dev/v0.3.0.tgz`. Check the project and branch in the browser. Keep the terminal open while the factory runs.
+2. Run `npx tinydept`. Check the project and branch in the browser. Keep the terminal open while the factory runs.
 3. Choose **Local**, check **CLI sign-ins**, and select **Factory loop**.
 4. In **Capabilities**, a detected npm test script can enable [required Docker tests](docs/verification.md#require-tests-on-every-patch). Prepare the test image or turn this off and run the checks yourself.
 5. In **Permissions**, keep the approval steps. Turn off **Allow owner-approved draft pull requests** for a local patch. Select **Start factory**, then **New run**. Describe a small change and how to check it. Attach a screenshot or brief if useful.
@@ -89,26 +89,26 @@ After release, try the same refresh on the deployed board. If the right request 
 
 ## Upgrading from Foundry or dev-factory
 
-Existing projects need no migration. `npx @obaidahmed/foundry` and `npx dev-factory` remain available. All three commands use the same `.factory/` folder and running dashboard. To try 0.3.0, wait for active work to finish, stop the dashboard with Ctrl+C and run `npx https://tinydept.dev/v0.3.0.tgz` in the same project. Keep your existing MCP server name and [update its command](docs/setup.md#connect-claude-code-or-codex-to-this-factory).
+Existing projects need no migration. `npx @obaidahmed/foundry` and `npx dev-factory` remain available. All three commands use the same `.factory/` folder and running dashboard. To try 0.3.0, wait for active work to finish, stop the dashboard with Ctrl+C and run `npx tinydept` in the same project. Keep your existing MCP server name and [update its command](docs/setup.md#connect-claude-code-or-codex-to-this-factory).
 
-This release is a [direct download](https://tinydept.dev/v0.3.0.tgz). The previous npm commands still install Foundry 0.2.8. Registry update checks are off in the direct build.
+If you installed the early 0.3.0 direct download, stop that dashboard when idle and run `npx tinydept@latest` to enable registry updates. Keep your `.factory/` folder.
 
 ## Use the terminal
 
-Run `npx https://tinydept.dev/v0.3.0.tgz --help` to list commands or read the [terminal guide](docs/cli.md) for flags, examples and expected results.
+Run `npx tinydept --help` to list commands or read the [terminal guide](docs/cli.md) for flags, examples and expected results.
 
-For a shorter command, install globally with `npm install -g https://tinydept.dev/v0.3.0.tgz` and run `tinydept` in your project. Use `npx https://tinydept.dev/v0.3.0.tgz` without a global install.
+For a shorter command, install globally with `npm install -g tinydept` and run `tinydept` in your project. Use `npx tinydept` without a global install.
 
 With the dashboard running, open another terminal in the project. Replace `1` with your run number.
 
 ```sh
-npx https://tinydept.dev/v0.3.0.tgz doctor
-npx https://tinydept.dev/v0.3.0.tgz status
-npx https://tinydept.dev/v0.3.0.tgz logs 1 --follow
-npx https://tinydept.dev/v0.3.0.tgz worktrees
+npx tinydept doctor
+npx tinydept status
+npx tinydept logs 1 --follow
+npx tinydept worktrees
 ```
 
-Run `npx https://tinydept.dev/v0.3.0.tgz` again to reopen the project, even from a linked worktree. You can share a reviewed `.factory/factory.yaml` with your team. **Keep `.factory/.local/` private.** It holds local history, jobs, and connection state. [See what to commit](docs/setup.md#what-to-commit).
+Run `npx tinydept` again to reopen the project, even from a linked worktree. You can share a reviewed `.factory/factory.yaml` with your team. **Keep `.factory/.local/` private.** It holds local history, jobs, and connection state. [See what to commit](docs/setup.md#what-to-commit).
 
 ## Run from source
 

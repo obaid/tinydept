@@ -17,7 +17,7 @@ tar --version
 
 For Codex, run `codex --version` and `codex login status`. For Claude Code, run `claude --version` and `claude auth status`. Only the providers you select need a working sign-in. You can complete it in the dashboard. Restart the launcher after changing your shell’s PATH.
 
-Run Tiny Dept. with `npx`. The first time, npm may ask to download `tinydept`. For Docker agents, start Docker and run `npx https://tinydept.dev/v0.3.0.tgz build-worker` once. The worker image and the [preview image](verification.md) serve different purposes.
+Run Tiny Dept. with `npx`. The first time, npm may ask to download `tinydept`. For Docker agents, start Docker and run `npx tinydept build-worker` once. The worker image and the [preview image](verification.md) serve different purposes.
 
 ## Start from the project
 
@@ -25,25 +25,25 @@ In a new terminal, open the project you want the agents to change. Check the bra
 
 ```sh
 git status --short --branch
-npx https://tinydept.dev/v0.3.0.tgz doctor
-npx https://tinydept.dev/v0.3.0.tgz
+npx tinydept doctor
+npx tinydept
 ```
 
 The launcher finds the Git root, prints the dashboard address and opens it. **Initialize Git** creates an empty first commit if needed. Commit the files you want agents to read before you start a run. Keep the terminal running. You can close the browser and return to the printed address.
 
 ## Upgrade an existing project
 
-If you used `npx @obaidahmed/foundry` or `npx dev-factory`, keep your `.factory/` directory. All three launchers reuse the same configuration, history and local connections. Wait until active work finishes and stop the dashboard with Ctrl+C. Start `npx https://tinydept.dev/v0.3.0.tgz` in the same folder. If you leave an older instance running, the launcher will reopen that instance.
+If you used `npx @obaidahmed/foundry` or `npx dev-factory`, keep your `.factory/` directory. All three launchers reuse the same configuration, history and local connections. Wait until active work finishes and stop the dashboard with Ctrl+C. Start `npx tinydept` in the same folder. If you leave an older instance running, the launcher will reopen that instance.
 
-For a global installation, use `npm install -g https://tinydept.dev/v0.3.0.tgz`, then run `tinydept` from your project. Use `npx https://tinydept.dev/v0.3.0.tgz` without a global install.
+For a global installation, use `npm install -g tinydept`, then run `tinydept` from your project. Use `npx tinydept` without a global install.
 
 Existing projects keep their database filenames, worktrees, local credentials, `FOUNDRY_*` variables and `foundry-worker:1` Docker images. A running older dashboard stays in charge until it restarts. An explicitly pinned MCP client stays on the pinned version until you change it.
 
 ## Check for updates
 
-The direct download pins version 0.3.0 and disables automatic npm checks. Check [tinydept.dev](https://tinydept.dev) for a newer build. Wait for runs to finish, stop the previous dashboard with Ctrl+C and use the new command in the same folder. Running another launcher while the dashboard is open just reopens the active instance.
+The npm launcher checks for stable releases. Select the version in the sidebar to see update details. When the dashboard offers **Update and restart**, wait for active work to finish, then select it. If installation fails the current dashboard stays available. If startup fails the launcher tries to restore the previous version.
 
-The original npm launchers still serve the previous release. The **Update and restart** control in those dashboards checks the original npm package and cannot install a direct download.
+For a manual upgrade, finish active work, stop the dashboard with Ctrl+C and run `npx tinydept@latest` in the same folder. This also switches the original 0.3.0 direct download to npm. That download keeps its version pinned and registry checks off. Running a newer launcher while an older instance is still active simply reopens the existing dashboard.
 
 ## Walk through setup
 
@@ -65,16 +65,16 @@ Open **Appearance** next to Search. On small screens, look for the monitor, sun,
 
 Already working in another terminal? You can ask Claude Code or Codex to check what the factory is doing or propose a follow-up without leaving that session. Each client launches a small MCP process that talks to the same local dashboard.
 
-Finish setup with `npx https://tinydept.dev/v0.3.0.tgz` and keep that terminal running. Use the same release for the dashboard and the MCP command. In **Settings → Project MCP server**, keep **Suggest** for Inbox approvals or choose **Observe** for read-only access. Tiny Dept.'s own stage agents get their tools automatically. For other sessions, configure each client once from the repository root. Initializing a factory leaves your client configuration alone.
+Finish setup with `npx tinydept` and keep that terminal running. Use the same release for the dashboard and the MCP command. In **Settings → Project MCP server**, keep **Suggest** for Inbox approvals or choose **Observe** for read-only access. Tiny Dept.'s own stage agents get their tools automatically. For other sessions, configure each client once from the repository root. Initializing a factory leaves your client configuration alone.
 
-**Already connected?** Existing `npx @obaidahmed/foundry mcp` and `npx dev-factory mcp` entries still work. To upgrade, edit the existing `factory` entry in `.mcp.json` or `.codex/config.toml`. Keep the command as `npx` and set its arguments to `["--yes", "https://tinydept.dev/v0.3.0.tgz", "mcp"]`. Restart the client and check the tools below. A version pin keeps using that release until you change it.
+**Already connected?** Existing `npx @obaidahmed/foundry mcp` and `npx dev-factory mcp` entries still work. To upgrade, edit the existing `factory` entry in `.mcp.json` or `.codex/config.toml`. Keep the command as `npx` and set its arguments to `["--yes", "tinydept@0.3.0", "mcp"]`. Restart the client and check the tools below. A version pin keeps using that release until you change it.
 
 ### Claude Code
 
 From the project root, run this once to add the server to the project's `.mcp.json` file.
 
 ```sh
-claude mcp add --transport stdio --scope project factory -- npx --yes https://tinydept.dev/v0.3.0.tgz mcp
+claude mcp add --transport stdio --scope project factory -- npx --yes tinydept@0.3.0 mcp
 claude mcp get factory
 ```
 
@@ -87,7 +87,7 @@ Add the following table to `.codex/config.toml` under the repository root. Creat
 ```toml
 [mcp_servers.factory]
 command = "npx"
-args = ["--yes", "https://tinydept.dev/v0.3.0.tgz", "mcp"]
+args = ["--yes", "tinydept@0.3.0", "mcp"]
 ```
 
 Start Codex in this repository. Project configuration applies only to trusted projects. Review the repository and the command before trusting them. Run `codex mcp get factory` from the same folder to check the entry.
@@ -106,7 +106,7 @@ Look in **Inbox → Approvals** for a proposal from **External MCP client**. Rev
 
 ### Reconnect and share
 
-- If the dashboard restarts, reconnect the server or restart the client. If the tools are missing, check that the dashboard is running, access is enabled and your session loaded the project configuration. Run `npx https://tinydept.dev/v0.3.0.tgz status` from the same directory to verify the target.
+- If the dashboard restarts, reconnect the server or restart the client. If the tools are missing, check that the dashboard is running, access is enabled and your session loaded the project configuration. Run `npx tinydept status` from the same directory to verify the target.
 - Linked worktrees can reach the main checkout's factory when the client configuration is available there. Run the client inside the worktree so the launcher can find the project. A separate clone needs its own running dashboard.
 - The examples pin the MCP launcher to 0.3.0. Update the pin deliberately when upgrading. Share reviewed `.mcp.json` and `.codex/config.toml` entries if the team wants the same setup. Keep secrets and `.factory/.local/` private. Each teammate connects to their own local history.
 
@@ -138,11 +138,11 @@ For a first read-only run, choose **Try a read-only task** in the setup guide. R
 
 ## Open the factory from a worktree
 
-Run `npx https://tinydept.dev/v0.3.0.tgz` anywhere inside a linked Git worktree. If the main checkout has a local factory, the launcher prints its path and opens that dashboard. If the server stopped, it restarts there with the same Inbox, approvals and run history.
+Run `npx tinydept` anywhere inside a linked Git worktree. If the main checkout has a local factory, the launcher prints its path and opens that dashboard. If the server stopped, it restarts there with the same Inbox, approvals and run history.
 
 For example, opening Tiny Dept. from the voting worktree takes you back to the factory that created it. The voting changes stay in that worktree. **New runs use the main project's committed revision** or a verified dependency revision. They don't inherit edits from the folder where you launched the dashboard.
 
-Use `npx https://tinydept.dev/v0.3.0.tgz doctor` to check the selected path. The `run`, `status` and `logs` commands use that same factory. If the main checkout has no local factory, the launcher stays in the current checkout. A separate clone gets its own setup.
+Use `npx tinydept doctor` to check the selected path. The `run`, `status` and `logs` commands use that same factory. If the main checkout has no local factory, the launcher stays in the current checkout. A separate clone gets its own setup.
 
 ## What to commit
 
@@ -167,7 +167,7 @@ Ready to try it? [Create a small first run](first-run.md).
 
 ## Bring new GitHub issues into the Inbox
 
-From a checkout with a GitHub.com origin, run `gh auth status` to check your GitHub CLI account. Use `gh auth login` if necessary. Start `npx https://tinydept.dev/v0.3.0.tgz` as usual.
+From a checkout with a GitHub.com origin, run `gh auth status` to check your GitHub CLI account. Use `gh auth login` if necessary. Start `npx tinydept` as usual.
 
 1. Open **Automations → New automation** and choose **GitHub issues · Local polling** as the trigger. Confirm the detected repository.
 2. Choose a check every minute, every 5 or 15 minutes, or hourly. Under **Issues to pick up**, choose **All issues** or [select specific GitHub labels](automations.md#choose-github-labels). Add optional instructions and save.

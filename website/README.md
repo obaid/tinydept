@@ -10,12 +10,11 @@ Use Node.js 24, npm, Git and a local Chrome installation or Playwright Chromium.
 npm ci
 npm ci --prefix website
 npm run build
-node scripts/direct.mjs
 npm run build --prefix website
 npm test --prefix website
 ```
 
-`scripts/direct.mjs` starts from the npm file allowlist. It sets `tinydeptDirect` on the packaged manifest to turn off registry updates and writes the archive and SHA-256 file under `release/direct/`. Keep the archive URL versioned. Use a new version for changed builds. For a new release, add the tested archive filename and SHA-256 to `website/releases.json`. The predeploy check restores earlier downloads from the live site by checksum and refuses to replace shipped bytes. Keep an independent backup of the release files. The website build copies only public assets, including the launch film, into `website/dist`. It bundles the same chapters as the local app.
+The install button copies `npx tinydept`. Check that the npm version is public before deploying. The original 0.3.0 archive and its checksum stay available for existing MCP clients. The build and predeploy check use the local copy in `release/direct/` when it matches `website/releases.json`. Otherwise they restore the original from the live site by checksum. Keep an independent backup of that archive.
 
 ## Verify a pending approval across versions
 

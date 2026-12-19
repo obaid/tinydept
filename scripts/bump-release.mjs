@@ -29,17 +29,11 @@ for (const file of [
   'src/controls.jsx',
 ]) {
   const original = readFileSync(file, 'utf8')
-  if (
-    !original.includes(name + '@' + previous) &&
-    !original.includes('tinydept.dev/v' + previous + '.tgz')
-  )
-    continue
+  if (!original.includes(name + '@' + previous)) continue
   changes.set(
     file,
     original
-      .replaceAll('tinydept.dev/v' + previous + '.tgz', 'tinydept.dev/v' + version + '.tgz')
       .replaceAll(name + '@' + previous, name + '@' + version)
-      .replace('direct download pins version ' + previous, 'direct download pins version ' + version)
       .replace('pin the MCP launcher to ' + previous, 'pin the MCP launcher to ' + version),
   )
 }

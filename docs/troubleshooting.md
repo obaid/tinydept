@@ -4,7 +4,7 @@ Start with the run’s status and most recent event. Open the full run, read **C
 
 ## The dashboard won't open
 
-From the project root, run `npx https://tinydept.dev/v0.3.0.tgz doctor`. If the command isn't available, follow the [setup instructions](setup.md). Start the dashboard with `npx https://tinydept.dev/v0.3.0.tgz --no-open` and visit the printed address. Each project can have its own port. Confirm the repository name before creating a run.
+From the project root, run `npx tinydept doctor`. If the command isn't available, follow the [setup instructions](setup.md). Start the dashboard with `npx tinydept --no-open` and visit the printed address. Each project can have its own port. Confirm the repository name before creating a run.
 
 ## I ran npx again and still see the old version
 
@@ -29,7 +29,7 @@ If a restart interrupted active work, inspect the run and its patch before retry
 
 ## My changes are missing
 
-Check the **Git worktree** path and base revision on the run. The factory works from committed files. Unsaved editor changes and uncommitted changes in your original folder are outside that snapshot. A completed patch stays in its own worktree until you [apply it locally](shipping.md#apply-a-local-patch) or publish it. If your history is missing, run `npx https://tinydept.dev/v0.3.0.tgz doctor` and check the folder before repeating setup. A separate clone uses separate [project data](maintenance.md).
+Check the **Git worktree** path and base revision on the run. The factory works from committed files. Unsaved editor changes and uncommitted changes in your original folder are outside that snapshot. A completed patch stays in its own worktree until you [apply it locally](shipping.md#apply-a-local-patch) or publish it. If your history is missing, run `npx tinydept doctor` and check the folder before repeating setup. A separate clone uses separate [project data](maintenance.md).
 
 If you changed the blueprint after creating the task, the run generally keeps its original configuration. Check **Run configuration**. A new run picks up new defaults.
 
@@ -52,9 +52,9 @@ Look for the GitHub link. **Completed** means the factory finished its stages. F
 Keep the dashboard running. In a second terminal in the same project, substitute your run number for `3`.
 
 ```sh
-npx https://tinydept.dev/v0.3.0.tgz status
-npx https://tinydept.dev/v0.3.0.tgz logs 3 --follow
-npx https://tinydept.dev/v0.3.0.tgz worktrees
+npx tinydept status
+npx tinydept logs 3 --follow
+npx tinydept worktrees
 ```
 
 Press Ctrl+C in the log terminal to stop following. Share the run link, failing stage, error and reproduction steps with a teammate who has access. Remove private data from screenshots and logs.

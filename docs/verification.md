@@ -37,7 +37,7 @@ DOCKER
 Use a unique image tag for each project. Start Tiny Dept. with the image selected, stopping any existing launcher first when the project is idle.
 
 ```sh
-FOUNDRY_TEST_IMAGE=foundry-project-tests:1 npx https://tinydept.dev/v0.3.0.tgz
+FOUNDRY_TEST_IMAGE=foundry-project-tests:1 npx tinydept
 ```
 
 In **Settings → Run settings**, set **Required test command** to `ln -s /opt/deps/node_modules node_modules && npm test`. The command runs in a fresh writable `/tmp` containing the snapshot. The rest of the image is read-only. If your tests write inside `node_modules`, change the cache location or use a project-specific image. Rebuild after lockfile changes. A run that changes dependencies needs an image matching the new lockfile before its result is meaningful.
@@ -48,7 +48,7 @@ Start Docker. On the machine running Tiny Dept., prepare the default preview ima
 
 ```sh
 docker pull node:24-bookworm-slim
-npx https://tinydept.dev/v0.3.0.tgz install-browser
+npx tinydept install-browser
 ```
 
 In **Settings → Run previews**, set the foreground start command and port for new runs. The defaults are `npm start` and `3000`. The app needs to listen on the supplied `PORT`. Previews run offline with a snapshot of the work. If your app needs packages or a build tool, prepare a trusted preview image containing them and set `FOUNDRY_PREVIEW_IMAGE` before launching the runner.

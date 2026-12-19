@@ -72,15 +72,15 @@ async function main() {
   if (opts.help || command === 'help')
     return console.log(`Tiny Dept. · Project dashboard
 
-  npx https://tinydept.dev/v0.3.0.tgz [init] [--no-open] [--port 4174]
-  npx https://tinydept.dev/v0.3.0.tgz doctor
-  npx https://tinydept.dev/v0.3.0.tgz mcp                Project MCP server over stdio
-  npx https://tinydept.dev/v0.3.0.tgz status
-  npx https://tinydept.dev/v0.3.0.tgz run "Describe a task"
-  npx https://tinydept.dev/v0.3.0.tgz logs [run number] [--follow]
-  npx https://tinydept.dev/v0.3.0.tgz worktrees
-  npx https://tinydept.dev/v0.3.0.tgz build-worker       Build the Docker agent image
-  npx https://tinydept.dev/v0.3.0.tgz install-browser    Install Chromium and FFmpeg for previews
+  npx tinydept [init] [--no-open] [--port 4174]
+  npx tinydept doctor
+  npx tinydept mcp                Project MCP server over stdio
+  npx tinydept status
+  npx tinydept run "Describe a task"
+  npx tinydept logs [run number] [--follow]
+  npx tinydept worktrees
+  npx tinydept build-worker       Build the Docker agent image
+  npx tinydept install-browser    Install Chromium and FFmpeg for previews
 
 Start from a trusted folder. Uses .factory/factory.yaml and private .factory/.local/.
 Linked worktrees use the main checkout's existing factory and run history.
@@ -97,7 +97,7 @@ Keep the dashboard running for run, status, logs and mcp. Ctrl+C stops the serve
     return
   }
   if (!['init', 'start', 'doctor', 'run', 'status', 'mcp', 'logs', 'worktrees'].includes(command))
-    throw Error('Unknown command. Try npx https://tinydept.dev/v0.3.0.tgz --help.')
+    throw Error('Unknown command. Try npx tinydept --help.')
   if (opts.port && (!/^\d+$/.test(opts.port) || +opts.port < 1 || +opts.port > 65535))
     throw Error('Invalid port.')
   let root = realpathSync(process.cwd())
@@ -170,7 +170,7 @@ Keep the dashboard running for run, status, logs and mcp. Ctrl+C stops the serve
     }
   }
   if (action) {
-    if (!address) throw Error('Start npx https://tinydept.dev/v0.3.0.tgz in this folder first.')
+    if (!address) throw Error('Start npx tinydept in this folder first.')
     if (command === 'mcp') {
       const { serveProject } = await import('../server/factory-stdio.js')
       return serveProject(request, identity.id)

@@ -33,8 +33,8 @@ node check.mjs
 In that same folder, check the project and start the dashboard. Accept the npm download if prompted. A missing GitHub connection or Docker worker is fine for this exercise.
 
 ```sh
-npx https://tinydept.dev/v0.3.0.tgz doctor
-npx https://tinydept.dev/v0.3.0.tgz
+npx tinydept doctor
+npx tinydept
 ```
 
 Leave this terminal running. Follow the printed address if the browser didn’t open.
@@ -78,4 +78,4 @@ Expect one staged file and **Check passed**. The change is now in your practice 
 
 ## Return to your own project
 
-Run `npx https://tinydept.dev/v0.3.0.tgz` in the practice repository again to see the saved run, or switch to a trusted project and [write your first real task](first-run.md). Each independent repository gets its own setup. For cleanup, see [managing project data](maintenance.md).
+Run `npx tinydept` in the practice repository again to see the saved run, or switch to a trusted project and [write your first real task](first-run.md). Each independent repository gets its own setup. For cleanup, see [managing project data](maintenance.md).

@@ -12,10 +12,10 @@ Use Node 24 or newer with npm, Git and tar on macOS or Linux. Run the following 
 
 ```sh
 cd /path/to/your/trusted-project
-npx https://tinydept.dev/v0.3.0.tgz
+npx tinydept
 ```
 
-The launcher finds the nearest Git root or uses the current directory outside a repository. From a linked worktree, it opens or starts the main checkout's existing factory. Run `npx https://tinydept.dev/v0.3.0.tgz doctor` to check which project will receive new tasks. A new project can opt into an empty first commit. Commit any files you want agents to see. The command opens a loopback dashboard, selecting another free port if 4173 is busy. Use `--no-open` to print the URL only, or `--port 4174` to choose a port. Running the command again finds that project's active instance. Ctrl+C stops the server. Wait for active runs to finish first.
+The launcher finds the nearest Git root or uses the current directory outside a repository. From a linked worktree, it opens or starts the main checkout's existing factory. Run `npx tinydept doctor` to check which project will receive new tasks. A new project can opt into an empty first commit. Commit any files you want agents to see. The command opens a loopback dashboard, selecting another free port if 4173 is busy. Use `--no-open` to print the URL only, or `--port 4174` to choose a port. Running the command again finds that project's active instance. Ctrl+C stops the server. Wait for active runs to finish first.
 
 1. Check the folder, branch, GitHub origin, active `gh` identity and project scripts.
 2. Choose local CLI sessions or an isolated Docker worker. Docker requires a built worker image and sign-in for that worker. The primary and review agents can use different providers.
@@ -26,11 +26,11 @@ The launcher finds the nearest Git root or uses the current directory outside a 
 In another terminal in the project, use the following commands. Replace the quoted text with a real task before using `run`. It queues work and can consume provider quota. Use the run number from the dashboard in place of `1`.
 
 ```sh
-npx https://tinydept.dev/v0.3.0.tgz doctor
-npx https://tinydept.dev/v0.3.0.tgz run "Describe one small change and how to verify it"
-npx https://tinydept.dev/v0.3.0.tgz status
-npx https://tinydept.dev/v0.3.0.tgz logs 1 --follow
-npx https://tinydept.dev/v0.3.0.tgz worktrees
+npx tinydept doctor
+npx tinydept run "Describe one small change and how to verify it"
+npx tinydept status
+npx tinydept logs 1 --follow
+npx tinydept worktrees
 ```
 
 Use Ctrl+C to leave the log stream. The dashboard must be running for `status`, `run` and `logs`. Open **Runs** and select a task to see the current stage, current agent, latest recorded event and **Command activity**. Use **Go to approval** for a waiting run. A missing event may mean the CLI is still working between tool calls.
@@ -41,7 +41,7 @@ In **New run → Advanced options**, choose **Review for improvements only** to 
 
 To use the same factory from another session, keep the dashboard running and [connect Claude Code or Codex once per project](../setup.md#connect-claude-code-or-codex-to-this-factory). The guide covers `.mcp.json`, `.codex/config.toml`, project trust and a read-only test.
 
-For a local stdio MCP client, use command `npx` and arguments `["--yes", "https://tinydept.dev/v0.3.0.tgz", "mcp"]` in the project directory with the dashboard running. The tools are `factory_list_runs`, `factory_get_run`, `factory_get_logs`, `factory_get_blueprint`, `factory_create_run` and `factory_propose_improvement`. Supply `title`, `task`, `reason` and optionally a project run number in `dependsOn` when requesting a follow-up. See [reviewing follow-ups and choosing access](../review.md#ask-an-agent-to-find-the-next-task).
+For a local stdio MCP client, use command `npx` and arguments `["--yes", "tinydept@0.3.0", "mcp"]` in the project directory with the dashboard running. The tools are `factory_list_runs`, `factory_get_run`, `factory_get_logs`, `factory_get_blueprint`, `factory_create_run` and `factory_propose_improvement`. Supply `title`, `task`, `reason` and optionally a project run number in `dependsOn` when requesting a follow-up. See [reviewing follow-ups and choosing access](../review.md#ask-an-agent-to-find-the-next-task).
 
 ### Naming agents
 
@@ -68,7 +68,7 @@ In **Agents**, open a read-only stage and toggle **Clarify unclear requests in I
 
 Open **Inbox** from the sidebar or bell. Each run has a thread for questions, replies, stage approvals, blockers, pending PRs and failures. Select a thread in the list or use the run selector on small screens. **Answered** shows runs with saved replies. Unsent drafts stay in memory across the inbox, run drawer and full page for the same decision. Reloading or switching factories clears them. An operator or administrator can answer questions. Viewers can read them.
 
-Choose **Full page** in the drawer for a dedicated run URL. **Copy link** copies that address. The same URL is printed by `npx https://tinydept.dev/v0.3.0.tgz run`. The dashboard must be running at the linked address. Thread selection and filters are also recorded in the browser URL.
+Choose **Full page** in the drawer for a dedicated run URL. **Copy link** copies that address. The same URL is printed by `npx tinydept run`. The dashboard must be running at the linked address. Thread selection and filters are also recorded in the browser URL.
 
 While a stage waits for answers or approval, use **Ask agent** to clarify a question. In a parallel group, choose which agent should reply. Each turn uses the configured CLI and model in read-only mode with the stage report, pending questions and recent conversation. It uses a runner slot and counts toward usage. External MCP tools are disabled for follow-ups. Anyone who can view the run can read the discussion. **Stop follow-up** leaves the decision pending. Only submitted answers and explicit review actions advance the run.
 
@@ -91,7 +91,7 @@ Keep two runs working in parallel and order only the tasks that depend on each o
 
 ### Run previews and visual checks
 
-1. Start Docker and make the preview image available with `docker pull node:24-bookworm-slim`. Use `npx https://tinydept.dev/v0.3.0.tgz install-browser` on the runner for automatic capture or use installed Chrome with Playwright’s FFmpeg for video.
+1. Start Docker and make the preview image available with `docker pull node:24-bookworm-slim`. Use `npx tinydept install-browser` on the runner for automatic capture or use installed Chrome with Playwright’s FFmpeg for video.
 2. Set **Settings → Run previews** to the foreground start command and port for new runs. Defaults are `npm start` and `3000`. The process runs in `/tmp` with `PORT` set. For dependencies, build a trusted local image with Node, tar, sh, sleep, your runtime and offline packages. Set `FOUNDRY_PREVIEW_IMAGE` before starting the runner. No install or image pull happens automatically.
 3. In a paused or finished run with a checkout, select **Start preview → Open preview** in the run or Inbox. Operators and admins share one temporary preview per run on the runner’s machine. Use a local browser with wildcard `.localhost` support. Stop it or let it expire after 15 minutes. Each start uses the run’s staged Git snapshot. The app receives no host directory, CLI credentials or Docker network. The local proxy supports HTTP. External services, development WebSockets and remote preview sharing are unsupported.
 4. Use **Visual check** to run steps in a fresh copy and attach a screenshot or WebM video. Capture leaves the decision pending. Select **Play video** to start the recording muted. The checklist shows which steps passed, where execution stopped and which steps were skipped. If the browser failed outside a step, the results remain unconfirmed. Select **Show all steps** for longer sequences. The most recent 24 checks per run are available to the workspace, including screenshots of failed steps. Use synthetic data only. Steps, screenshots and videos can contain entered text and visible page data. Treat interactive previews as untrusted websites.
@@ -144,7 +144,7 @@ Open **Workspaces** from the factory menu, Settings, or the start page. The runn
 
 ### Isolated workers
 
-1. Start Docker and run `npx https://tinydept.dev/v0.3.0.tgz build-worker`. This builds `foundry-worker:1` with Git, Node, Python, ripgrep, Claude Code and Codex. Run it again when the worker code changes. Keep the daemon and worker image under the runner owner's control.
+1. Start Docker and run `npx tinydept build-worker`. This builds `foundry-worker:1` with Git, Node, Python, ripgrep, Claude Code and Codex. Run it again when the worker code changes. Keep the daemon and worker image under the runner owner's control.
 2. Choose **Workspaces → New workspace**. Each team gets a separate persistent Docker volume per CLI. Existing non-Personal workspaces also switch to this mode on upgrade. No host login, credential or local CLI override is imported. If Docker, the image or login is unavailable the job stops. Personal stays local while this is a single-user installation. Enabling sign-in or configuring an accounts file permanently moves Personal execution to Docker too. Existing history stays available.
 3. As the runner owner, open **CLI sign-ins** in the selected workspace. Choose a CLI and approve it on the provider’s site. The temporary setup container needs internet access and saves the CLI login in this workspace’s provider volume. Never paste credentials into a blueprint or transfer another workspace’s login.
 4. Verify a small read-only job before enabling automations. If migrating, reinstall local stdio tools in the image and recheck their paths. Re-authenticate after moving the data directory or losing Docker volumes.
@@ -279,7 +279,7 @@ In local projects, open **Settings → Integrations** to [connect GitHub, Linear
 
 Open **Automations → Setup guide** for [step-by-step instructions for all triggers](../automations.md). The guide explains which ones queue work immediately, how to test delivery, and how to pause or remove a trigger.
 
-For a local project with a GitHub.com origin, choose **Automations → New automation → GitHub issues · Local polling**. Tiny Dept. uses your signed-in GitHub CLI to check the connected repository while `npx https://tinydept.dev/v0.3.0.tgz` runs. Choose a 1, 5, 15 or 60 minute interval or select **Check now**. Choose **All issues** or [**Specific labels**](../automations.md#choose-github-labels) to send only issues matching any selected label. Adding a selected label to an older open issue works too. Each request waits in **Inbox → Approvals**. No tunnel or signing secret is needed. See [GitHub issue polling](../setup.md#bring-new-github-issues-into-the-inbox).
+For a local project with a GitHub.com origin, choose **Automations → New automation → GitHub issues · Local polling**. Tiny Dept. uses your signed-in GitHub CLI to check the connected repository while `npx tinydept` runs. Choose a 1, 5, 15 or 60 minute interval or select **Check now**. Choose **All issues** or [**Specific labels**](../automations.md#choose-github-labels) to send only issues matching any selected label. Adding a selected label to an older open issue works too. Each request waits in **Inbox → Approvals**. No tunnel or signing secret is needed. See [GitHub issue polling](../setup.md#bring-new-github-issues-into-the-inbox).
 
 Use **Automations** to create a schedule, authenticated prompt webhook or a signed provider webhook. For prompt webhooks, copy the curl example after saving. Keep the bearer secret private. Send JSON containing a `prompt` string and optionally an `Idempotency-Key` header. This trusted endpoint starts jobs directly.
 
