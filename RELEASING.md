@@ -16,6 +16,8 @@ A stable Git tag on a commit already in `main` releases three public npm package
 
 ## Package compatibility
 
+The checkout uses the private package name `tinydept-source` so old `dev-factory` links cannot shadow the npm release. Use `node scripts/pack.mjs` to create the publishable archives. It stages npm’s file allowlist in a temporary directory, sets the public name there and leaves the source manifest untouched. Running `npm pack` alone produces a private development archive.
+
 After `npm run build`, run `node scripts/pack.mjs` with an empty `release/` directory. The scoped archive contains the full app for older in-dashboard updaters. Keep `bin/foundry.js` and its version output compatible. The dev-factory launcher delegates to the exact Tiny Dept. version. Test all three with `GITHUB_REF="refs/tags/v$(node -p 'require("./package.json").version')" node scripts/publish.mjs --check` before tagging.
 
 ## Ship a release

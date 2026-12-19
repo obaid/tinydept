@@ -4,7 +4,8 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
 
 export async function serveProject(request, instance) {
-  const server = new Server({ name: pkg.name, version: pkg.version }, { capabilities: { tools: {} } })
+  const name = pkg.private ? 'tinydept' : pkg.name
+  const server = new Server({ name, version: pkg.version }, { capabilities: { tools: {} } })
   const send = (body) => request('project/mcp', { instance, ...body })
   server.setRequestHandler(ListToolsRequestSchema, () => send({ list: true }))
   server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {

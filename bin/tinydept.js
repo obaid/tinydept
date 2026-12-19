@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { spawn, execFileSync } from 'node:child_process'
 import { join, delimiter, basename, resolve } from 'node:path'
-import { readFileSync, realpathSync, existsSync, writeFileSync, unlinkSync } from 'node:fs'
+import { readFileSync, realpathSync, existsSync, writeFileSync, unlinkSync, lstatSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
@@ -54,6 +54,29 @@ function factoryRoot(checkout) {
     return checkout
   return realpathSync(main)
 }
+
+// A link to a pre-0.3.2 checkout can make npm skip the registry before
+// this program even starts. An explicit @latest can still run doctor.
+function checkLegacyLink(root) {
+  const modules = join(root, 'node_modules')
+  const legacy = join(modules, 'dev-factory')
+  if (existsSync(join(modules, '.bin/tinydept'))) return
+  try {
+    if (!lstatSync(legacy).isSymbolicLink()) return
+    const file = join(legacy, 'package.json')
+    const stat = lstatSync(file)
+    if (!stat.isFile() || stat.size > 500000) return
+    const pkg = JSON.parse(readFileSync(file, 'utf8'))
+    if (pkg.name === 'tinydept' && pkg.bin?.tinydept)
+      console.log(
+        'Launcher · An old dev-factory link can block npx tinydept. ' +
+          'Update the linked source checkout or run npx tinydept@latest.',
+      )
+  } catch {
+    // Missing or unreadable dependency metadata should not prevent other checks.
+  }
+}
+
 async function main() {
   const {
     positionals: [command = 'start', ...words],
@@ -142,6 +165,7 @@ Keep the dashboard running for run, status, logs and mcp. Ctrl+C stops the serve
         (info.docker ? 'Worker ready' : 'Worker unavailable'),
     )
     for (const r of Object.values(runners)) console.log(r.name + ' · ' + r.message)
+    checkLegacyLink(checkout)
     return
   }
   const action = ['run', 'status', 'mcp', 'logs'].includes(command)

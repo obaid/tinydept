@@ -40,7 +40,9 @@ export function storage(home, onSave) {
         r.config = upgrade(r.config)
         r.workspace ||= f.workspace
       }
-      f.runs.sort((a, b) => b.created - a.created)
+      // Batch runs can share a millisecond. Keep the newest run first for
+      // the dashboard and for "logs" with no explicit run number.
+      f.runs.sort((a, b) => b.created - a.created || b.number - a.number)
       return f
     })
   const addPage = db.prepare('INSERT INTO reference_pages VALUES(?,?,?,?)')

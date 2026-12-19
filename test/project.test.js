@@ -22,11 +22,16 @@ import {
 } from 'node:fs'
 import { parse } from 'yaml'
 import { initFolder } from '../server/project.js'
+import { stageRelease } from '../scripts/stage.mjs'
 
-test('the compatibility launcher and MCP instructions target the current Tiny Dept. release', () => {
-  const pkg = JSON.parse(readFileSync('package.json'))
+test('the compatibility launcher and MCP instructions target the current Tiny Dept. release', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'tinydept-package-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const { pkg } = stageRelease(dir)
   const compat = JSON.parse(readFileSync('compat/package.json'))
   assert.equal(pkg.name, 'tinydept')
+  assert.equal(pkg.private, undefined)
+  assert.equal(pkg.version, JSON.parse(readFileSync('package.json')).version)
   assert.equal(compat.name, 'dev-factory')
   assert.equal(compat.version, pkg.version)
   assert.equal(compat.dependencies[pkg.name], pkg.version)
@@ -139,7 +144,23 @@ test('folder CLI starts once, preserves human files, runs in worktrees and reope
     return data
   }
   writeFileSync(join(root, 'human.txt'), 'keep')
-  assert.match(cli('doctor'), /fixture-user/)
+  const legacy = join(root, 'node_modules/dev-factory')
+  mkdirSync(join(root, 'node_modules'))
+  symlinkSync(resolve('.'), legacy, 'dir')
+  assert.doesNotMatch(cli('doctor'), /old dev-factory link/)
+  rmSync(legacy)
+  mkdirSync(join(base, 'old'))
+  writeFileSync(
+    join(base, 'old/package.json'),
+    '{"name":"tinydept","bin":{"tinydept":"bin/tinydept.js"}}',
+  )
+  symlinkSync(join(base, 'old'), legacy, 'dir')
+  const diagnostic = cli('doctor')
+  assert.match(diagnostic, /fixture-user/)
+  assert.match(diagnostic, /old dev-factory link.*npx tinydept@latest/)
+  assert.ok(!existsSync(join(root, 'node_modules/.bin/tinydept')))
+  rmSync(legacy)
+  rmdirSync(join(root, 'node_modules'))
   assert.ok(!existsSync(join(root, '.factory')))
   await start()
   const index = readFileSync(join(pkg, 'dist/index.html'), 'utf8')
@@ -210,6 +231,7 @@ test('folder CLI starts once, preserves human files, runs in worktrees and reope
     new StdioClientTransport({ command: process.execPath, args: [entry, 'mcp'], cwd: nested }),
   )
   try {
+    assert.equal(client.getServerVersion().name, 'tinydept')
     const list = await client.listTools()
     assert.ok(list.tools.some((t) => t.name === 'factory_create_run'))
     const request = {

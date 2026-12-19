@@ -17,8 +17,8 @@ Replace private names, prompts, host paths, tokens and URLs with invented exampl
 Use macOS or Linux with Node.js 24, npm, Git, Bash and tar. Fork the repository, substitute your GitHub username below and create a topic branch.
 
 ```sh
-git clone https://github.com/YOUR-USERNAME/foundry.git
-cd foundry
+git clone https://github.com/YOUR-USERNAME/tinydept.git
+cd tinydept
 git switch -c docs/first-run
 npm ci
 npm run build

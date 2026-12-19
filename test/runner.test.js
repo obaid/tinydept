@@ -5,6 +5,7 @@ import { once } from 'node:events'
 import { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync, mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
+import { DatabaseSync } from 'node:sqlite'
 import { setTimeout as wait } from 'node:timers/promises'
 import { createHmac } from 'node:crypto'
 import { eventFor } from '../server/hooks.js'
@@ -343,6 +344,21 @@ test('atomic batches, project skills, MCP, credential proof and activity', async
     assert.equal(existsSync(join(work, 'state', 'jobs', rid, 'repo', '.env')), false)
     assert.ok(!(await api(path + '/' + rid + '/patch')).includes('.env'))
   }
+  // Reproduce two same-millisecond runs persisted in ascending number order.
+  await stop()
+  const db = new DatabaseSync(join(work, 'state', 'foundry.sqlite'))
+  try {
+    const update = db.prepare("UPDATE runs SET data=json_set(data, '$.created', ?) WHERE factory=?")
+    update.run(Date.now(), id)
+    db.prepare('INSERT OR REPLACE INTO runs SELECT * FROM runs WHERE id=?').run(result.ids[1])
+  } finally {
+    db.close()
+    await start()
+  }
+  assert.deepEqual(
+    (await api(id)).runs.map((r) => r.number),
+    [2, 1],
+  )
   const bad = await api(path, { prompt: 'unexpected key' })
   const r = await until(path + '/' + bad.id, 'Failed')
   assert.match(r.error, /API key source/)

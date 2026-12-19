@@ -6,6 +6,16 @@ Start with the run’s status and most recent event. Open the full run, read **C
 
 From the project root, run `npx tinydept doctor`. If the command isn't available, follow the [setup instructions](setup.md). Start the dashboard with `npx tinydept --no-open` and visit the printed address. Each project can have its own port. Confirm the repository name before creating a run.
 
+## npx cannot find tinydept
+
+If `npx tinydept` prints `tinydept: command not found` after upgrading from `dev-factory`, npm may be finding a linked copy of the old source code. This happens before the dashboard starts.
+
+1. Run `npx tinydept@latest doctor` in the project. The explicit tag asks npm for the current release.
+2. If the launcher reports an old link, run `ls -ld node_modules/dev-factory` to see which checkout it references. Update that **source checkout** to Tiny Dept. 0.3.2 or later. If you need to keep that checkout pinned, you can continue using `npx tinydept@latest` in your project.
+3. After updating the linked checkout, check `npx tinydept --version` and start `npx tinydept`. If an older dashboard is open, [restart it when idle](setup.md#check-for-updates).
+
+Leave `.factory/` in place. The launcher fix preserves your configuration, history and approvals.
+
 ## I ran npx again and still see the old version
 
 Check the terminal for **Already running**. The launcher opens the existing dashboard to avoid interrupting your agents. Select the version beside **Tiny Dept.** in the sidebar, then follow **Check for updates** in the [setup guide](setup.md). If the original server predates version reporting, the launcher shows **version unknown**. The `--version` flag reports the launcher version.

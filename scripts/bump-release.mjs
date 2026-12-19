@@ -7,7 +7,8 @@ const read = (file) => JSON.parse(readFileSync(file))
 const pkg = read('package.json')
 const lock = read('package-lock.json')
 const compat = read('compat/package.json')
-const { name, version: previous } = pkg
+const name = 'tinydept'
+const { version: previous } = pkg
 assert(
   /^\d+\.\d+\.\d+$/.test(version) && semver.valid(version) && semver.gt(version, previous),
   'Supply a higher stable version, e.g. node scripts/bump-release.mjs 0.2.4',

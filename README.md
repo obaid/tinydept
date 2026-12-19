@@ -93,7 +93,7 @@ After release, try the same refresh on the deployed board. If the right request 
 
 Existing projects need no migration. `npx @obaidahmed/foundry` and `npx dev-factory` remain available. All three commands use the same `.factory/` folder and running dashboard. To upgrade, wait for active work to finish, stop the dashboard with Ctrl+C and run `npx tinydept` in the same project. Keep your existing MCP server name and [update its command](docs/setup.md#connect-claude-code-or-codex-to-this-factory).
 
-If you installed the early 0.3.0 direct download, stop that dashboard when idle and run `npx tinydept@latest` to enable registry updates. Keep your `.factory/` folder.
+If an old `dev-factory` link causes `tinydept: command not found`, run `npx tinydept@latest` and follow the [launcher troubleshooting steps](docs/troubleshooting.md#npx-cannot-find-tinydept). The same command enables registry updates after you stop the early 0.3.0 direct download.
 
 ## Use the terminal
 

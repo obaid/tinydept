@@ -18,6 +18,9 @@ function archive(name) {
   const file = './release/' + name.replace('@', '').replace('/', '-') + '-' + version + '.tgz'
   const pkg = JSON.parse(execFileSync('tar', ['-xOf', file, 'package/package.json']))
   assert.equal(pkg.name, name)
+  assert.equal(pkg.private, undefined)
+  const command = name.split('/').at(-1)
+  assert.equal(pkg.bin[command], command === 'dev-factory' ? 'dev-factory.js' : 'bin/' + command + '.js')
   assert.equal(pkg.version, version)
   assert.equal(pkg.repository.url, 'git+https://github.com/obaid/tinydept.git')
   if (name === 'dev-factory') assert.equal(pkg.dependencies[primary], version)
