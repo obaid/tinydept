@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react'
+import React, { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Plus, Trash } from '@phosphor-icons/react'
 import AgentAvatar, { suggestName } from './AgentAvatar'
 import { Toggle } from './common'
@@ -17,6 +17,14 @@ export function teamIssue(agents) {
 export default function SetupTeam({ agents, update, differentReviewer }) {
   const [index, select] = useState(0)
   const stageField = useRef(null)
+  // Move focus as soon as React commits the new fields. Delaying it to
+  // the next animation frame can interrupt an edit in the next input.
+  const focusNew = useRef(false)
+  useLayoutEffect(() => {
+    if (!focusNew.current) return
+    focusNew.current = false
+    stageField.current?.focus()
+  }, [agents.length])
   const active = agents[index]
   const issue = teamIssue(agents)
   function edit(values) {
@@ -29,6 +37,7 @@ export default function SetupTeam({ agents, update, differentReviewer }) {
     select(to)
   }
   function add() {
+    focusNew.current = true
     update([
       ...agents,
       {
@@ -41,7 +50,6 @@ export default function SetupTeam({ agents, update, differentReviewer }) {
       },
     ])
     select(agents.length)
-    requestAnimationFrame(() => stageField.current?.focus())
   }
   return (
     <>

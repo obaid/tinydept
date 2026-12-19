@@ -129,6 +129,7 @@ async function verifySetup(custom) {
         await page.getByLabel('Stage name').fill('Discover')
         await page.getByRole('textbox', { name: /instructions/i }).fill('Find risks and propose tests.')
         await button('Add agent').click()
+        assert.ok(await page.getByLabel('Stage name').evaluate((el) => document.activeElement === el))
         assert.ok(await button('Continue').isDisabled())
         await page.getByLabel('Stage name').fill('Discover')
         await page.getByLabel('Agent name').fill('Maple')
@@ -137,6 +138,17 @@ async function verifySetup(custom) {
         await page.getByLabel('Stage name').fill('Plan')
         await button('Move agent earlier').click()
         await button('Move agent later').click()
+        assert.equal(await page.getByLabel('Stage name').inputValue(), 'Plan')
+        assert.equal(await page.getByLabel('Agent name').inputValue(), 'Maple')
+        assert.equal(
+          await page.getByRole('textbox', { name: /instructions/i }).inputValue(),
+          'Summarize risks',
+        )
+        assert.equal(
+          await button('Continue').isEnabled(),
+          true,
+          await page.locator('.setupContent').innerText(),
+        )
         await next()
         await page.getByText('Require my approval after Discover').click()
         await button('Start in Blueprint').click()
@@ -268,10 +280,7 @@ async function verifySetup(custom) {
         assert.ok(await button('Update and restart').isEnabled())
         await page.getByText('Update from the terminal').click()
         await button('Copy update command').click()
-        assert.equal(
-          await page.evaluate(() => navigator.clipboard.readText()),
-          'npx tinydept@99.10.0',
-        )
+        assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'npx tinydept@99.10.0')
         await button('Close').click()
         await page.setViewportSize({ width: 375, height: 812 })
         await button('Update available · v99.10.0').click()

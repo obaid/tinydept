@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react'
+import React, { useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
   Check,
@@ -26,7 +26,12 @@ import { blueprints } from './blueprints'
 import './setup.css'
 
 const standardSteps = [
-  ['Project', FolderOpen, 'Open your department', 'Name your factory and check the project details below.'],
+  [
+    'Project',
+    FolderOpen,
+    'Open your department',
+    'Name your factory and check the project details below.',
+  ],
   ['Agents', TerminalWindow, 'Choose your agents', 'Use an existing CLI subscription or sign in here.'],
   [
     'Pipeline',
@@ -136,13 +141,15 @@ export default function Setup({ launch, setLaunch, offline }) {
   })
   const starting = !!launch
   const heading = useRef()
+  useLayoutEffect(() => {
+    if (step !== 0 || p.shared) heading.current?.focus({ preventScroll: true })
+  }, [step, !!p.shared])
   const { motion, sound, play, toggleMotion, toggleSound } = useEffects()
   function goto(i) {
     if (i === step) return
     play(i > step ? [392, 523, 784] : [523, 392])
     setStep(i)
     window.scrollTo(0, 0)
-    if (i !== 0 || p.shared) requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }))
   }
   const [data, set] = useState({
     name: p.shared?.name || p.name,
@@ -344,8 +351,8 @@ export default function Setup({ launch, setLaunch, offline }) {
                       </label>
                       {w.isolated && !p.docker && (
                         <p className="warning">
-                          Start Docker and run <code>npx tinydept build-worker</code> before
-                          running a task.
+                          Start Docker and run <code>npx tinydept build-worker</code> before running a
+                          task.
                         </p>
                       )}
                       {shared ? (
