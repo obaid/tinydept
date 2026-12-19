@@ -2,10 +2,18 @@
 
 A stable Git tag on a commit already in `main` releases **both** public npm packages. Branch pushes and pull requests only run checks. Keep access to push version tags and edit workflows limited to release maintainers.
 
+## Before opening the repository
+
+- Confirm the project license with the owner. Check the license file, both package manifests, the lockfile and both package archives. See [GitHub’s licensing guide](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository). Review the [icon attribution](docs/images/LICENSE.txt), font licenses in `public/` and `launch/assets/`, and the generated `dist/THIRD-PARTY.md`.
+- Review the full Git history, branches, tags, release assets, Actions logs, recordings, issue and pull request history for private data or material that cannot be redistributed. Rotate any exposed credentials before launch.
+- Run [the documented checks](docs/reference/README.md#verification) on a fresh checkout. Test the installation and [practice exercise](docs/quickstart.md) from the packed archive. Check the README on GitHub and npm in both themes.
+- Review workflow permissions, branch and tag rules, forked PR handling, and the protected `npm` environment. Check the [contribution guide](CONTRIBUTING.md) and [security policy](SECURITY.md). Arrange a private reporting channel.
+- After the visibility change, [enable GitHub private vulnerability reporting](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/configure-for-a-repository), verify the reporting link as a non-maintainer and revisit npm provenance. A visibility change does not require a release tag.
+
 ## Ship a release
 
 1. Start on an up-to-date, clean `main` and run `npm ci`.
-2. Choose an unused stable version higher than both packages’ current `latest`. For example, for the next patch after 0.2.4 run `node scripts/bump-release.mjs 0.2.5`. This updates both manifests, the exact launcher dependency, the lockfile, and MCP examples.
+2. Choose an unused stable version higher than both packages’ current `latest`. Run `node scripts/bump-release.mjs X.Y.Z` with the chosen version. This updates both manifests, the exact launcher dependency, the lockfile, and MCP examples.
 3. Review `git diff`, run `npm run build && npm test`, commit the release changes and push to `main`.
 4. From the reviewed commit, push just the release tag. This starts a real public release.
 

@@ -28,7 +28,7 @@ For local account setup, status updates and private Slack delivery, follow [Conn
 
 ## Poll GitHub issues
 
-This option uses the GitHub CLI on the machine running the project. It needs access to read issues on your GitHub.com repository. No public URL, webhook secret or extra launcher is required.
+The steps below use a signed-in GitHub CLI on the machine running the project. You can instead [connect a fine-grained token](integrations.md#connect-github) for issue access and skip the CLI sign-in check. Both options require `gh` and permission to read issues on the GitHub.com repository. No public URL, webhook secret or extra launcher is required.
 
 1. From the project folder, check the Git origin and the account that will read issues. If you need to sign in, run `gh auth login` and choose GitHub.com.
 
@@ -170,7 +170,7 @@ See Slack’s [request URL verification](https://docs.slack.dev/apis/events-api/
 
 - **Pause or edit** by opening the automation row, changing **Enabled** or its settings, and selecting **Save changes**. Existing runs keep their status. Cancel a queued or waiting run separately if necessary.
 - **Remove** by disabling the sender first, then selecting **Delete automation** and confirming. A replacement has a new endpoint. Replace a leaked prompt webhook token by deleting and recreating the automation.
-- **Missing issue** — Check the repository or team and the exact GitHub label names, confirm the trigger is enabled and look under **Approvals**. For polling, run `gh auth status`, select **Check now** and check the last successful time. For signed providers, inspect the sender’s delivery log.
+- **Missing issue** — Check the repository or team and the exact GitHub label names, confirm the trigger is enabled and look under **Approvals**. For polling, use **Test connection** for a saved token or `gh auth status` for a CLI account. Select **Check now** and check the last successful time. For signed providers, inspect the sender’s delivery log.
 - **Unexpected task** — Look at its source in **Runs**. Review external intake before approving. If a trusted script retries, give the retries the same idempotency key.
 - **HTTP 204** — The endpoint received an authenticated request without a task, such as a ping or an event outside the configured scope.
 - **HTTP 400 or 403** — Check the prompt format, endpoint, enabled state, authorization header, signing variable and proxy configuration. After changing an environment variable, restart the server.

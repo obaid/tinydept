@@ -24,6 +24,7 @@ const sections = [
     'Getting started',
     [
       ['README', 'What is a factory?'],
+      ['quickstart', 'Try a practice run'],
       ['setup', 'Set up a project'],
       ['first-run', 'Your first run'],
     ],
@@ -40,9 +41,11 @@ const sections = [
     ],
   ],
   [
-    'Working as a team',
+    'Configuration and help',
     [
       ['design', 'Design your factory'],
+      ['cli', 'Terminal commands'],
+      ['maintenance', 'Project data and backups'],
       ['troubleshooting', 'Troubleshooting'],
     ],
   ],
@@ -154,8 +157,10 @@ const components = {
           {children} <ArrowUpRight size={13} />
         </a>
       )
-    const match = chapters.find((c) => c.file + '.md' === href)
-    return match ? <a href={match.url}>{children}</a> : children
+    const [file, section] = (href || '').split('#')
+    const match = chapters.find((c) => c.file + '.md' === file)
+    if (!match || (section && !match.topics.some((t) => t.id === section))) return children
+    return <a href={match.url + (section ? '#' + section : '')}>{children}</a>
   },
   table: ({ children }) => (
     <div className="mdTable">

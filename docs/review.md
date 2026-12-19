@@ -85,4 +85,4 @@ Use these questions to make your decision.
 - Does the evidence cover the latest patch and the original failure?
 - If you approve, will the next action publish anything?
 
-If you need a GitHub pull request, read [Ship and follow up](shipping.md) before choosing the approval button. **Activity** gives the timeline across runs. Open one run for its full history.
+For a local change, [apply the downloaded patch](shipping.md#apply-a-local-patch) after approval. If you need a GitHub pull request, read [Ship and follow up](shipping.md) before choosing the approval button. **Activity** gives the timeline across runs. Open one run for its full history.

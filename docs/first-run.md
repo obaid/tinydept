@@ -32,9 +32,10 @@ Open the run to see the current stage, agent and live activity. **Command activi
 
 ## When to use Advanced options
 
-Leave this section closed for an ordinary task. Open it for these three choices.
+Leave this section closed for an ordinary task. The available choices depend on your project and permissions.
 
 - **Queue multiple tasks** — Enter one independent task per line, up to 12. Each gets its own run and checkout. Attachments and blockers apply to every task. A multiline specification would become multiple runs, so use a single task for that.
+- **Review for improvements only** — In a project that allows proposals, [ask for one read-only review](review.md#ask-an-agent-to-find-the-next-task). A proposed follow-up waits in the Inbox for your approval.
 - **Run with** — Switch every stage and scorer for one run. Use **Default** or **Use stage settings** to return to the saved assignments. Batches use the factory settings.
 - **Skip optional stages** — Use this only if the team marked a stage optional and its output is unnecessary for this task.
 

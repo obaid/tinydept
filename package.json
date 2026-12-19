@@ -29,7 +29,8 @@
     "start": "node server/index.js",
     "test": "node --test test/*.test.js",
     "test:integrations": "npm run build && node test/integrations-browser.mjs",
-    "test:browser": "npm run build && node test/setup-browser.mjs && node test/update-browser.mjs && node test/browser.mjs && node test/ship-browser.mjs && node test/polling-browser.mjs && node test/guide.mjs",
+    "test:docs": "npm run build && node --test test/docs.test.js && node test/guide.mjs && node test/tutorial.mjs",
+    "test:browser": "npm run build && node test/setup-browser.mjs && node test/update-browser.mjs && node test/browser.mjs && node test/ship-browser.mjs && node test/polling-browser.mjs && node test/guide.mjs && node test/tutorial.mjs",
     "key": "node server/key.js",
     "test:verification": "node test/verification.integration.mjs",
     "test:live": "node test/live.mjs",
@@ -79,6 +80,8 @@
     "src/delivery.js",
     "src/referenceRules.js",
     "worker",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
     "README.md"
   ],
   "exports": {

@@ -4,7 +4,18 @@ Start in a Git project you trust. Your first milestone is a dashboard that point
 
 ## Prepare your machine
 
-Use macOS or Linux with Git, tar, Node.js 24 and npm. For local runs, install Claude Code or Codex. For GitHub delivery, sign in with the GitHub CLI and check that you can push to the intended repository. Docker is optional for local coding and required for isolated agents and browser previews.
+Use macOS or Linux with Git, tar, Node.js 24 and npm. For local runs, install Claude Code or Codex. For GitHub delivery, sign in with the GitHub CLI and check that you can push to the intended repository. Local coding can run without Docker. Isolated agents, mandatory test commands and previews require Docker. For a first run without Docker, [try the practice project](quickstart.md).
+
+Check your terminal before setup.
+
+```sh
+node --version
+npm --version
+git --version
+tar --version
+```
+
+For Codex, run `codex --version` and `codex login status`. For Claude Code, run `claude --version` and `claude auth status`. Only the providers you select need a working sign-in. You can complete it in the dashboard. Restart the launcher after changing your shell’s PATH.
 
 Run Foundry with `npx`. The first time, npm may ask to download `@obaidahmed/foundry`. For Docker agents, start Docker and run `npx @obaidahmed/foundry build-worker` once. The worker image and the [preview image](verification.md) serve different purposes.
 
@@ -18,7 +29,7 @@ npx @obaidahmed/foundry doctor
 npx @obaidahmed/foundry
 ```
 
-The launcher finds the Git root, prints the dashboard address and opens it. If your folder has no commit, complete the initial Git step before starting work. Keep the terminal running. You can close the browser and return to the printed address.
+The launcher finds the Git root, prints the dashboard address and opens it. **Initialize Git** creates an empty first commit if needed. Commit the files you want agents to read before you start a run. Keep the terminal running. You can close the browser and return to the printed address.
 
 ## Upgrade an existing project
 
@@ -50,8 +61,8 @@ Use the buttons on the monitor bezel to turn on sound or pause the animations. S
 1. **Project** — Check the folder, branch, GitHub repository and account. Stop if the repository points to the wrong organization.
 2. **Agents** — Choose **Local** to use your machine’s CLI sessions or **Docker** for separate profiles. Open **CLI sign-ins** and finish the provider's sign-in. Check the account shown beside each provider you intend to use. Docker needs its own sign-in even if local sign-in works.
 3. **Pipeline** — Choose **Factory loop** for the guided example. **Code change** is a shorter starting point. For **Build your own** or one of the five focused blueprints, follow [Design a custom pipeline](#design-a-custom-pipeline) below in place of steps 4 and 5. If the project already has a shared loop, review its settings instead.
-4. **Capabilities** — Include project instructions and skills you recognize. Start with only the tools the job needs. You can add integrations later.
-5. **Permissions** — For a first run, keep review after Spec and verification enabled. Choose patch-only delivery while learning, or allow draft pull requests with confirmation if you plan to test [merge dependencies](dependencies.md). Select **Start factory** to open the dashboard.
+4. **Capabilities** — Include project instructions and skills you recognize. When a test script is detected, **Require npm test in Docker before review** starts enabled on the Factory loop and Code change starters. This requires an [offline test environment](verification.md#require-tests-on-every-patch) even with local agents. For a practice run without Docker, turn it off and run your checks manually.
+5. **Permissions** — Keep both review gates on. For a GitHub origin, turn off **Allow owner-approved draft pull requests** to keep the first patch local. Confirm **Patch only**. Leave draft delivery enabled if testing [merge dependencies](dependencies.md). Select **Start factory** to open the dashboard.
 
 Check **Agents** to confirm who plans, edits and reviews. Each provider uses its own signed-in account. Subscription limits and extra usage settings still apply. Keep credentials out of tasks, files and instructions.
 
@@ -150,7 +161,7 @@ For a shared project, commit the blueprint and ignore rule together after review
 | --- | --- |
 | `.factory/factory.yaml` | Review agents, gates, delivery settings, instructions, skills and tool bindings like code. Remove secrets and private data before sharing. |
 | `.factory/.gitignore` | Commit this file with the `/.local/` rule so every checkout ignores private state. |
-| `.factory/.local/` | Never commit or copy this directory. It contains the database, run history, attachments and local working state. |
+| `.factory/.local/` | Keep this directory out of version control. It holds the database, run history, attachments and local state. Include it only in a [private backup](maintenance.md#back-up-and-restore). |
 
 From the main checkout, stage only the shared files and review the diff before committing.
 
@@ -163,15 +174,14 @@ Dashboard edits update the main checkout's YAML. Restart Foundry after editing t
 
 Ready to try it? [Create a small first run](first-run.md).
 
-
 ## Bring new GitHub issues into the Inbox
 
 From a checkout with a GitHub.com origin, run `gh auth status` to check your GitHub CLI account. Use `gh auth login` if necessary. Start `npx @obaidahmed/foundry` as usual.
 
 1. Open **Automations → New automation** and choose **GitHub issues · Local polling** as the trigger. Confirm the detected repository.
-2. Choose a check every minute, every 5 or 15 minutes, or hourly. Under **Issues to pick up**, choose **All issues** or [select specific GitHub labels](automations.md). Add optional instructions and save.
+2. Choose a check every minute, every 5 or 15 minutes, or hourly. Under **Issues to pick up**, choose **All issues** or [select specific GitHub labels](automations.md#choose-github-labels). Add optional instructions and save.
 3. Open a new issue in that repository. If filtering, add one of your selected labels. Wait for the next check or select **Check now**. In **Inbox → Approvals**, review the issue before approving or cancelling it. Agents start only after approval.
 
-The factory uses the local GitHub CLI. No public endpoint, tunnel or signing secret is required. One poller per project checks for new issues that are still open. It skips pull requests and duplicate deliveries. To send an older open issue, add a selected label after enabling the filter. It runs while the local server is running, even with the browser closed. Restarting catches up after downtime. Turning off **Enabled** skips issues created and labels applied during the pause. If a check fails, the status shows the error and the factory retries at the next interval.
+Polling uses the local GitHub CLI. You can also [connect a fine-grained token](integrations.md#connect-github) for issue access. This still requires the `gh` executable. Shipping uses your separate Git and GitHub CLI sign-ins. No public endpoint, tunnel or signing secret is required. One poller per project checks for new issues that are still open. It skips pull requests and duplicate deliveries. To send an older open issue, add a selected label after enabling the filter. It runs while the local server is running, even with the browser closed. Restarting catches up after downtime. Turning off **Enabled** skips issues created and labels applied during the pause. If a check fails, the status shows the error and the factory retries at the next interval.
 
 To switch an existing issue automation, edit its trigger and save. Stop any separate polling script first. Use **GitHub · Signed webhook** for push delivery through an existing HTTPS endpoint. Follow the [step-by-step automation guide](automations.md) to configure each trigger and test it.

@@ -23,7 +23,7 @@ The launcher finds the nearest Git root or uses the current directory outside a 
 4. Choose project instructions, Git tools and skills. The wizard lists external MCP servers by name. Connect, approve and assign their tools separately in the dashboard.
 5. Select approval gates and whether draft PRs may be authorized. Plain **Approve** keeps delivery local. Publishing requires a dedicated action.
 
-In another terminal in the project, try the following commands.
+In another terminal in the project, use the following commands. Replace the quoted text with a real task before using `run`. It queues work and can consume provider quota. Use the run number from the dashboard in place of `1`.
 
 ```sh
 npx @obaidahmed/foundry doctor
@@ -261,7 +261,9 @@ For a TLS reverse proxy, set `FOUNDRY_ORIGIN` to the exact HTTPS origin without 
 | Variable | Purpose |
 | --- | --- |
 | PORT | Loopback listener, default 4173 |
-| FOUNDRY_HOME | Absolute persistent directory, default ~/.foundry |
+| FOUNDRY_HOME | Standalone server data directory, default `~/.foundry`. The project launcher sets this to `.factory/.local/`. |
+| FOUNDRY_UPDATE_CHECK | Set to `0` to disable server update checks. This does not disable npm downloads by npx. |
+| FOUNDRY_PREVIEW_IMAGE | Local offline preview image. Defaults to `node:24-bookworm-slim`. |
 | FOUNDRY_WORKER_IMAGE | Optional operator-built Docker image with the Foundry entry script and approved tools |
 | FOUNDRY_CODEX | Absolute CLI path when codex is outside PATH |
 | FOUNDRY_CLAUDE | Absolute CLI path when claude is outside PATH |
@@ -311,6 +313,10 @@ npm run test:verification
 npm run worker:build
 npm run test:isolated
 ```
+
+For a guide-only change, run `npm run test:docs` after installing dependencies and Chromium. It checks links, opens the guide at desktop and phone widths and follows the [practice run](../quickstart.md) through patch application. The full browser suite includes the guide and tutorial. The unit suite includes the static documentation checks.
+
+Browser previews require a working browser sandbox. On Linux hosts that restrict unprivileged user namespaces, see the [CI browser setup](https://github.com/obaid/foundry/blob/main/.github/workflows/checks.yml) for a sandboxed system Chrome and a separate Playwright FFmpeg installation.
 
 The integration suite uses real temporary Git repositories and SQLite, deterministic Codex and Claude Code protocol fixtures, and a local bare Git remote with a substitute GitHub CLI. Git test transport is restricted to local files. Browser tests run a separate production build with temporary data. The tests do not use live model accounts, send provider events or open real pull requests.
 

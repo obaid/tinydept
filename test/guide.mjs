@@ -78,22 +78,41 @@ try {
       await page.setViewportSize({ width, height: 860 })
       await page.goto(url)
       await page.locator('article h1').waitFor()
-      for (const link of links) {
-        const found = link.startsWith('#')
-          ? await page.evaluate((id) => !!document.getElementById(id), link.slice(1))
-          : link.startsWith('https://')
-            ? ['docs.github.com', 'linear.app', 'docs.slack.dev'].includes(new URL(link).hostname)
-            : chapters.includes(link)
-        assert.ok(found, file + ' has broken link ' + link)
-      }
+      const expected = links.map((link) => {
+        if (link.startsWith('https://')) {
+          assert.ok(
+            ['docs.github.com', 'linear.app', 'docs.slack.dev'].includes(new URL(link).hostname),
+            link,
+          )
+          return link
+        }
+        const [target, fragment] = link.split('#')
+        if (!target) return link
+        assert.ok(chapters.includes(target), file + ' has broken link ' + link)
+        return (
+          '/docs' +
+          (target === 'README.md' ? '' : '/' + target.slice(0, -3)) +
+          (fragment ? '#' + fragment : '')
+        )
+      })
       assert.equal(await page.locator('article h1').innerText(), md.split('\n')[0].slice(2))
-      assert.equal(await page.locator('article .md a').count(), links.length)
+      const rendered = await page
+        .locator('article .md a')
+        .evaluateAll((nodes) => nodes.map((a) => a.getAttribute('href')))
+      assert.deepEqual(rendered, expected, file + ' link destinations')
       assert.ok(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         file + ' overflow at ' + width,
       )
     }
   }
+  await page.goto(base + '/docs/cli')
+  await page.locator('article').getByRole('link', { name: 'Check for updates' }).click()
+  await page.waitForURL(base + '/docs/setup#check-for-updates')
+  await page.waitForFunction(() => {
+    const box = document.querySelector('#check-for-updates')?.getBoundingClientRect()
+    return box && box.top >= 0 && box.top < innerHeight
+  })
   await page.getByRole('button', { name: 'Chapters and search' }).click()
   await nav.getByRole('link', { name: 'Your first run' }).click()
   await page.getByRole('heading', { name: 'Create your first run' }).waitFor()

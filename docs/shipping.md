@@ -18,6 +18,26 @@ Draft delivery requires a GitHub repository, a signed-in GitHub CLI with push ac
 
 If a dependent run is waiting for this PR to merge, use the factory's publishing flow so it can track the exact revision. Local approval alone leaves that dependency open.
 
+## Apply a local patch
+
+Use this path to keep a change local. If another run depends on a merged PR, use the GitHub path instead.
+
+1. In **Review changes**, confirm the files and select **Download patch**. Finish the local approval. Download again if the patch changes.
+2. In your original checkout, run `git status --short` and `git rev-parse HEAD`. Use the reviewed base revision with no unrelated staged changes or edits to tracked files. A new `.factory/` folder may be untracked after setup. Leave it alone while applying the patch. [Review the shared files separately](setup.md#what-to-commit).
+3. Choose an unused branch name and replace the example filename with the download. Check that the patch applies before changing any files.
+
+   ```sh
+   patch="$HOME/Downloads/foundry-1.patch"
+   git apply --check "$patch" &&
+   git switch -c review/run-1 &&
+   git apply --index "$patch" &&
+   git diff --cached --stat
+   ```
+
+4. Inspect `git diff --cached` and run the project’s checks. If the change is correct, commit it with a descriptive message. No push, pull request or deployment happens when you apply the patch.
+
+If Git reports a mismatch, stop. Confirm the base, the selected run and whether its changes are already present. Avoid forcing a partial patch. The [practice run](quickstart.md) walks through the full process.
+
 ## Review and merge
 
 1. Open the PR in **Inbox** or the run. Use **Refresh GitHub** and confirm the repository, target branch, reviewed changes and checks.

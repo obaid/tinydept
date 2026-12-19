@@ -4,7 +4,7 @@ A successful build can still leave a broken button. For a user-facing change, de
 
 ## Require tests on every patch
 
-1. Open **Settings → Run settings** and switch on **Require verified changes**. The standard and factory loop starters offer this by default when setup detects a test script. Existing teams can opt in. Runs already in progress keep their original settings.
+1. Open **Settings → Run settings** and switch on **Require verified changes**. The Code change and Factory loop starters enable this by default when setup detects an npm test script. Existing teams can opt in. Runs already in progress keep their original settings.
 2. In **Blueprint**, put a read-only review group immediately after the final editing group. In the factory loop this is Lens and Echo after Patch. The first reviewer checks each criterion. Every parallel reviewer can raise blocking findings.
 3. Prepare Docker as described below. Set **Required test command** to a command that exits with zero on success, such as `npm test`. Foundry runs that team command in an offline container on the staged Git files. It never takes a shell command from the agent’s plan. The image must already contain any dependencies. Set `FOUNDRY_TEST_IMAGE` on the runner to override the preview image for tests. Use a trusted local image with a non-root user, sh, sleep and tar. The time limit is three minutes. Logs include the last 10,000 characters of console output. Keep sensitive values out of tests and their output.
 4. Choose **Automatic revisions**. Two gives the implementation team two chances to correct defects before asking you. Choose **Always ask me** for manual control. A human gate on the editing group also stops automatic changes.
@@ -16,6 +16,31 @@ A successful build can still leave a broken button. For a user-facing change, de
 Failed tests, failed browser checks and blocking reviews prevent approval on that revision. Foundry sends specific findings to the editing group within the revision limit and tests the new snapshot. If all that is missing is browser evidence, it can run one supplemental check on the same revision. For a paused review, **Recheck this patch** runs tests and review again without sending the work to an editor. Describe any missing browser interaction in the feedback field first. **Request changes** returns the task to the editor. Neither action approves the work.
 
 When tests pass but a generated `click-css` or `focus-css` action fails, Foundry pauses for inspection before changing code. If the action targets the wrong element, an administrator can open **Correct generated step** on the paused or failed run. Enter a selector that matches just one control and choose **Correct and recheck**. This updates the action and its exact repeats, including after a reload. Foundry logs the edit, keeps the original evidence, and repeats the checks on the same patch. The assertions and any team-authored checks stay in place.
+
+## Prepare an offline test image
+
+For a Node project with no dependencies, start Docker and run `docker pull node:24-bookworm-slim`. The default image can run `node check.mjs` from the [practice project](quickstart.md) or an npm test script using only built-in modules. Required tests need neither a coding worker image nor a browser unless your command uses one.
+
+For a single-package project with a committed `package-lock.json`, public dependencies and no required install scripts, try this example from the project root. Review the manifests first. Only the two manifests go into the build context. Building the image uses the network. Foundry runs the tests offline.
+
+```sh
+context="$(mktemp -d)" &&
+cp package.json package-lock.json "$context/" &&
+docker build -t foundry-project-tests:1 -f - "$context" <<'DOCKER'
+FROM node:24-bookworm-slim
+WORKDIR /opt/deps
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
+DOCKER
+```
+
+Use a unique image tag for each project. Start Foundry with the image selected, stopping any existing launcher first when the project is idle.
+
+```sh
+FOUNDRY_TEST_IMAGE=foundry-project-tests:1 npx @obaidahmed/foundry
+```
+
+In **Settings → Run settings**, set **Required test command** to `ln -s /opt/deps/node_modules node_modules && npm test`. The command runs in a fresh writable `/tmp` containing the snapshot. The rest of the image is read-only. If your tests write inside `node_modules`, change the cache location or use a project-specific image. Rebuild after lockfile changes. A run that changes dependencies needs an image matching the new lockfile before its result is meaningful.
 
 ## Prepare the preview
 

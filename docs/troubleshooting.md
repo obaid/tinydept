@@ -18,7 +18,7 @@ Enter a task, finish or discard an unfinished blocker, and check any sign-in war
 
 | Status | What to check |
 | --- | --- |
-| Queued | Is the runner online? Are all slots occupied or reserved for reviews? Check **Settings → Run settings**. |
+| Queued | Is the launcher terminal still running? Are all slots occupied or reserved for reviews? Check **Settings → Run settings**. |
 | Blocked | Open **Inbox → Blocked**. Check the exact dependency condition and [the prerequisite's PR](dependencies.md). |
 | Running | Check the active agent, elapsed time and command log. A parallel group waits for all its agents. |
 | Needs answers | Submit the requested answers. A follow-up conversation by itself keeps the run paused. |
@@ -29,9 +29,15 @@ If a restart interrupted active work, inspect the run and its patch before retry
 
 ## My changes are missing
 
-Check the **Git worktree** path and base revision on the run. The factory works from committed files. Unsaved editor changes and uncommitted changes in your original folder are outside that snapshot. A completed patch stays in its own worktree until you deliberately deliver it.
+Check the **Git worktree** path and base revision on the run. The factory works from committed files. Unsaved editor changes and uncommitted changes in your original folder are outside that snapshot. A completed patch stays in its own worktree until you [apply it locally](shipping.md#apply-a-local-patch) or publish it. If your history is missing, run `npx @obaidahmed/foundry doctor` and check the folder before repeating setup. A separate clone uses separate [project data](maintenance.md).
 
 If you changed the blueprint after creating the task, the run generally keeps its original configuration. Check **Run configuration**. A new run picks up new defaults.
+
+## Required tests fail before the app starts
+
+Check **Settings → Run settings**. Setup may have enabled required tests after detecting your test script. Even local agents use Docker for this step. Start Docker and check the selected image with `docker image inspect node:24-bookworm-slim`, substituting your custom image if needed. A missing worker image in `doctor` is a separate check.
+
+For a missing module or command, the [offline snapshot](verification.md#prepare-an-offline-test-image) contains committed files and the staged patch. It cannot use your laptop’s installed dependencies or fetch new ones. Rebuild the image with the needed packages. Retry only after checking which steps will repeat.
 
 ## I can't see a video
 

@@ -1,0 +1,20 @@
+# Reporting a security issue
+
+If you suspect unauthorized access, exposure of credentials, an approval bypass or code execution outside the expected workspace, keep the details private. Avoid testing against another person's project or accounts.
+
+## Contact the maintainers
+
+1. Open the [Foundry security tab](https://github.com/obaid/foundry/security) and choose **Report a vulnerability** if available. Follow [GitHub’s private reporting steps](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/report-privately).
+2. If the button is unavailable, contact a maintainer privately. If you have no private contact, open an issue asking only for a private reporting channel. Leave out the affected component, impact, reproduction steps and all other details.
+3. In the private report, include the Foundry version, operating system, execution mode, expected permissions, observed impact and a minimal reproduction with synthetic data. Indicate whether the problem also occurs on the latest release if you can check safely.
+
+Never include live credentials, repository contents, original logs, private screenshots or a copy of `.factory/.local/`. Do not publish a proof of concept, issue or pull request containing vulnerability details while the report is being assessed.
+
+## Operate a local project safely
+
+- Run Foundry on a machine and repository you trust. The default loopback dashboard gives local access to administrator actions. Keep it off shared networks and public tunnels. For shared access, review [accounts and deployment](docs/reference/README.md#operators-and-deployment).
+- A worktree separates changes. Local agents still have access under your operating system account. Review project instructions, blueprints, tools, skills and incoming tasks before approving them. A connected MCP tool can act on other systems using its own permissions.
+- Use dedicated, limited credentials. Keep secrets out of prompts, attachments and committed configuration. Selected providers can receive project content. Protect [backups and local history](docs/maintenance.md) as private data.
+- Use [isolated workers](docs/reference/README.md#isolated-workers) when appropriate. Keep external actions gated and review the actual diff before delivery. Treat all projects on one runner as part of the same trust domain.
+
+If a token may have leaked, revoke it at its provider, disable affected triggers, stop affected runs and review recent activity. Preserve relevant evidence privately. Removing a secret from a file alone cannot invalidate it.
