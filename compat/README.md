@@ -1,13 +1,11 @@
-# Tiny Dept.
+# Retired dev-factory launcher
 
-`dev-factory` is the compatibility launcher for [tinydept](https://tinydept.dev). The previous `npx @obaidahmed/foundry` command also works. All three commands open the same project dashboard.
+`dev-factory` and `@obaidahmed/foundry` are deprecated. Their last public release is 0.3.3. This directory stays private and pinned for existing local links. Only [tinydept](https://tinydept.dev) receives new releases.
+
+Let active work finish, stop the old dashboard with Ctrl+C, then run this command in the same checkout.
 
 ```sh
-npx tinydept
+npx tinydept@latest
 ```
 
-Existing scripts using `npx dev-factory`, including `npx dev-factory mcp`, still work. After active work finishes, stop the old dashboard and start the updated launcher in the same project. It moves `.factory/` to `.tinydept/` with your configuration, history and pending approvals, keeping the old name as a compatibility link. New projects use only `.tinydept/`.
-
-If `npx tinydept` reports a missing command, run `npx tinydept@latest doctor`. Update any linked Tiny Dept. source checkout to 0.3.2 or later, or run the published version with `npx tinydept@latest`.
-
-For a new Claude Code or Codex MCP connection, run the dashboard in your project and configure the client to execute `npx --yes tinydept@0.3.3 mcp` in that directory. Keep the existing server name `factory`. Open **Documentation → Set up a project** in the dashboard for detailed instructions.
+Tiny Dept. [migrates your project](../docs/setup.md#upgrade-an-existing-project) and preserves your runs, settings and approvals. Replace the launcher in scripts with `npx tinydept` and [update your MCP client](../docs/setup.md#connect-claude-code-or-codex-to-this-factory).

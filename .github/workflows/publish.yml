@@ -26,28 +26,31 @@ jobs:
         with:
           node-version: 24
       - name: Require a release from main
+        id: release
         run: |
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main
-          test "${GITHUB_REF_NAME%%+ci.*}" = "v$(node -p 'require("./package.json").version')"
+          version=$(node -p 'require("./package.json").version')
+          test "${GITHUB_REF_NAME%%+ci.*}" = "v$version"
+          echo "archive=release/tinydept-$version.tgz" >> "$GITHUB_OUTPUT"
       - run: npm ci
       - run: npm run build
-      - name: Pack all three launchers and check release metadata
+      - name: Pack tinydept and check release metadata
         run: |
           node scripts/pack.mjs
           node scripts/publish.mjs --check
-      - name: Install and test the archives together
+      - name: Install and test the tinydept archive
+        env:
+          ARCHIVE: ${{ steps.release.outputs.archive }}
         run: |
           cd "$(mktemp -d)"
           echo '{"private":true}' > package.json
-          npm install --ignore-scripts --no-audit --no-fund "$GITHUB_WORKSPACE"/release/*.tgz
+          npm install --ignore-scripts --no-audit --no-fund "$GITHUB_WORKSPACE/$ARCHIVE"
           version="${GITHUB_REF_NAME%%+ci.*}"
           test "$(node_modules/.bin/tinydept --version)" = "${version#v}"
-          test "$(node_modules/.bin/foundry --version)" = "${version#v}"
-          test "$(node_modules/.bin/dev-factory --version)" = "${version#v}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: packages
-          path: release/*.tgz
+          name: tinydept
+          path: ${{ steps.release.outputs.archive }}
           if-no-files-found: error
 
   publish:
@@ -68,9 +71,9 @@ jobs:
           package-manager-cache: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: packages
+          name: tinydept
           path: release
-      - name: Publish with npm trusted publishing and verify public downloads
+      - name: Publish tinydept with npm trusted publishing and verify the download
         run: |
           npm --version
           node scripts/publish.mjs --publish
@@ -85,17 +88,15 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Run each launcher from the public registry
+      - name: Run tinydept from the public registry
         run: |
-          for package in tinydept @obaidahmed/foundry dev-factory; do
-            cd "$(mktemp -d)"
-            export npm_config_cache="$PWD/cache"
-            for attempt in {1..12}; do
-              if version=$(npx --yes "$package@latest" --version) && [[ "v$version" == "${GITHUB_REF_NAME%%+ci.*}" ]]; then
-                echo "$package@latest resolved to $version"
-                break
-              fi
-              if [[ "$attempt" == 12 ]]; then exit 1; fi
-              sleep 10
-            done
+          cd "$(mktemp -d)"
+          export npm_config_cache="$PWD/cache"
+          for attempt in {1..12}; do
+            if version=$(npx --yes tinydept@latest --version) && [[ "v$version" == "${GITHUB_REF_NAME%%+ci.*}" ]]; then
+              echo "tinydept@latest resolved to $version"
+              exit 0
+            fi
+            if [[ "$attempt" == 12 ]]; then exit 1; fi
+            sleep 10
           done

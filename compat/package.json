@@ -1,7 +1,8 @@
 {
   "name": "dev-factory",
   "version": "0.3.3",
-  "description": "Compatibility launcher for tinydept, the local software factory.",
+  "private": true,
+  "description": "Retired launcher for existing local links. Use npx tinydept instead.",
   "license": "UNLICENSED",
   "type": "module",
   "engines": {
@@ -11,10 +12,6 @@
     "type": "git",
     "url": "git+https://github.com/obaid/tinydept.git",
     "directory": "compat"
-  },
-  "publishConfig": {
-    "access": "public",
-    "registry": "https://registry.npmjs.org/"
   },
   "bin": {
     "dev-factory": "dev-factory.js"

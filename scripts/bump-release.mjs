@@ -6,18 +6,16 @@ const version = process.argv[2]
 const read = (file) => JSON.parse(readFileSync(file))
 const pkg = read('package.json')
 const lock = read('package-lock.json')
-const compat = read('compat/package.json')
 const name = 'tinydept'
 const { version: previous } = pkg
 assert(
   /^\d+\.\d+\.\d+$/.test(version) && semver.valid(version) && semver.gt(version, previous),
-  'Supply a higher stable version, e.g. node scripts/bump-release.mjs 0.2.4',
+  'Supply a higher stable version, e.g. node scripts/bump-release.mjs 0.3.4',
 )
 
 const changes = new Map()
 for (const file of [
   'README.md',
-  'compat/README.md',
   'docs/reference/README.md',
   ...readdirSync('docs')
     .filter((file) => file.endsWith('.md'))
@@ -38,16 +36,13 @@ for (const file of [
       .replace('pin the MCP launcher to ' + previous, 'pin the MCP launcher to ' + version),
   )
 }
-for (const manifest of [pkg, lock, lock.packages[''], compat]) {
+for (const manifest of [pkg, lock, lock.packages['']]) {
   assert.equal(manifest.version, previous)
   manifest.version = version
 }
-assert.equal(compat.dependencies[name], previous)
-compat.dependencies[name] = version
 for (const [file, data] of Object.entries({
   'package.json': pkg,
   'package-lock.json': lock,
-  'compat/package.json': compat,
 })) {
   changes.set(file, JSON.stringify(data, null, 2) + '\n')
 }

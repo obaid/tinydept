@@ -33,11 +33,12 @@ The launcher finds the Git root, prints the dashboard address and opens it. **In
 
 ## Upgrade an existing project
 
-New projects use `.tinydept/`. Starting with version 0.3.3, the current `tinydept`, `dev-factory` and `@obaidahmed/foundry` launchers all use the same folder.
+New projects use `.tinydept/`. If you see an npm deprecation warning for `dev-factory` or `@obaidahmed/foundry`, switch to `tinydept`. Both legacy packages remain installable at their final version, 0.3.3. Only `tinydept` receives updates.
 
 1. In your main checkout, run `npx tinydept@latest doctor` to see the current project folder without moving it. If the dashboard is open, wait for active work to finish and press Ctrl+C in its terminal. Running the launcher again while the old dashboard is live reopens it and defers migration.
 2. Leave `.factory/` in place. For an extra recovery point, [back up the stopped project](maintenance.md#back-up-and-restore). Start `npx tinydept@latest` in the same checkout. It renames the entire folder to `.tinydept/`, including hidden files, uncommitted blueprint edits and the local database. The old name becomes a relative symlink to that same folder.
 3. Check an existing run and your Inbox. If you tracked the blueprint in Git, [review the move](#what-to-commit) before committing. If both folders contain independent project data, Tiny Dept. [stops without choosing a history](maintenance.md#resolve-a-folder-conflict).
+4. Replace `npx dev-factory` or `npx @obaidahmed/foundry` with `npx tinydept` in scripts and shortcuts. Keep the same arguments. If you use Claude Code or Codex, [update the MCP entry](#connect-claude-code-or-codex-to-this-factory) and restart the client.
 
 Keep the link for older scripts and pinned MCP clients on migrated projects. Launchers from 0.3.2 and earlier can reject symlinks at startup or look for an old folder in a fresh clone. Use a current version to start the dashboard and [update pinned MCP commands](#connect-claude-code-or-codex-to-this-factory) on new projects.
 
@@ -75,7 +76,7 @@ Already working in another terminal? You can ask Claude Code or Codex to check w
 
 Finish setup with `npx tinydept` and keep that terminal running. Use the same release for the dashboard and the MCP command. In **Settings → Project MCP server**, keep **Suggest** for Inbox approvals or choose **Observe** for read-only access. Tiny Dept.'s own stage agents get their tools automatically. For other sessions, configure each client once from the repository root. Initializing a factory leaves your client configuration alone.
 
-**Already connected?** Existing `npx @obaidahmed/foundry mcp` and `npx dev-factory mcp` entries still work. To upgrade, edit the existing `factory` entry in `.mcp.json` or `.codex/config.toml`. Keep the command as `npx` and set its arguments to `["--yes", "tinydept@0.3.3", "mcp"]`. Restart the client and check the tools below. A version pin keeps using that release until you change it.
+**Already connected?** If your client still runs `@obaidahmed/foundry` or `dev-factory`, edit the existing `factory` entry in `.mcp.json` or `.codex/config.toml`. Keep the command as `npx` and set its arguments to `["--yes", "tinydept@0.3.3", "mcp"]`. Restart the client and check the tools below. A version pin keeps using that release until you change it.
 
 ### Claude Code
 

@@ -11,6 +11,7 @@ import {
   cpSync,
   mkdtempSync,
   realpathSync,
+  readdirSync,
   readFileSync,
   renameSync,
   writeFileSync,
@@ -22,28 +23,30 @@ import {
 } from 'node:fs'
 import { parse } from 'yaml'
 import { initFolder } from '../server/project.js'
-import { stageRelease } from '../scripts/stage.mjs'
 
-test('the compatibility launcher and MCP instructions target the current Tiny Dept. release', (t) => {
+test('only tinydept is packed and the MCP instructions target the current release', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'tinydept-package-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
-  const { pkg } = stageRelease(dir)
-  const compat = JSON.parse(readFileSync('compat/package.json'))
+  const { version } = JSON.parse(readFileSync('package.json'))
+  const archive = 'tinydept-' + version + '.tgz'
+  execFileSync(process.execPath, ['scripts/pack.mjs', dir])
+  assert.deepEqual(readdirSync(dir), [archive])
+  const pkg = JSON.parse(execFileSync('tar', ['-xOf', join(dir, archive), 'package/package.json']))
   assert.equal(pkg.name, 'tinydept')
   assert.equal(pkg.private, undefined)
-  assert.equal(pkg.version, JSON.parse(readFileSync('package.json')).version)
-  assert.equal(compat.name, 'dev-factory')
-  assert.equal(compat.version, pkg.version)
-  assert.equal(compat.dependencies[pkg.name], pkg.version)
+  assert.equal(pkg.version, version)
+  assert.deepEqual(pkg.bin, { tinydept: 'bin/tinydept.js' })
   assert.equal(pkg.exports['./cli'], './' + pkg.bin.tinydept)
-  assert.ok(readFileSync(join('compat', compat.bin['dev-factory']), 'utf8').includes(pkg.name + '/cli'))
-  for (const path of [
-    'docs/setup.md',
-    'docs/reference/README.md',
-    'src/controls.jsx',
-    'compat/README.md',
-  ])
+  for (const path of ['docs/setup.md', 'docs/reference/README.md', 'src/controls.jsx'])
     assert.ok(readFileSync(path, 'utf8').includes(pkg.name + '@' + pkg.version), path)
+})
+
+test('the retired source launcher stays private and pinned to its final release', () => {
+  const compat = JSON.parse(readFileSync('compat/package.json'))
+  assert.equal(compat.name, 'dev-factory')
+  assert.equal(compat.private, true)
+  assert.equal(compat.version, '0.3.3')
+  assert.equal(compat.dependencies.tinydept, compat.version)
 })
 
 test('folder setup protects private state from redirects and tracking', (t) => {

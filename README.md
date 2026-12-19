@@ -91,7 +91,9 @@ After release, try the same refresh on the deployed board. If the right request 
 
 ## Upgrading from Foundry or dev-factory
 
-New projects use `.tinydept/`. To upgrade an existing project, let active work finish, stop the dashboard with Ctrl+C and start the current version of `npx tinydept` in the same checkout. It [moves the entire project folder](docs/setup.md#upgrade-an-existing-project) from `.factory/` to `.tinydept/` and leaves a compatibility link for older tools. The current `npx @obaidahmed/foundry` and `npx dev-factory` launchers open the same dashboard. Keep your existing MCP server name and [update its command](docs/setup.md#connect-claude-code-or-codex-to-this-factory).
+**Only `tinydept` receives new releases.** The deprecated `@obaidahmed/foundry` and `dev-factory` packages remain available at 0.3.3 for existing installations.
+
+Let active work finish, stop the dashboard with Ctrl+C and run `npx tinydept@latest` in the same checkout. Tiny Dept. [moves `.factory/` to `.tinydept/`](docs/setup.md#upgrade-an-existing-project), preserves your runs and settings, and leaves a compatibility link for older tools. Replace the old launcher in scripts and [update your MCP command](docs/setup.md#connect-claude-code-or-codex-to-this-factory). Keep the existing MCP server name.
 
 If an old `dev-factory` link causes `tinydept: command not found`, run `npx tinydept@latest` and follow the [launcher troubleshooting steps](docs/troubleshooting.md#npx-cannot-find-tinydept). The same command enables registry updates after you stop the early 0.3.0 direct download.
 

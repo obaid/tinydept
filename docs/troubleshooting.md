@@ -6,6 +6,10 @@ Start with the run’s status and most recent event. Open the full run, read **C
 
 From the project root, run `npx tinydept doctor`. If the command isn't available, follow the [setup instructions](setup.md). Start the dashboard with `npx tinydept --no-open` and visit the printed address. Each project can have its own port. Confirm the repository name before creating a run.
 
+## npm says the launcher is deprecated
+
+Both `dev-factory` and `@obaidahmed/foundry` stopped at 0.3.3. Your runs and settings are stored in the project. [Switch launchers in the same checkout](setup.md#upgrade-an-existing-project) and leave the data folder in place. If you still see the warning when Claude Code or Codex starts, [update its MCP entry](setup.md#connect-claude-code-or-codex-to-this-factory).
+
 ## npx cannot find tinydept
 
 If `npx tinydept` prints `tinydept: command not found` after upgrading from `dev-factory`, npm may be finding a linked copy of the old source code. This happens before the dashboard starts.

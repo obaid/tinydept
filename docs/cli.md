@@ -55,4 +55,6 @@ Open the printed run URL. Use **New run** in the dashboard instead if you need a
 | `npx tinydept build-worker` | With Docker running, build the `foundry-worker:1` agent image. Docker agents require their own sign-in. |
 | `npx tinydept install-browser` | Install Chromium and FFmpeg for [visual verification](verification.md). Prepare the separate preview image as well. |
 
-After `npm install -g tinydept`, replace `npx tinydept` with `tinydept`. Each compatibility launcher (`npx dev-factory` and `npx @obaidahmed/foundry`) accepts the same commands. To update an older running instance, see [Check for updates](setup.md#check-for-updates).
+After `npm install -g tinydept`, replace `npx tinydept` with `tinydept`. To update a running dashboard, see [Check for updates](setup.md#check-for-updates).
+
+If your scripts use `dev-factory` or `@obaidahmed/foundry`, [switch to Tiny Dept.](setup.md#upgrade-an-existing-project) to receive future releases. For example, `npx dev-factory status` becomes `npx tinydept status`.
