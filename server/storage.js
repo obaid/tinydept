@@ -7,7 +7,7 @@ import { upgrade } from './schema.js'
 import { finishDiscussion } from './inbox.js'
 
 // One scheduler owns the database. Fail fast if another process holds it.
-export function storage(home) {
+export function storage(home, onSave) {
   mkdirSync(home, { recursive: true, mode: 0o700 })
   const db = new DatabaseSync(join(home, 'foundry.sqlite'))
   db.exec(`PRAGMA locking_mode=EXCLUSIVE;
@@ -65,6 +65,7 @@ export function storage(home) {
       console.error('Persistence failure. Runner shutting down.', e)
       process.exit(1)
     }
+    onSave?.(f)
   }
   const resources = new Map(
     db

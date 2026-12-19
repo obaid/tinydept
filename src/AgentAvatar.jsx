@@ -63,14 +63,20 @@ const eyes = [
   'M4 8H6V9H7V11H5V10H4ZM9 9H10V8H12V10H11V11H9Z',
 ]
 
-export default function AgentAvatar({ name, size = 24 }) {
+export function avatarStyle(name) {
   const key = name.trim().toLowerCase()
   const preset = starters.findIndex((s) => s.toLowerCase() === key)
   let hash = 0
   for (const c of key) hash = (Math.imul(hash, 31) + c.codePointAt(0)) >>> 0
   const tint = colors[(preset < 0 ? hash : preset) % colors.length]
-  const hat = hats[(preset < 0 ? hash >>> 4 : preset) % hats.length]
+  const style = (preset < 0 ? hash >>> 4 : preset) % hats.length
   const face = eyes[(preset < 0 ? hash >>> 8 : preset) % eyes.length]
+  return { tint, style, face }
+}
+
+export default function AgentAvatar({ name, size = 24 }) {
+  const { tint, style, face } = avatarStyle(name)
+  const hat = hats[style]
   return (
     <svg
       className="bot"

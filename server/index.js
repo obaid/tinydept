@@ -1,3 +1,4 @@
+import { officeFeed } from './office.js'
 import { dashboardUpdates } from './updates.js'
 import { releases } from './releases.js'
 import { partialCost } from './usage.js'
@@ -60,7 +61,8 @@ app.use((req, res, next) => {
   next()
 })
 process.umask(0o077)
-const db = storage(home)
+const office = officeFeed()
+const db = storage(home, office.changed)
 const { factories, save } = db
 app.disable('x-powered-by')
 protect(app, port, db)
@@ -396,6 +398,7 @@ app.post('/api/factories', async (req, res) => {
   save(f)
   res.json({ id: f.id })
 })
+app.get('/api/:fid/office', office.read)
 app.get('/api/:fid', (req, res) => {
   const f = req.f
   if (f.revision && req.query.revision === f.revision) return res.json({ unchanged: true })
@@ -980,6 +983,7 @@ let closing = false
 function shutdown(reason) {
   if (closing) return
   closing = true
+  office.close()
   closePreviews()
   cancelSignIns()
   clearInterval(timer)

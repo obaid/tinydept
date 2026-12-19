@@ -6,6 +6,15 @@ From **Overview → Needs your attention**, select a run to open its Inbox threa
 
 When Triage cannot validate a quoted outcome, it tries once more in read-only mode. Look in **Activity** for the validation reason. If the request is still unclear, answer the question in **Inbox** before the next stage starts.
 
+## Watch the team work
+
+1. Open **Overview → Team office**. Desks come from your current blueprint. For teams larger than six, use the arrows to change floors. On a phone, swipe across the office.
+2. Select a teammate or the latest activity below the desks. A green **Working** badge means that agent is active in a run. Parallel reviewers finish independently. A question, approval or blocker means the run is waiting.
+3. If the agent has several assignments, choose a run number. Check the task, stage, provider and latest recorded events. Some commands take time without producing new events. An idle desk shows its last handoff when one is available.
+4. Choose **Open run** for full reports, evidence or the next decision. Opening a desk leaves the run and all approvals unchanged.
+
+If you rename a teammate during a run, the original agent stays on the floor until that assignment ends. You can pause the animation, mute sounds or collapse **Team office** while work continues.
+
 ## Decide what kind of response to give
 
 | You see | Next action | What happens |

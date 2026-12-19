@@ -2,9 +2,11 @@
 const ink = '#22243d',
   dark = '#363651',
   white = '#fff9df'
-const paint = ['#54ebbc', '#b69aff', '#6cbaff', '#ffa846', '#b8ed66', '#ff91ad']
-const shade = ['#258e84', '#7651ab', '#3875bf', '#ce5636', '#599c40', '#c74c72']
-export function office(canvas, night, reduced, acting, pet) {
+const colors = ['#54ebbc', '#b69aff', '#6cbaff', '#ffa846', '#b8ed66', '#ff91ad']
+const shades = ['#258e84', '#7651ab', '#3875bf', '#ce5636', '#599c40', '#c74c72']
+export function office(canvas, night, reduced, acting, pet, roster) {
+  const paint = colors.map((c, i) => roster?.[i]?.tint ?? c)
+  const shade = shades.map((c, i) => (roster?.[i] ? shades[roster[i].style] : c))
   const ctx = canvas.getContext('2d')
   const bg = document.createElement('canvas')
   bg.width = canvas.width
@@ -200,7 +202,9 @@ export function office(canvas, night, reduced, acting, pet) {
   for (let i = 0; i < 3; i++) box(404 + i, 112 - i * 4, 20, 5, [paint[2], white, paint[5]][i])
   g = ctx
   function agent(i, x, t, busy) {
-    let y = 68 + Math.round(Math.sin(t * 0.43 + i * 3))
+    const style = roster?.[i]?.style ?? i
+    const typing = busy || !roster
+    let y = 68 + (typing ? Math.round(Math.sin(t * 0.43 + i * 3)) : 0)
     const c = paint[i],
       s = shade[i]
     if (busy) {
@@ -216,29 +220,29 @@ export function office(canvas, night, reduced, acting, pet) {
     box(x - 8, 82, 16, 10, s)
     r(x - 6, 83, 12, 7, c)
     box(x - 3, 85, 6, 4, s)
-    let h = t % 4 < 2 ? 0 : 1
+    let h = typing && t % 4 < 2 ? 0 : 1
     for (let a of [-8, 5]) box(x + a, 87 + (a < 0 ? h : 1 - h), 6, 5, c)
     // Antennas, headset, visor, eyes
     const spike = (dx, dy = 0) => {
       r(x + dx - 1, y - 4 + dy, 2, 6, ink)
       box(x + dx - 2, y - 7 + dy, 5, 5, c)
     }
-    if (i === 0) spike(0)
-    if (i === 1 || i === 4) {
+    if (style === 0) spike(0)
+    if (style === 1 || style === 4) {
       for (let a of [-8, 5]) {
         box(x + a, y - 4, 5, 7, s)
         r(x + a + (a < 0 ? 1 : 2), y - 5, 2, 3, c)
       }
     }
-    if (i === 2) {
+    if (style === 2) {
       box(x - 7, y - 4, 14, 5, s)
       r(x - 5, y - 4, 10, 2, c)
     }
-    if (i === 3) {
+    if (style === 3) {
       spike(-7, 1)
       spike(7, 1)
     }
-    if (i === 5) {
+    if (style === 5) {
       r(x - 2, y - 3, 6, 4, ink)
       r(x + 2, y - 5, 10, 3, ink)
       r(x + 2, y - 4, 7, 2, c)
@@ -255,9 +259,9 @@ export function office(canvas, night, reduced, acting, pet) {
     for (let a of [-4, 3]) {
       const b = (t + 11 * i + 7) % 53 < 2 ? 1 : 5
       r(x + a, y + 6 + (b === 1 ? 2 : 0), 3, b, c)
-      if (b > 1 && (i === 1 || i === 5)) r(x + a + (a < 0 ? 2 : -1), y + 7, 2, 3, c)
+      if (b > 1 && (style === 1 || style === 5)) r(x + a + (a < 0 ? 2 : -1), y + 7, 2, 3, c)
     }
-    r(x + 16 + ((t >> 2) % 10), 84, 2, 1, t % 8 < 5 ? white : ink)
+    if (typing) r(x + 16 + ((t >> 2) % 10), 84, 2, 1, t % 8 < 5 ? white : ink)
     if (i % 2 === 0)
       for (let j = 0; j < 4; j++)
         r(x - 17 + Math.round(Math.sin(t / 3 + j)), 83 - j * 2, 1, 2, '#fff9dfac')
@@ -269,7 +273,19 @@ export function office(canvas, night, reduced, acting, pet) {
     if (last !== t) {
       last = t
       ctx.drawImage(bg, 0, 0)
-      for (let i = 0; i < 6; i++) agent(i, 58 + i * 80, t, acting.includes(i))
+      for (let i = 0; i < 6; i++) {
+        const x = 58 + i * 80
+        const busy = acting.includes(i)
+        if (roster && !busy) r(x + 6, 74, 18, 12, '#14203aca')
+        if (roster && !roster[i]) continue
+        agent(i, x, t, busy)
+        if (busy && roster) {
+          r(x + 6, 74, 18, 12, '#16233e')
+          for (let j = 0; j < 4; j++)
+            r(x + 8, 76 + j * 2, 3 + ((j * 4 + (t >> 1)) % 11), 1, j % 2 ? paint[i] : white)
+          r(x + 22, 87, 2, 1, t % 8 < 6 ? '#beff7e' : ink)
+        }
+      }
       r(237, 126, 39, 2, panel)
       const tail = pet ? 4 : Math.round(Math.sin(t / 4) * 2)
       box(264, 120, 11, 5, wood)

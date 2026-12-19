@@ -1,3 +1,4 @@
+import { Office } from './Office'
 import { ReleaseButton, Updates } from './Releases'
 import Appearance from './Appearance'
 import { attribution } from './attribution'
@@ -503,6 +504,7 @@ function App() {
   const building = dismissed !== f?.id && showBuilder(f, root)
   const ctx = {
     ...attribution(root.actor),
+    offline,
     building,
     dismissBuilder: () => {
       localStorage.setItem('build:' + f.id, 'dismissed')
@@ -725,12 +727,13 @@ function App() {
                     <>
                       <Attention />
                       <Metrics />
-                      <Pipeline />
+                      <Office key={f.id} />
                       <Table
                         title="Recent runs"
                         rows={f.runs.filter((r) => Date.now() - r.created < days * 86400000).slice(0, 8)}
                         recent
                       />
+                      <Pipeline />
                     </>
                   ) : page === 'Metrics' ? (
                     <Metrics expanded />

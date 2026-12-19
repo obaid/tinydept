@@ -25,10 +25,10 @@ npx tinydept
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://tinydept.dev/images/overview-dark.webp">
-  <img src="https://tinydept.dev/images/overview.webp" width="100%" alt="Tiny Dept. dashboard for the sample Relay project. Scout needs an answer, Lens and Echo are checking keyboard shortcuts in parallel, and Quill has a spec ready for review.">
+  <img src="https://tinydept.dev/images/overview.webp" width="100%" alt="Team office on the Tiny Dept. dashboard. Lens and Echo are working on two runs. Lens’s desk shows a keyboard focus task and its latest Git check.">
 </picture>
 
-*In this example, one task is waiting for an answer while two agents check another. You can review either run without switching branches.*
+*In this test project, Lens and Echo review two runs in parallel. Select a desk to see what the agent is doing on each run.*
 
 ## Quick start
 
@@ -76,6 +76,8 @@ Imagine a feedback board that forgets which request you were reading. Give the f
 | **Verify** · Lens and **Accessibility** · Echo | Two parallel reviews covering refresh behavior and keyboard focus. [Configure a browser check](docs/verification.md) to collect screenshots or video before approval. |
 | **Ship** · Comet | A change summary, rollout steps, and a rollback plan. [Apply the local patch](docs/shipping.md#apply-a-local-patch) or explicitly authorize a [draft GitHub PR](docs/shipping.md). |
 
+**See who’s working.** Open **Overview → Team office** and select a teammate. If Lens is reviewing two runs, select a run number to see its commands and checks. **Open run** takes you straight to the reports and decisions. [Follow live activity](docs/review.md#watch-the-team-work).
+
 **Make checks mandatory.** In **Settings → Run settings**, [require verified changes](docs/verification.md#require-tests-on-every-patch). Tiny Dept. plans the checks, runs the team’s tests in offline Docker, and returns blocking findings to the editor within your revision limit. Review the evidence on the exact patch before authorizing a PR. [Learn how recovery works](docs/review.md#recover-interrupted-work).
 
 After release, try the same refresh on the deployed board. If the right request opens but keyboard focus disappears, record the result and [ask for a follow-up](docs/review.md#ask-an-agent-to-find-the-next-task).
@@ -89,7 +91,7 @@ After release, try the same refresh on the deployed board. If the right request 
 
 ## Upgrading from Foundry or dev-factory
 
-Existing projects need no migration. `npx @obaidahmed/foundry` and `npx dev-factory` remain available. All three commands use the same `.factory/` folder and running dashboard. To try 0.3.0, wait for active work to finish, stop the dashboard with Ctrl+C and run `npx tinydept` in the same project. Keep your existing MCP server name and [update its command](docs/setup.md#connect-claude-code-or-codex-to-this-factory).
+Existing projects need no migration. `npx @obaidahmed/foundry` and `npx dev-factory` remain available. All three commands use the same `.factory/` folder and running dashboard. To upgrade, wait for active work to finish, stop the dashboard with Ctrl+C and run `npx tinydept` in the same project. Keep your existing MCP server name and [update its command](docs/setup.md#connect-claude-code-or-codex-to-this-factory).
 
 If you installed the early 0.3.0 direct download, stop that dashboard when idle and run `npx tinydept@latest` to enable registry updates. Keep your `.factory/` folder.
 

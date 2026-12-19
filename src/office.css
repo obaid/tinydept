@@ -1,0 +1,364 @@
+.teamOffice {
+  overflow: hidden;
+  container-type: inline-size;
+}
+.officeBar,
+.officeTitle,
+.officeTools,
+.officeIndicator,
+.officeHint,
+.deskIdentity,
+.deskTask,
+.deskAssignments,
+.officeTicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.officeBar {
+  padding: 12px 18px;
+  flex-wrap: wrap;
+  row-gap: 5px;
+}
+.officeTitle {
+  font-size: 17px;
+  letter-spacing: -0.03em;
+  font-weight: 650;
+  color: var(--ink);
+  gap: 6px;
+}
+.officeTitle svg {
+  width: 14px;
+  height: 14px;
+}
+.officeTitle[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+.officeIndicator {
+  font-size: 13px;
+  color: var(--muted);
+  gap: 6px;
+}
+.officeIndicator[data-live='true'] {
+  color: var(--positive);
+}
+.officeIndicator i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.officeTools {
+  margin-left: auto;
+  gap: 3px;
+  color: var(--soft);
+  font:
+    13px Geist,
+    sans-serif;
+}
+.officeTools button,
+.deskIdentity button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  color: inherit;
+}
+.officeTools button:hover,
+.deskIdentity button:hover {
+  background: var(--hover);
+}
+.officeTools button:disabled {
+  opacity: 0.4;
+}
+.officeScroll {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--strong-border) var(--chassis);
+  background: linear-gradient(#99d9fb, #fff0bf 28%, #e2a460 64%, #523435);
+  border-block: 1px solid var(--edge);
+}
+[data-theme='dark'] .officeScroll {
+  background: linear-gradient(#223361, #745a86 27%, #7f4f4e 66%, #221e33);
+}
+.officeFloor {
+  position: relative;
+  min-width: 770px;
+  max-width: 1280px;
+  margin: auto;
+  container-type: inline-size;
+}
+.officeFloor canvas {
+  display: block;
+  width: 100%;
+  image-rendering: pixelated;
+}
+.deskButton,
+.officeCat {
+  position: absolute;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+}
+.deskButton {
+  top: 18%;
+  height: 73%;
+  width: 14.5%;
+  color: #202537;
+  outline-offset: 2px;
+  outline-color: #202537;
+}
+.deskButton b,
+.deskButton > span,
+.officeCat span {
+  position: relative;
+  display: block;
+  max-width: 100%;
+  background: #fffae8;
+  border: 2px solid #22243d;
+  box-shadow: 0 2px #22243d;
+  border-radius: 6px;
+  line-height: 1.03;
+  padding: 2px 10px;
+  pointer-events: none;
+}
+.deskButton b {
+  font:
+    clamp(20px, 2.45cqw, 30px)/1 Terminal,
+    monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.deskButton:before {
+  content: '';
+  position: absolute;
+  top: calc(clamp(20px, 2.45cqw, 30px) + 8px);
+  border: 7px solid transparent;
+  border-top: 8px solid #22243d;
+}
+.deskButton > span {
+  font:
+    600 clamp(11px, 1.18cqw, 14px)/1.25 Geist,
+    sans-serif;
+  padding: 2px 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: #252640;
+  color: #fff4d3;
+}
+.deskButton[data-busy='true'] > span {
+  background: #bdfa83;
+  color: #142923;
+}
+.deskButton[data-paused='true'] > span {
+  background: #ffce79;
+  color: #382611;
+}
+.deskButton:is(:hover, :focus-visible, [aria-pressed='true']) b {
+  background: #ff9967;
+}
+.deskButton[data-busy='true'] b {
+  box-shadow:
+    0 2px #22243d,
+    0 0 0 4px #c3ff8b;
+}
+.deskButton:focus-visible {
+  outline: 3px dashed #fff;
+  box-shadow: 0 0 0 4px #22243d;
+}
+.officeCat {
+  top: 72%;
+  height: 18%;
+  width: 8%;
+  left: 50%;
+}
+.officeCat span {
+  font:
+    19px/1 Terminal,
+    monospace;
+  white-space: nowrap;
+  color: #22243d;
+  max-width: none;
+  translate: 0 -140%;
+}
+.officeHint,
+.officeTicker {
+  font-size: 13px;
+  color: var(--muted);
+  min-height: 48px;
+  padding: 12px 18px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.officeHint .link {
+  font-size: inherit;
+}
+.officeTicker {
+  width: 100%;
+  text-align: left;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+}
+.officeTicker strong {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 40%;
+  color: var(--ink);
+}
+.officeTicker:hover {
+  background: var(--hover);
+}
+.officeTicker svg {
+  flex-shrink: 0;
+}
+.officeTicker span {
+  font:
+    12px/1.4 ui-monospace,
+    monospace;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.deskDetails {
+  padding: 17px 20px 20px;
+  display: grid;
+  gap: 14px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.deskIdentity {
+  color: var(--muted);
+  font-size: 13px;
+}
+.deskIdentity svg,
+.deskIdentity button {
+  flex-shrink: 0;
+}
+.deskIdentity strong {
+  font-size: 17px;
+  color: var(--ink);
+}
+.deskIdentity button {
+  margin-left: auto;
+}
+.deskAssignments {
+  overflow: auto;
+  padding: 3px;
+  gap: 6px;
+}
+.deskAssignments button {
+  white-space: nowrap;
+  font-size: 13px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--edge);
+  background: var(--control);
+}
+.deskAssignments [aria-pressed='true'] {
+  background: var(--accent-bg);
+  border-color: var(--accent-edge);
+  color: var(--lime);
+}
+.deskTask {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.deskTask strong {
+  display: block;
+  font-weight: 600;
+  font-size: 16px;
+}
+.deskTask small {
+  text-transform: uppercase;
+  color: var(--muted);
+  font:
+    600 11px Geist,
+    sans-serif;
+  letter-spacing: 0.08em;
+}
+.deskTask .btn {
+  font-size: 13px;
+}
+.deskDetails p {
+  margin: 0;
+}
+.deskLog {
+  list-style: none;
+  background: var(--field);
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  margin: 0;
+  padding: 6px 13px;
+  max-height: 205px;
+  overflow: auto;
+}
+.deskLog li {
+  display: grid;
+  grid-template-columns: 92px 80px 1fr;
+  gap: 8px;
+  align-items: baseline;
+  color: var(--muted);
+  font-size: 12px;
+  padding: 6px 0;
+}
+.deskLog li + li {
+  border-top: 1px solid var(--edge);
+}
+.deskLog time {
+  font-variant-numeric: tabular-nums;
+}
+.deskLog span {
+  color: var(--lime);
+  text-transform: capitalize;
+}
+.deskLog code {
+  font:
+    12px/1.5 ui-monospace,
+    monospace;
+  color: var(--soft);
+  background: none;
+  padding: 0;
+  border: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@container (max-width:550px) {
+  .officeBar,
+  .officeHint,
+  .officeTicker,
+  .deskDetails {
+    padding-inline: 12px;
+  }
+  .officeTitle {
+    font-size: 16px;
+  }
+  .officeBar {
+    gap: 6px;
+  }
+  .officeTools {
+    gap: 0;
+  }
+  .deskLog li {
+    grid-template-columns: auto 1fr;
+    gap: 4px 10px;
+  }
+  .deskLog code {
+    grid-column: 1/-1;
+  }
+  .officeHint {
+    font-size: 12px;
+  }
+  .deskTask {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

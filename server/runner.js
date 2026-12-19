@@ -261,7 +261,19 @@ async function call(r, agent, prompt, write, signal, save, bridge) {
         terminate()
       }, 1800000)
       signal.addEventListener('abort', terminate, { once: true })
+      // Coalesce bursts of streaming tool events. The normal stage completion
+      // save handles any events that arrive just before the CLI exits.
+      let activityTimer
+      function toolActivity(text) {
+        r.progress = text
+        record(r, 'tool', text, { agent: agent.name })
+        activityTimer ??= setTimeout(() => {
+          activityTimer = undefined
+          save()
+        }, 250)
+      }
       child.once('close', () => {
+        clearTimeout(activityTimer)
         clearTimeout(timeout)
         clearTimeout(forceKill)
         signal.removeEventListener('abort', terminate)
@@ -313,8 +325,7 @@ async function call(r, agent, prompt, write, signal, save, bridge) {
                 const path = String(tool.input?.file_path || tool.input?.path || '')
                   .replace(cwd(r) + '/', '')
                   .replace('/private' + cwd(r) + '/', '')
-                r.progress = ('Running ' + tool.name + ' ' + path).slice(0, 180)
-                record(r, 'tool', r.progress, { agent: agent.name })
+                toolActivity(('Running ' + tool.name + ' ' + path).slice(0, 180))
               }
           }
           if (e.type === 'result') {
@@ -328,10 +339,7 @@ async function call(r, agent, prompt, write, signal, save, bridge) {
         if (e.type === 'item.started' && item?.type === 'command_execution') {
           activity = String(item.command || 'command')
         }
-        if (activity) {
-          r.progress = 'Running ' + activity.slice(0, 150)
-          record(r, 'tool', r.progress, { agent: agent.name })
-        }
+        if (activity) toolActivity('Running ' + activity.slice(0, 150))
         if (e.type === 'error' || e.type === 'turn.failed') err = e.message || e.error?.message || err
         usage.read(e)
       })
