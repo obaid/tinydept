@@ -2,7 +2,7 @@ import semver from 'semver'
 import pkg from '../package.json' with { type: 'json' }
 
 export const currentVersion = pkg.version
-const registry = 'https://registry.npmjs.org/@obaidahmed/foundry/latest'
+const registry = 'https://registry.npmjs.org/tinydept/latest'
 const minute = 60_000
 
 // Only stable, canonical versions may appear in a suggested shell command.
@@ -37,7 +37,7 @@ export function createReleaseCheck({
       const res = await request(registry, { redirect: 'error', signal: AbortSignal.timeout(4000) })
       if (!res.ok) throw Error('Registry unavailable')
       const data = await res.json()
-      if (data.name !== pkg.name || !stable(data.version)) throw Error('Unexpected package metadata')
+      if (data.name !== 'tinydept' || !stable(data.version)) throw Error('Unexpected package metadata')
       latest = data.version
       checkedAt = now()
       failed = false
@@ -59,7 +59,7 @@ export function createReleaseCheck({
   return { state, check }
 }
 
-export const releases = createReleaseCheck()
+export const releases = createReleaseCheck(pkg.tinydeptDirect ? { disabled: true } : {})
 
 export function reopenMessage(address, identity) {
   const running = identity.version
@@ -68,12 +68,12 @@ export function reopenMessage(address, identity) {
   const target = stable(latest) && semver.gt(latest, currentVersion) ? latest : currentVersion
   const lines = [
     'Already running · ' + address,
-    'Foundry ' + (known ? 'v' + running : 'version unknown') + ' · Launcher v' + currentVersion,
+    'Tiny Dept. ' + (known ? 'v' + running : 'version unknown') + ' · Launcher v' + currentVersion,
   ]
   if (running === undefined) lines.push('An older instance is running. It predates version reporting.')
   else if (!known) lines.push('The running instance reported an unrecognized version.')
   else if (semver.lt(running, target))
-    lines.push('An older instance is running. Foundry v' + target + ' is available.')
+    lines.push('An older instance is running. Tiny Dept. v' + target + ' is available.')
   else return lines.join('\n')
   lines.push('Reopening the existing dashboard without restarting it.')
   if (identity.update && stable(latest) && known && semver.gt(latest, running)) {
@@ -82,7 +82,7 @@ export function reopenMessage(address, identity) {
   }
   lines.push(
     'To switch versions, wait for active work to finish, then press Ctrl+C in the original terminal.',
-    'From this project, run: npx @obaidahmed/foundry@' + target,
+    pkg.tinydeptDirect ? 'From this project, run: npx https://tinydept.dev/v' + currentVersion + '.tgz' : 'From this project, run: npx tinydept@' + target,
   )
   return lines.join('\n')
 }

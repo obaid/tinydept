@@ -1,4 +1,4 @@
-# Foundry • From backlog to review
+# Tiny Dept. • From backlog to review
 
 Show a solo developer how to get a batch of GitHub issues to draft PRs while keeping the release decision. The film follows a stack of printed tickets through a computer, then returns to the desk with a receipt.
 
@@ -17,6 +17,6 @@ Show a solo developer how to get a batch of GitHub issues to draft PRs while kee
 | 16–21 | Three tasks advance independently |
 | 21–27 | Human approval and the resulting draft PR |
 | 27–32 | The measured result of one ten-issue trial |
-| 32–36 | Foundry mark and npx command |
+| 32–36 | Tiny Dept. mark and tinydept.dev |
 
-Product captures use a throwaway project with local test providers. Trial counts come from the separate Foundry 0.2.7 field test, with tests run on the combined changes. No private project footage.
+Product captures use a throwaway project with local test providers. Trial counts come from the separate v0.2.7 field test, with tests run on the combined changes. No private project footage.

@@ -33,7 +33,7 @@ const env = {
   FOUNDRY_CLAUDE: resolve('test/fake-claude'),
   GH_CONFIG_DIR: join(root, 'gh-config'),
 }
-const cli = resolve(process.env.FOUNDRY_DOCS_CLI || 'bin/foundry.js')
+let cli = resolve(process.env.FOUNDRY_DOCS_CLI || 'bin/tinydept.js')
 let child, browser, page, repo
 const read = (cmd, ...args) =>
   execFileSync(cmd, args, {
@@ -68,7 +68,7 @@ try {
   repo = realpathSync(folder)
   assert.ok(repo.startsWith(root + '/'))
   assert.throws(() => read('/bin/bash', '-ec', red), /ENOENT.*result.txt/)
-  assert.equal(start, 'npx @obaidahmed/foundry doctor\nnpx @obaidahmed/foundry')
+  assert.equal(start, 'npx https://tinydept.dev/v0.3.0.tgz doctor\nnpx https://tinydept.dev/v0.3.0.tgz')
   assert.ok(run('doctor').includes(repo))
   const url = await launch()
   browser = await chromium.launch({
@@ -97,12 +97,23 @@ try {
   await gate('Spec approval')
   await click('Approve')
   await gate('Verify + Accessibility approval')
+  // Exercise an in-place upgrade while the run is still waiting on a human.
+  if (process.env.TINYDEPT_UPGRADE_CLI) {
+    const route = new URL(page.url())
+    await page.goto('about:blank')
+    await stop()
+    cli = resolve(process.env.TINYDEPT_UPGRADE_CLI)
+    await page.goto((await launch()) + route.pathname + route.search)
+    await gate('Verify + Accessibility approval')
+    assert.match(run('status'), /#1 Waiting Verify \+ Accessibility/)
+    console.log('Upgrade preserved the pending approval in the original project.')
+  }
   await click('Review changes')
   assert.match(await dialog.getByLabel('File changes', { exact: true }).innerText(), /result\.txt/)
   const pending = page.waitForEvent('download')
   await click('Download patch')
   const download = await pending
-  assert.equal(download.suggestedFilename(), 'foundry-1.patch')
+  assert.equal(download.suggestedFilename(), 'tinydept-1.patch')
   await download.saveAs(join(root, 'Downloads', download.suggestedFilename()))
   await click('Hide changes')
   await click('Approve')

@@ -6,7 +6,7 @@ export function dashboardUpdates(app, blocker, restart) {
   let phase = null
   let error =
     process.env.FOUNDRY_RESTORED === '1'
-      ? 'The update could not start. Foundry restored the previous version.'
+      ? 'The update could not start. Tiny Dept. restored the previous version.'
       : null
   if (supervised && error) releases.check()
   let writes = 0
@@ -34,7 +34,7 @@ export function dashboardUpdates(app, blocker, restart) {
     res.status(202).json({ phase, id: process.env.FOUNDRY_INSTANCE })
   })
   app.use('/api', (req, res, next) => {
-    if (phase === 'restarting') return res.status(503).json({ error: 'Foundry is restarting.' })
+    if (phase === 'restarting') return res.status(503).json({ error: 'Tiny Dept. is restarting.' })
     if (!['GET', 'HEAD'].includes(req.method)) {
       writes++
       res.once('close', () => writes--)

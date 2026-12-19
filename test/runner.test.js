@@ -128,7 +128,7 @@ test('Git pipeline gates, persisted approvals, revisions, patch isolation, scori
   assert.ok(r.cost > 0 && r.tokens > 0)
   await api(url, { action: 'publish' })
   assert.equal((await api(url)).pr, 'https://github.com/example/project/pull/1')
-  assert.equal(git('--git-dir=' + bare, 'show', 'foundry/' + id + ':result.txt'), 'Updated')
+  assert.equal(git('--git-dir=' + bare, 'show', 'tinydept/' + id + ':result.txt'), 'Updated')
   await api(url, { action: 'publish' }, 'POST', 400)
   assert.ok(!existsSync(join(repo, 'result.txt')))
   assert.equal(git('status', '--porcelain'), '')

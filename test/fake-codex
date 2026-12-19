@@ -11,7 +11,7 @@ if(prompt.includes('Task: reference fixture')){
   await checkReferences(JSON.parse(process.argv.find(a=>a.startsWith('mcp_servers.foundry.url=')).split('=')[1]),prompt)
 }
 if (prompt.includes('Read-only discussion with ')) {
-  if (!process.argv.includes('read-only') || prompt.includes('Available Foundry MCP tools')) process.exit(21)
+  if (!process.argv.includes('read-only') || prompt.includes('Available Tiny Dept. MCP tools')) process.exit(21)
   if (prompt.includes('Which scope?') && !prompt.includes('What stays?')) process.exit(22)
   if (prompt.includes('simulate interruption')) await new Promise(done=>setTimeout(done,12000))
   if (prompt.includes('follow-up only:\nfail please')) process.exit(24)

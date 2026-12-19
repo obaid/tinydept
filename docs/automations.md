@@ -37,9 +37,9 @@ The steps below use a signed-in GitHub CLI on the machine running the project. Y
    gh auth status
    ```
 
-2. Start `npx @obaidahmed/foundry` in that folder. If an older instance is still running, stop it first. Polling requires 0.1.7 or newer. Stop any previous polling script before switching.
+2. Start `npx https://tinydept.dev/v0.3.0.tgz` in that folder. If an older instance is still running, stop it first. Polling requires 0.1.7 or newer. Stop any previous polling script before switching.
 3. In **Automations → New automation**, name it **New GitHub issues**. Select **GitHub issues · Local polling** under **Trigger**. To convert an existing issue automation, edit its row and change **Trigger** instead.
-4. Check the detected owner and repository. Foundry reads the project’s origin. If the repository is wrong, correct the remote and restart the factory before continuing.
+4. Check the detected owner and repository. Tiny Dept. reads the project’s origin. If the repository is wrong, correct the remote and restart the factory before continuing.
 5. Under **Check for issues**, choose an interval of 1, 5, 15 or 60 minutes. For a first test, choose **Every minute**. Optionally add instructions such as “Ask for reproduction steps before proposing a fix.”
 6. Under **Issues to pick up**, leave **All issues** selected or choose **Specific labels**. [Choose labels](#choose-github-labels) if you want to triage issues on GitHub first.
 7. Leave **Enabled** on and select **Save changes**. Wait for **Connected** and a last-check time. Each project supports one local poller.
@@ -66,7 +66,7 @@ You can also add a selected label to an older open issue to send it to the Inbox
 Use **Webhook** only for callers you trust to start agents. Anyone who can reach this endpoint and has its bearer token can queue work.
 
 1. Select **Automations → New automation**. Enter **Trusted task webhook** and choose **Webhook**.
-2. Optionally fill **Instructions before incoming prompt**. Foundry puts that text before each incoming task. Leave it blank to pass the prompt through unchanged.
+2. Optionally fill **Instructions before incoming prompt**. Tiny Dept. puts that text before each incoming task. Leave it blank to pass the prompt through unchanged.
 3. Enable the trigger and select **Save changes**. In the saved automation, choose **Copy authenticated curl request**. You can reopen the row to copy it again.
 4. The copied command contains a secret. Keep it out of chat, source control, logs and shared terminal history. For an integration, store the token in its secret manager. To follow the terminal examples, open the copied request in a private scratch buffer. In Bash or Zsh, run this block. At the first prompt, paste just the URL after `POST`. At the second, paste only the characters after `Bearer `, without the surrounding quotes. Clear the buffer and clipboard afterward.
 
@@ -116,7 +116,7 @@ A loopback address such as `127.0.0.1` works from the factory machine. A remote 
 
 Follow this section for GitHub push delivery, Linear and Slack. Skip it for polling, schedules and trusted prompt webhooks.
 
-1. Plan a stable public HTTPS address for each trigger. For example, route `https://hooks.example.com/issues` to the single local path Foundry gives you in step 4. Each provider must be able to reach its own endpoint.
+1. Plan a stable public HTTPS address for each trigger. For example, route `https://hooks.example.com/issues` to the single local path Tiny Dept. gives you in step 4. Each provider must be able to reach its own endpoint.
 2. Choose a separate signing secret for each provider. For GitHub, generate a random secret and save it in a password manager. For Slack, use the app’s **Signing Secret**. For Linear, see the [Linear setup](#connect-linear) below if you need to create the webhook first.
 3. Load the value into the factory server’s environment **before** starting it. Use a name beginning with `FOUNDRY_HOOK_`, such as `FOUNDRY_HOOK_GITHUB`. If the dashboard is running, wait for active work to finish and restart it with the variable set. In Bash or Zsh, this example hides input while you paste the secret. Replace the variable name throughout for another provider.
 
@@ -126,7 +126,7 @@ Follow this section for GitHub push delivery, Linear and Slack. Skip it for poll
      read -rs FOUNDRY_HOOK_GITHUB
      printf '\n'
      export FOUNDRY_HOOK_GITHUB
-     npx @obaidahmed/foundry
+     npx https://tinydept.dev/v0.3.0.tgz
    )
    ```
 
@@ -139,10 +139,10 @@ Follow this section for GitHub push delivery, Linear and Slack. Skip it for poll
 
 Choose this when you have an HTTPS endpoint and want GitHub to send events immediately. Use one delivery method per repository to keep setup simple.
 
-1. Complete [signed webhook preparation](#prepare-signed-webhooks) with `FOUNDRY_HOOK_GITHUB`. In Foundry, create **GitHub issue intake**, choose **GitHub · Signed webhook**, enter the exact **Repository (owner/name)** and the variable name. Choose **All issues** or [select labels](#choose-github-labels). Save and route the endpoint.
+1. Complete [signed webhook preparation](#prepare-signed-webhooks) with `FOUNDRY_HOOK_GITHUB`. In Tiny Dept., create **GitHub issue intake**, choose **GitHub · Signed webhook**, enter the exact **Repository (owner/name)** and the variable name. Choose **All issues** or [select labels](#choose-github-labels). Save and route the endpoint.
 2. As a repository admin, open the repository’s **Settings → Webhooks → Add webhook**. Set **Payload URL** to the public URL, **Content type** to `application/json` and **Secret** to the matching secret value. Keep SSL verification enabled.
 3. Select individual events and choose **Issues**. Keep **Active** checked and save. The initial ping checks delivery and creates no task.
-4. Open a new issue and apply a selected label if filtering. Check **Recent Deliveries** in GitHub, then **Inbox → Approvals** in Foundry. With **All issues**, only opening an issue triggers intake. With **Specific labels**, opening a matching issue or adding a selected label to an open issue triggers intake. Editing or closing the issue does not approve or cancel the run.
+4. Open a new issue and apply a selected label if filtering. Check **Recent Deliveries** in GitHub, then **Inbox → Approvals** in Tiny Dept. With **All issues**, only opening an issue triggers intake. With **Specific labels**, opening a matching issue or adding a selected label to an open issue triggers intake. Editing or closing the issue does not approve or cancel the run.
 
 See [GitHub’s webhook setup](https://docs.github.com/en/webhooks/using-webhooks/creating-webhooks) and [delivery signatures](https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries).
 
@@ -150,9 +150,9 @@ See [GitHub’s webhook setup](https://docs.github.com/en/webhooks/using-webhook
 
 1. As a Linear workspace admin, open **Settings → Administration → API → Webhooks**. Choose the team and **Issues** resource. Use a dedicated HTTPS URL you control.
 2. Record the team’s internal UUID. If you need to look it up, use an authenticated Linear GraphQL client and run `query { teams { nodes { id name } } }`. Match the team name and copy its `id`. The issue prefix such as `ENG` will not match.
-3. Create the webhook and get its **Signing secret** from the webhook details. If you need the destination before Foundry has generated its path, reserve a URL on your proxy first. Keep delivery disabled during setup if available.
-4. Follow [signed webhook preparation](#prepare-signed-webhooks) with `FOUNDRY_HOOK_LINEAR`. In Foundry, name the automation **Linear issues**, choose **Linear · Signed webhook**, enter the **Team ID** and variable name, enable it and save. Route the reserved URL to the saved path. Enable delivery in Linear.
-5. Create a new issue in that team. Check **Inbox → Approvals** for its title and description. Updates, comments and other teams do not create requests. If signatures fail, check the secret and the server clock. Foundry requires a delivery timestamp within one minute.
+3. Create the webhook and get its **Signing secret** from the webhook details. If you need the destination before Tiny Dept. has generated its path, reserve a URL on your proxy first. Keep delivery disabled during setup if available.
+4. Follow [signed webhook preparation](#prepare-signed-webhooks) with `FOUNDRY_HOOK_LINEAR`. In Tiny Dept., name the automation **Linear issues**, choose **Linear · Signed webhook**, enter the **Team ID** and variable name, enable it and save. Route the reserved URL to the saved path. Enable delivery in Linear.
+5. Create a new issue in that team. Check **Inbox → Approvals** for its title and description. Updates, comments and other teams do not create requests. If signatures fail, check the secret and the server clock. Tiny Dept. requires a delivery timestamp within one minute.
 
 See [Linear’s webhook guide](https://linear.app/developers/webhooks).
 
@@ -162,7 +162,7 @@ See [Linear’s webhook guide](https://linear.app/developers/webhooks).
 2. Invite the app to your test channel. Open the channel details and copy its channel ID. Use the ID shown in the channel details, such as `C0123456789`.
 3. Follow [signed webhook preparation](#prepare-signed-webhooks) with `FOUNDRY_HOOK_SLACK`. Create **Slack mentions**, choose **Slack · Signed webhook**, enter the **Channel ID** and variable name, enable and save. Route the public URL to the saved path.
 4. In Slack’s **Event Subscriptions**, enable events and enter the public **Request URL**. Wait for verification, subscribe to the bot event `app_mention` and save. If Slack requests a reinstall, finish it before testing. A Slack app has one Events API request URL. Check existing integrations before replacing it.
-5. From a human account in the configured channel, mention the app with a task such as “@Factory check keyboard focus after clearing filters.” Check **Inbox → Approvals** for the request. Bot messages, other channels and ordinary messages without a mention are ignored. Foundry does not post a Slack reply.
+5. From a human account in the configured channel, mention the app with a task such as “@Factory check keyboard focus after clearing filters.” Check **Inbox → Approvals** for the request. Bot messages, other channels and ordinary messages without a mention are ignored. Tiny Dept. does not post a Slack reply.
 
 See Slack’s [request URL verification](https://docs.slack.dev/apis/events-api/using-http-request-urls/), [app mention event](https://docs.slack.dev/reference/events/app_mention/) and [signing secrets](https://docs.slack.dev/authentication/verifying-requests-from-slack/).
 

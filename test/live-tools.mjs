@@ -17,7 +17,7 @@ try {
     '-C',
     repo,
     '-c',
-    'user.name=Foundry',
+    'user.name=Tiny Dept.',
     '-c',
     'user.email=test@example.invalid',
     'commit',
@@ -48,7 +48,7 @@ try {
     parallel: i > 0,
     cli: i ? 'codex' : 'claude',
     instructions:
-      'Call the Foundry MCP tool t1_project_context once with project "' +
+      'Call the Tiny Dept. MCP tool t1_project_context once with project "' +
       stage +
       '". Reply with only its exact result. No other tools or file access.',
   }))

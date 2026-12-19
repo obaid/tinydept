@@ -1,6 +1,6 @@
 {
-  "name": "@obaidahmed/foundry",
-  "version": "0.2.8",
+  "name": "tinydept",
+  "version": "0.3.0",
   "description": "Run a software factory in your Git project with Claude Code or Codex, isolated worktrees, approvals and a local dashboard.",
   "license": "UNLICENSED",
   "keywords": [
@@ -13,7 +13,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/obaid/foundry.git"
+    "url": "git+https://github.com/obaid/tinydept.git"
   },
   "publishConfig": {
     "access": "public",
@@ -68,7 +68,7 @@
     "vite": "^8.4.4"
   },
   "bin": {
-    "foundry": "bin/foundry.js"
+    "tinydept": "bin/tinydept.js"
   },
   "files": [
     "bin",
@@ -85,6 +85,7 @@
     "README.md"
   ],
   "exports": {
-    "./cli": "./bin/foundry.js"
-  }
+    "./cli": "./bin/tinydept.js"
+  },
+  "homepage": "https://tinydept.dev"
 }

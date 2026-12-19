@@ -18,7 +18,7 @@ export async function connectMcp(home, row, call, signal, full = false) {
   const { endpoint, secretRef } = row
   const secret = secretRef && process.env[secretRef]
   if (secretRef && !secret) throw Error('Missing MCP credential on this runner.')
-  const client = new Client({ name: 'foundry', version: '1.0.0' })
+  const client = new Client({ name: 'tinydept', version: '1.0.0' })
   const deadline = AbortSignal.timeout(20000)
   const aborted = signal ? AbortSignal.any([signal, deadline]) : deadline
   const opts = { signal: aborted, timeout: 20000 }

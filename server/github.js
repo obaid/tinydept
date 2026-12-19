@@ -45,7 +45,7 @@ export async function readPull(f, r) {
   }))
   const matches =
     !p.isCrossRepository &&
-    p.headRefName === 'foundry/' + r.id &&
+    p.headRefName === (r.publishBranch ?? 'foundry/' + r.id) &&
     p.headRefOid === r.publishCommit &&
     p.baseRefName === r.branch
   const next = {

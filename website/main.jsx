@@ -1,0 +1,603 @@
+import React, { useEffect, useRef, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import {
+  ArrowRight,
+  ArrowUpRight,
+  CaretDown,
+  Check,
+  Copy,
+  Moon,
+  Sun,
+  Play,
+  SpeakerHigh,
+  SpeakerSlash,
+  X,
+  ArrowCounterClockwise,
+  Pause,
+} from '@phosphor-icons/react'
+import AgentAvatar from '../src/AgentAvatar'
+import { office } from './office.js'
+import './site.css'
+
+const team = [
+  [
+    'Scout',
+    'Triage',
+    'I read the issue, check for blockers and ask you about anything unclear.',
+    'Should night mode follow the system or use a manual switch?',
+  ],
+  [
+    'Quill',
+    'Specification',
+    'I turn your answers into a plan with acceptance criteria. You can stop here and change the scope.',
+    'Add a switch. Remember the choice on this device. Keep the current default.',
+  ],
+  [
+    'Patch',
+    'Implementation',
+    'I edit code in a separate Git worktree. Your current checkout stays just as you left it.',
+    'The switch is wired up. Try it here.',
+  ],
+  [
+    'Lens',
+    'Verification',
+    'I check behavior against the spec. With browser verification enabled, I can attach screenshots or a video.',
+    'I checked the switch and reloaded the page. The setting stuck.',
+  ],
+  [
+    'Echo',
+    'Accessibility',
+    'I can work alongside Lens. I check keyboard navigation, labels and focus while Lens checks behavior.',
+    'The switch has a visible focus ring and a spoken label.',
+  ],
+  [
+    'Comet',
+    'Shipping',
+    'I prepare the handoff. With publishing enabled, you can review a draft pull request before anything gets merged.',
+    'Draft PR #43 is ready for review.',
+  ],
+]
+const active = [[0], [1], [2], [3, 4], [5]]
+const download = __CLI__.slice(4)
+const tabs = [
+  ['01', 'Plan', 'Pick a workflow or build your own.', 'setup', 'Onboarding pipeline selector'],
+  [
+    '02',
+    'Build',
+    'Run independent tickets side by side.',
+    'overview',
+    'Pipeline overview and recent runs',
+  ],
+  ['03', 'Review', 'Ask a follow-up before you approve.', 'question', 'Inbox discussion with an agent'],
+]
+let audio
+function chime(notes) {
+  if (!window.AudioContext) return
+  audio ??= new AudioContext()
+  audio.resume()
+  notes.forEach((hz, i) => {
+    const at = audio.currentTime + i * 0.08,
+      o = audio.createOscillator(),
+      gain = audio.createGain()
+    o.type = 'square'
+    o.frequency.value = hz
+    gain.gain.setValueAtTime(0.024, at)
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.13)
+    o.connect(gain).connect(audio.destination)
+    o.start(at)
+    o.stop(at + 0.14)
+  })
+}
+function City() {
+  return (
+    <div className="city" aria-hidden="true">
+      <svg viewBox="0 0 640 120" preserveAspectRatio="none" shapeRendering="crispEdges">
+        {[0, 1, 2].map((layer) => (
+          <g key={layer} fill={['var(--far)', 'var(--mid)', 'var(--near)'][layer]}>
+            {Array.from({ length: 32 }, (_, i) => {
+              let x = i * 21 - 9 + layer * 3,
+                h =
+                  34 +
+                  Math.floor(17 * Math.cos(i * 3.22 + layer * 80) + 14 * Math.sin(i * 7)) +
+                  (35 * Math.abs(i - 16)) / 16 -
+                  layer * 12
+              return (
+                <g key={i} transform={'translate(' + x + ',' + (120 - h) + ')'}>
+                  <rect width="22" height="120" />
+                  <rect x="3" y="-4" height="5" width="12" />
+                  {i % 4 === 0 && <rect x="11" y="-14" width="1" height="12" />}
+                  {Array.from({ length: 32 }, (_, a) => (
+                    <rect
+                      key={a}
+                      x={2 + (a % 4) * 5}
+                      y={4 + Math.floor(a / 4) * 6}
+                      width="3"
+                      height="3"
+                      fill={(a * i) % 7 < 3 ? 'var(--lit)' : 'var(--glass)'}
+                    />
+                  ))}
+                </g>
+              )
+            })}
+          </g>
+        ))}
+      </svg>
+    </div>
+  )
+}
+const city = <City />
+function Sky() {
+  return (
+    <div className="sky" aria-hidden="true">
+      {city}
+      {[0, 1, 2, 3].map((i) => (
+        <svg key={i} viewBox="0 0 100 32" className={'cloud c' + i} shapeRendering="crispEdges">
+          <path
+            fill="var(--cloudShadow)"
+            d="M1 27h9v-6h8v-6h9V8h6V4h18v5h7v8h5v-4h12v4h6v7h11v4h7v4H1z"
+          />
+          <path
+            fill="var(--cloud)"
+            d="M0 26h9v-7h8v-6h9V6h6V1h18v5h7v8h5v-4h12v4h6v8h11v4h7v2H68v-3H47v4H0z"
+          />
+          <path fill="var(--cloudShadow)" d="M24 26v-3h9v-5h13v6H34v2zM68 21v-3h8v3z" />
+        </svg>
+      ))}
+      <svg className="birds" viewBox="0 0 45 20" shapeRendering="crispEdges" fill="#314467">
+        <path d="M0 3h4v2h4V3h4v2H9v2H3V5H0zM18 11h4v2h4v-2h4v2h-3v2h-6v-2h-3zM35 1h3v2h3V1h3v2h-2v2h-5V3h-2Z" />
+      </svg>
+    </div>
+  )
+}
+function Scene({ night, stage, select, pause, play }) {
+  const canvas = useRef(),
+    area = useRef(),
+    [pet, petCat] = useState(false),
+    timer = useRef()
+  const acting = active[stage] || []
+  useEffect(() => office(canvas.current, night, pause, acting, pet), [night, pause, stage, pet])
+  useEffect(() => () => clearTimeout(timer.current), [])
+  useEffect(() => {
+    const el = area.current
+    const i = acting.length ? acting.reduce((a, b) => a + b) / acting.length : 2.5
+    el.scrollTo({
+      left: (el.scrollWidth * (58 + 80 * i)) / 516 - el.clientWidth / 2,
+      behavior: pause ? 'instant' : 'smooth',
+    })
+  }, [stage])
+  return (
+    <div className="scene" ref={area}>
+      <div className="floor">
+        <canvas ref={canvas} width="516" height="144" aria-hidden="true" />
+        {team.map(([name, role], i) => (
+          <button
+            key={name}
+            className={'staff ' + (acting.includes(i) ? 'working' : '')}
+            style={{ left: ((51 + i * 80) * 100) / 516 + '%' }}
+            aria-label={'Meet ' + name + ', ' + role}
+            onClick={() => select(i)}
+          >
+            <span>{name}</span>
+          </button>
+        ))}
+        <button
+          className="cat"
+          aria-label="Pet the office cat"
+          onClick={() => {
+            petCat(true)
+            play([494, 740])
+            clearTimeout(timer.current)
+            timer.current = setTimeout(() => petCat(false), 2500)
+          }}
+        >
+          {pet && <span>+1 morale</span>}
+        </button>
+      </div>
+    </div>
+  )
+}
+function Demo({ stage, go, night, setNight, revision, revise, autoMode, mode }) {
+  const name = stage === 3 ? 'Lens + Echo' : team[active[stage][0]][0]
+  return (
+    <section className="ticket" aria-label="Interactive demo">
+      {stage === 4 && (
+        <div className="confetti" aria-hidden="true">
+          {Array.from({ length: 48 }, (_, i) => (
+            <em
+              key={i}
+              style={{
+                left: ((i * 37) % 100) + '%',
+                animationDelay: (i % 12) * 0.08 + 's',
+                background: ['#ff693d', '#5afac1', '#bb9aff', '#ffe775'][i % 4],
+              }}
+            />
+          ))}
+        </div>
+      )}
+      <header>
+        <span>DEMO &nbsp; / &nbsp; ISSUE #42</span>
+        <span>{stage + 1} / 5</span>
+        <button aria-label="Exit demo" onClick={() => go(-1)}>
+          <X size={18} />
+        </button>
+      </header>
+      <div className="ticketBody" aria-live="polite" aria-atomic="true" key={stage}>
+        <div className="who">
+          {active[stage].map((i) => (
+            <AgentAvatar key={i} name={team[i][0]} size={27} />
+          ))}{' '}
+          {name} · {stage === 3 ? 'Parallel checks' : team[active[stage][0]][1]}
+        </div>
+        <h2>
+          {
+            ['Add dark mode', 'Review the plan', 'Try the change', 'Ready to ship?', 'Draft PR opened!'][
+              stage
+            ]
+          }
+        </h2>
+        <p>
+          {
+            [
+              team[0][3],
+              (autoMode ? 'Start with system colors. ' : 'Keep day mode as the default. ') +
+                'Add a switch and remember your choice on this device.',
+              revision
+                ? 'I added a keyboard shortcut. Press D or try the switch.'
+                : 'I added the switch in an isolated worktree. Try it in our office.',
+              'Lens checked the saved theme. Echo checked ' +
+                (revision ? 'the D shortcut and focus ring.' : 'the label and keyboard focus.'),
+              team[5][3] + ' Nothing was sent to GitHub.',
+            ][stage]
+          }
+        </p>
+      </div>
+      <div className="choices">
+        {stage === 0 && (
+          <>
+            <button
+              onClick={() => {
+                mode(true)
+                go(1)
+              }}
+            >
+              Follow system
+            </button>
+            <button
+              className="hot"
+              onClick={() => {
+                mode(false)
+                go(1)
+              }}
+            >
+              Manual switch
+            </button>
+          </>
+        )}
+        {stage === 1 && (
+          <>
+            <button onClick={() => go(0)}>Revise</button>
+            <button
+              className="hot"
+              onClick={() => {
+                setNight(autoMode && matchMedia('(prefers-color-scheme: dark)').matches)
+                go(2)
+              }}
+            >
+              Approve plan <Check />
+            </button>
+          </>
+        )}
+        {stage === 2 && (
+          <>
+            <button onClick={() => setNight(!night)}>
+              {night ? <Sun /> : <Moon />} {night ? 'Day' : 'Night'} mode
+            </button>
+            <button className="hot" onClick={() => go(3)}>
+              Run checks <ArrowRight />
+            </button>
+          </>
+        )}
+        {stage === 3 && (
+          <>
+            {!revision && (
+              <button
+                onClick={() => {
+                  revise(true)
+                  go(2)
+                }}
+              >
+                Add shortcut
+              </button>
+            )}
+            <button className="hot" onClick={() => go(4)}>
+              Approve draft PR <Check />
+            </button>
+          </>
+        )}
+        {stage === 4 && (
+          <>
+            <button onClick={() => go(0)}>
+              <ArrowCounterClockwise /> Replay
+            </button>
+            <button className="hot" onClick={() => go(-1)}>
+              Back to office
+            </button>
+          </>
+        )}
+      </div>
+    </section>
+  )
+}
+function App() {
+  const [night, setNight] = useState(() => {
+      try {
+        return localStorage.getItem('tinydept.sky') === 'night'
+      } catch {
+        return false
+      }
+    }),
+    [sound, setSound] = useState(false),
+    [pause, setPause] = useState(matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [stage, step] = useState(-1),
+    [modal, show] = useState(null),
+    [revision, revise] = useState(false),
+    [autoMode, mode] = useState(false)
+  const [copied, setCopy] = useState(''),
+    [tab, setTab] = useState(1)
+  const entered = useRef(false),
+    dialog = useRef(),
+    timer = useRef(),
+    start = useRef(),
+    board = useRef()
+  useEffect(() => {
+    try {
+      localStorage.setItem('tinydept.sky', night ? 'night' : 'day')
+    } catch {}
+  }, [night])
+  const play = (notes = [523, 659]) => {
+    if (sound) chime(notes)
+  }
+  function go(s) {
+    entered.current = true
+    if (s !== stage) play(s === 4 ? [392, 523, 659, 784, 1047] : undefined)
+    if (s <= 0) revise(false)
+    step(s)
+  }
+  useEffect(() => {
+    if (stage < 0) {
+      if (entered.current) start.current.focus({ preventScroll: true })
+    } else board.current.querySelector('.ticket header button').focus({ preventScroll: true })
+    if (!revision || stage !== 2) return
+    const shortcut = (e) => {
+      if (!dialog.current.open && e.key === 'd' && !e.ctrlKey && !e.metaKey && !e.altKey)
+        setNight((n) => !n)
+    }
+    addEventListener('keydown', shortcut)
+    return () => removeEventListener('keydown', shortcut)
+  }, [stage, revision])
+  useEffect(() => {
+    if (modal !== null) {
+      dialog.current.showModal()
+      play()
+    }
+  }, [modal])
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(__CLI__)
+      setCopy('Copied!')
+      play([659, 880])
+    } catch {
+      show('install')
+    }
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setCopy(''), 2200)
+  }
+  return (
+    <main className={(night ? 'night ' : '') + (pause ? 'paused' : '')}>
+      <div className="hero" ref={board}>
+        <Sky />
+        <nav aria-label="Main">
+          <a href="/" className="brand">
+            <img src="/mark.svg" width="38" height="36" alt="" />
+            Tiny Dept.
+          </a>
+          <div className="navLinks">
+            <button aria-label="Launch film" className="film" onClick={() => show('film')}>
+              <Play weight="fill" /> <span>Launch film</span>
+            </button>
+            <a href="/docs">
+              Docs <ArrowUpRight weight="bold" />
+            </a>
+            <div className="tools">
+              <button
+                aria-label={sound ? 'Mute' : 'Turn on sound'}
+                title="Sound"
+                onClick={() => {
+                  if (!sound) chime([523, 659, 784])
+                  setSound(!sound)
+                }}
+              >
+                {sound ? <SpeakerHigh /> : <SpeakerSlash />}
+              </button>
+              <button
+                aria-label={night ? 'Switch to day' : 'Switch to night'}
+                title="Lighting"
+                onClick={() => {
+                  setNight(!night)
+                  play()
+                }}
+              >
+                {night ? <Sun /> : <Moon />}
+              </button>
+              <button
+                aria-label={pause ? 'Play animations' : 'Pause animations'}
+                title="Motion"
+                onClick={() => setPause(!pause)}
+              >
+                {pause ? <Play /> : <Pause />}
+              </button>
+            </div>
+          </div>
+        </nav>
+        <div className="pitch">
+          {stage === -1 ? (
+            <div className="intro">
+              <a className="eyebrow" href={download} download>
+                <i /> V{__VERSION__} &nbsp;·&nbsp; DOWNLOAD .TGZ ↓
+              </a>
+              <h1>
+                <span className="spark" aria-hidden="true" />
+                Tiny Dept<span className="dot">.</span>
+                <span className="spark" aria-hidden="true" />
+              </h1>
+              <p>
+                Your own engineering department.
+                <br />
+                From GitHub issue to pull request with Claude Code or Codex.
+              </p>
+              <div className="actions">
+                <button className="hot" ref={start} onClick={() => go(0)}>
+                  <Play weight="fill" />
+                  Play demo
+                </button>
+                <button className="cli" onClick={copy} aria-label={'Copy ' + __CLI__}>
+                  <span aria-hidden="true">❯</span>{' '}
+                  <code aria-live="polite">{copied || 'Copy install command'}</code>
+                  {copied ? <Check /> : <Copy />}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <Demo {...{ stage, go, night, setNight, revision, revise, autoMode, mode }} />
+          )}
+        </div>
+        <Scene {...{ night, stage, pause, play }} select={show} />
+        <div className="ticker">
+          <span>
+            <i />
+            {stage < 0 ? '6 agents online' : 'Demo in progress'}
+          </span>
+          <span className="hint">
+            <span className="swipe">Swipe to explore · </span>Meet the team at their desks
+          </span>
+          <a aria-label="Inside the app" href="#inside">
+            Inside the app <CaretDown weight="bold" />
+          </a>
+        </div>
+      </div>
+      <section id="inside">
+        <div className="explore">
+          <div>
+            <small>THE REAL THING &nbsp; / &nbsp; 0{tab + 1}</small>
+            <h2>
+              From your <br />
+              terminal<span>.</span>
+            </h2>
+            <p>
+              Start in a Git repo. Tiny Dept. opens a local dashboard and gives each run its own
+              worktree. You decide what ships.
+            </p>
+            <div className="tabs">
+              {tabs.map(([id, name, description], i) => (
+                <button
+                  key={name}
+                  onClick={() => {
+                    setTab(i)
+                    play()
+                  }}
+                  aria-pressed={tab === i}
+                >
+                  <b>{id}</b>{' '}
+                  <span>
+                    <strong>{name}</strong>
+                    {description}
+                  </span>
+                  <ArrowRight />
+                </button>
+              ))}
+            </div>
+            <a href="/docs/quickstart">
+              Try a practice run <ArrowUpRight />
+            </a>
+          </div>
+          <button
+            className="capture"
+            aria-label="Enlarge dashboard screenshot"
+            onClick={() => show('capture')}
+          >
+            <img src={'/images/' + tabs[tab][3] + '.webp'} loading="lazy" alt={tabs[tab][4]} />
+          </button>
+        </div>
+      </section>
+      <footer>
+        <a href="/" className="brand">
+          <img src="/mark.svg" width="36" alt="" />
+          Tiny Dept.
+        </a>
+        <a href="/docs/setup">Setup</a>
+        <a href="/docs/cli">CLI</a>
+        <a href="/docs/integrations">Integrations</a>
+        <button onClick={() => show('install')}>
+          Install <ArrowUpRight />
+        </button>
+      </footer>
+      <dialog
+        ref={dialog}
+        className={modal === 'film' || modal === 'capture' ? 'media' : ''}
+        aria-label={typeof modal === 'number' ? team[modal][0] : 'Tiny Dept.'}
+        onClose={() => show(null)}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) dialog.current.close()
+        }}
+      >
+        {modal !== null && (
+          <article>
+            <button className="close" aria-label="Close" onClick={() => dialog.current.close()}>
+              <X weight="bold" />
+            </button>
+            {modal === 'film' ? (
+              <video
+                controls
+                autoPlay
+                playsInline
+                src="/launch.mp4"
+                aria-label="Tiny Dept. launch film"
+              />
+            ) : modal === 'capture' ? (
+              <img src={'/images/' + tabs[tab][3] + '.webp'} alt={tabs[tab][4]} />
+            ) : modal === 'install' ? (
+              <>
+                <small>SETUP &nbsp; / &nbsp; V{__VERSION__}</small>
+                <h2>Clock in.</h2>
+                <p>
+                  Open a terminal in a Git repo with a commit. Use Node.js 24 and sign in to Claude Code
+                  or Codex.
+                </p>
+                <code>{__CLI__}</code>
+                <a href="/docs/setup">
+                  Setup guide <ArrowRight />
+                </a>
+                <a href={download} download>
+                  Download .tgz <ArrowRight />
+                </a>
+                <a href={download + '.sha256'}>SHA-256 checksum</a>
+              </>
+            ) : (
+              <>
+                <small>STAFF BADGE &nbsp; / &nbsp; 0{modal + 1}</small>
+                <AgentAvatar name={team[modal][0]} size={86} />
+                <h2>{team[modal][0]}</h2>
+                <b>{team[modal][1]}</b>
+                <p>{team[modal][2]}</p>
+                <button className="hot" onClick={() => show((modal + 1) % team.length)}>
+                  Meet {team[(modal + 1) % team.length][0]} <ArrowRight />
+                </button>
+              </>
+            )}
+          </article>
+        )}
+      </dialog>
+    </main>
+  )
+}
+createRoot(document.getElementById('root')).render(<App />)

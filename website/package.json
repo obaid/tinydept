@@ -1,0 +1,14 @@
+{
+  "name": "tinydept-website",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "predeploy": "node preserve.mjs",
+    "deploy": "cf deploy dist",
+    "test": "node test.mjs"
+  },
+  "devDependencies": {
+    "cf": "1.2.0"
+  }
+}

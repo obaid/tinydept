@@ -1,6 +1,6 @@
 # Try a complete run in a scratch project
 
-Try Foundry on a small local repository without connecting a GitHub remote. You’ll start with a failing check, review a one-file fix at two checkpoints, then apply the downloaded patch yourself. The run uses your coding plan. It needs neither Docker nor a model API key.
+Try Tiny Dept. on a small local repository without connecting a GitHub remote. You’ll start with a failing check, review a one-file fix at two checkpoints, then apply the downloaded patch yourself. The run uses your coding plan. It needs neither Docker nor a model API key.
 
 ## Create a practice repository
 
@@ -28,13 +28,13 @@ Run the check once. You should see `ENOENT` for `result.txt`. That missing file 
 node check.mjs
 ```
 
-## Start Foundry
+## Start Tiny Dept.
 
 In that same folder, check the project and start the dashboard. Accept the npm download if prompted. A missing GitHub connection or Docker worker is fine for this exercise.
 
 ```sh
-npx @obaidahmed/foundry doctor
-npx @obaidahmed/foundry
+npx https://tinydept.dev/v0.3.0.tgz doctor
+npx https://tinydept.dev/v0.3.0.tgz
 ```
 
 Leave this terminal running. Follow the printed address if the browser didn’t open.
@@ -60,14 +60,14 @@ Watch the stage name on the run. If an agent asks a question, open **Inbox**, an
 
 1. At **Spec approval**, check that the plan creates just one file and preserves the check. Select **Approve** if the scope is right.
 2. At **Verify + Accessibility approval**, open **Review changes**. Expect one new file, `result.txt`, with one line. If the check itself changed, use **Request changes**.
-3. Select **Download patch**. For this example, save the file as `foundry-1.patch` in your Downloads folder. Close the changes view and select **Approve** when satisfied. Wait for **Completed**.
+3. Select **Download patch**. For this example, save the file as `tinydept-1.patch` in your Downloads folder. Close the changes view and select **Approve** when satisfied. Wait for **Completed**.
 
 ## Apply the patch and prove the fix
 
 Press Ctrl+C in the launcher terminal once the run finishes. Stay in the practice repository. The agent’s work lives in its own checkout, so the original folder should still have no `result.txt`. If you saved the patch elsewhere, adjust the first line.
 
 ```sh
-patch="$HOME/Downloads/foundry-1.patch"
+patch="$HOME/Downloads/tinydept-1.patch"
 git apply --check "$patch" &&
 git apply --index "$patch" &&
 git diff --cached --stat &&
@@ -78,4 +78,4 @@ Expect one staged file and **Check passed**. The change is now in your practice 
 
 ## Return to your own project
 
-Run `npx @obaidahmed/foundry` in the practice repository again to see the saved run, or switch to a trusted project and [write your first real task](first-run.md). Each independent repository gets its own setup. For cleanup, see [managing project data](maintenance.md).
+Run `npx https://tinydept.dev/v0.3.0.tgz` in the practice repository again to see the saved run, or switch to a trusted project and [write your first real task](first-run.md). Each independent repository gets its own setup. For cleanup, see [managing project data](maintenance.md).

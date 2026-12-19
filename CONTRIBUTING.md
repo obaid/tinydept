@@ -1,4 +1,4 @@
-# Contributing to Foundry
+# Contributing to Tiny Dept.
 
 A reproducible bug report, a confusing setup step or a test for a missed case makes a useful first contribution. If the problem could expose someone's data or let someone act without permission, use [private security reporting](SECURITY.md).
 
@@ -6,7 +6,7 @@ A reproducible bug report, a confusing setup step or a test for a missed case ma
 
 Start with a small, disposable repository. The [practice run](docs/quickstart.md) gives you one file to check and two decisions to make. In an issue, include the following.
 
-- The launcher version from `npx @obaidahmed/foundry --version` and the running version from the sidebar. They can differ.
+- The launcher version from `npx https://tinydept.dev/v0.3.0.tgz --version` and the running version from the sidebar. They can differ.
 - Your OS, Node.js version, local or Docker execution, and which CLI you used.
 - What you did, what you expected, what happened and the first relevant error. For a documentation problem, include a link to the section.
 
@@ -34,7 +34,7 @@ FOUNDRY_HOME="$(mktemp -d)" PORT=4183 npm run dev
 To test project setup, build again after changes. From the source checkout, point the local launcher at a disposable Git repository, such as the one from [Create a practice repository](docs/quickstart.md#create-a-practice-repository). Stop any dashboard already running for that project first. Otherwise the launcher will reopen it.
 
 ```sh
-launcher="$PWD/bin/foundry.js"
+launcher="$PWD/bin/tinydept.js"
 cd /path/to/practice-repository
 node "$launcher" --no-open
 ```
@@ -43,7 +43,7 @@ Check the dashboard version and folder. The `npx` command in the user guide norm
 
 ## Choose checks for your change
 
-Run commands from the Foundry checkout. Review unfamiliar code, package scripts and tutorial examples before running them. Use an isolated environment without personal credentials for untrusted changes.
+Run commands from the Tiny Dept. checkout. Review unfamiliar code, package scripts and tutorial examples before running them. Use an isolated environment without personal credentials for untrusted changes.
 
 | Change | Check |
 | --- | --- |
@@ -53,7 +53,7 @@ Run commands from the Foundry checkout. Review unfamiliar code, package scripts 
 | Connected services | `npm run test:integrations` with local test providers |
 | Docker, recovery or previews | Follow the [operator test instructions](docs/reference/README.md#verification) |
 
-The [CI workflow](https://github.com/obaid/foundry/blob/main/.github/workflows/checks.yml) lists Linux dependencies. Live provider tests consume subscription usage and are optional. You do not need an npm publishing account.
+The [CI workflow](https://github.com/obaid/tinydept/blob/main/.github/workflows/checks.yml) lists Linux dependencies. Live provider tests consume subscription usage and are optional. You do not need an npm publishing account.
 
 ## Edit the guide
 
@@ -65,4 +65,4 @@ The dashboard reads chapters from `docs/*.md` at build time. Give each chapter a
 
 Keep the change focused. Include a regression test for a bug and update the relevant guide when a user-facing step changes. Mention how to reproduce the result, which checks you ran and any checks you skipped. For interface changes, include redacted evidence at desktop and mobile widths.
 
-Inspect `git diff --cached` before committing. Leave credentials, local factory data, screenshots of private projects, package archives and generated builds out of the PR. Target `main`. Version bumps and release tags belong to the [release process](https://github.com/obaid/foundry/blob/main/RELEASING.md).
+Inspect `git diff --cached` before committing. Leave credentials, local factory data, screenshots of private projects, package archives and generated builds out of the PR. Target `main`. Version bumps and release tags belong to the [release process](https://github.com/obaid/tinydept/blob/main/RELEASING.md).

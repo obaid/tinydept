@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createReleaseCheck, currentVersion, reopenMessage } from '../server/releases.js'
 
-const metadata = (version, name = '@obaidahmed/foundry') => Response.json({ name, version })
+const metadata = (version, name = 'tinydept') => Response.json({ name, version })
 test('dashboard checks are shared, rate limited and retain the last valid version on failure', async () => {
   let time = 1000,
     calls = 0
@@ -11,7 +11,7 @@ test('dashboard checks are shared, rate limited and retain the last valid versio
     now: () => time,
     request: async (url, options) => {
       calls++
-      assert.equal(url, 'https://registry.npmjs.org/@obaidahmed/foundry/latest')
+      assert.equal(url, 'https://registry.npmjs.org/tinydept/latest')
       assert.equal(options.redirect, 'error')
       assert.ok(options.signal)
       if (calls === 2) throw Error('offline')
@@ -71,10 +71,10 @@ test('reopening distinguishes legacy, older, current and newer servers and uses 
   assert.match(msg(), /version unknown/)
   assert.match(msg('0.0.1'), /older instance/)
   assert.match(msg('0.0.1'), /Ctrl\+C/)
-  assert.ok(msg('0.0.1').includes('npx @obaidahmed/foundry@' + currentVersion))
+  assert.ok(msg('0.0.1').includes('npx tinydept@' + currentVersion))
   assert.doesNotMatch(msg(currentVersion), /older instance|Ctrl\+C/)
   assert.doesNotMatch(msg('99.10.0', '99.9.0'), /older instance|Ctrl\+C/)
-  assert.match(msg('99.9.0', '99.10.0'), /npx @obaidahmed\/foundry@99\.10\.0/)
+  assert.match(msg('99.9.0', '99.10.0'), /npx tinydept@99\.10\.0/)
   assert.doesNotMatch(msg('bad\nversion', '99.0.0;bad'), /bad/)
 })
 

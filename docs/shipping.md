@@ -27,7 +27,7 @@ Use this path to keep a change local. If another run depends on a merged PR, use
 3. Choose an unused branch name and replace the example filename with the download. Check that the patch applies before changing any files.
 
    ```sh
-   patch="$HOME/Downloads/foundry-1.patch"
+   patch="$HOME/Downloads/tinydept-1.patch"
    git apply --check "$patch" &&
    git switch -c review/run-1 &&
    git apply --index "$patch" &&
@@ -41,7 +41,7 @@ If Git reports a mismatch, stop. Confirm the base, the selected run and whether 
 ## Review and merge
 
 1. Open the PR in **Inbox** or the run. Use **Refresh GitHub** and confirm the repository, target branch, reviewed changes and checks.
-2. Choose **Approve and mark ready** for a draft when satisfied. This records approval of the current revision in Foundry and marks the draft ready. GitHub's required reviewers still need to review on GitHub.
+2. Choose **Approve and mark ready** for a draft when satisfied. This records approval of the current revision in Tiny Dept. and marks the draft ready. GitHub's required reviewers still need to review on GitHub.
 3. Refresh after the checks finish. The owner can select **Squash and merge** if the repository permits it, the approved revision is current and the merge is clean. Read the confirmation. Merging may start your deployment pipeline.
 4. If a teammate merges on GitHub, refresh the run. [Dependent runs](dependencies.md) also check linked PRs while the runner is online.
 
@@ -49,7 +49,7 @@ A changed head or base can invalidate the decision. Inspect the new state before
 
 ## Verify the release
 
-Check which commit actually reached production. Foundry can recognize a successful GitHub production deployment for the merged revision. For external deployment systems, verify the revision in the deployment log before using **Confirm production release**. Include a release link or log entry.
+Check which commit actually reached production. Tiny Dept. can recognize a successful GitHub production deployment for the merged revision. For external deployment systems, verify the revision in the deployment log before using **Confirm production release**. Include a release link or log entry.
 
 Reproduce the original user journey against the deployed version. For the feedback board, open a request that is not first, refresh, then confirm the same request is selected. Check mobile and keyboard navigation too. If deployment is pending, record only the local result.
 

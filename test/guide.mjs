@@ -81,7 +81,7 @@ try {
       const expected = links.map((link) => {
         if (link.startsWith('https://')) {
           assert.ok(
-            ['docs.github.com', 'linear.app', 'docs.slack.dev'].includes(new URL(link).hostname),
+            ['docs.github.com', 'linear.app', 'docs.slack.dev', 'tinydept.dev'].includes(new URL(link).hostname),
             link,
           )
           return link

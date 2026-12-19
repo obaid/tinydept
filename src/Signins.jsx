@@ -210,7 +210,7 @@ export function Signins() {
           ? 'Keep this dialog open while you approve access. Closing it cancels a pending sign-in.'
           : docker
             ? 'Each CLI saves its login in this workspace. Anyone allowed to run tasks here can use the connected account’s quota.'
-            : 'The CLI saves its login on this machine. Foundry checks the subscription before every call.'}
+            : 'The CLI saves its login on this machine. Tiny Dept. checks the subscription before every call.'}
       </p>
     </>
   )

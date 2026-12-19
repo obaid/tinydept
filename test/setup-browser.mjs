@@ -60,7 +60,7 @@ async function verifySetup(custom) {
             0,
           )
       }
-      await check('Boot your factory')
+      await check('Open your department')
       assert.equal(await page.locator('.caseLogo img').getAttribute('src'), '/mark.svg')
       const name = page.getByLabel('Factory name')
       assert.equal(await page.locator('.terminalTitle h1 i').count(), 0)
@@ -97,7 +97,7 @@ async function verifySetup(custom) {
       await name.press('Enter')
       await check('Choose your agents')
       await button('Back').click()
-      await check('Boot your factory')
+      await check('Open your department')
       assert.equal(await name.inputValue(), 'Paper Mill')
       assert.ok(await name.evaluate((el) => el === document.activeElement))
       await page.keyboard.press('Enter')
@@ -261,7 +261,7 @@ async function verifySetup(custom) {
         assert.equal(await page.locator('aside .switch, .top .avatar').count(), 0)
         assert.equal(await page.locator('.brand img').getAttribute('src'), '/mark.svg')
         const { version } = JSON.parse(readFileSync('package.json'))
-        const badge = button('Foundry v' + version)
+        const badge = button('Tiny Dept. v' + version)
         assert.ok(await badge.evaluate((el) => el.scrollWidth <= el.clientWidth && el.clientHeight < 32))
         await badge.click()
         await page.getByText('Running v' + version, { exact: true }).waitFor()
@@ -270,7 +270,7 @@ async function verifySetup(custom) {
         await button('Copy update command').click()
         assert.equal(
           await page.evaluate(() => navigator.clipboard.readText()),
-          'npx @obaidahmed/foundry@99.10.0',
+          'npx tinydept@99.10.0',
         )
         await button('Close').click()
         await page.setViewportSize({ width: 375, height: 812 })

@@ -1252,3 +1252,12 @@
 .rosterActions button:hover {
   color: var(--bright);
 }
+.clockIn {display:flex; gap:clamp(4px,1.5vw,16px); justify-content:center; max-width:100%; margin: 0 auto 22px;}
+.clockIn span {display:grid; justify-items:center; min-width:0; gap:6px}
+.clockIn small {max-width:100%; font: 12px Mono, monospace; text-overflow:ellipsis; overflow:hidden; white-space:nowrap}
+.clockIn .bot {max-width:100%;height:auto}
+@media(prefers-reduced-motion:no-preference){
+  .onboard:not(.still) .clockIn span {animation:clockIn .32s both}
+  @keyframes clockIn {from {opacity:0; transform:translateY(8px)} to {opacity:1; transform:translateY(0)}}
+}
+@media(max-width:540px){.clockIn small {display:none}}

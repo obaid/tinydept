@@ -5,8 +5,8 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 // An explicit local MCP connection keeps both CLI clients in restricted mode.
 // No config files, executables or tool arguments come from the project.
 export async function projectTool(name, git, base, live = false) {
-  const server = new McpServer({ name: 'foundry-git', version: '1.0.0' })
-  const client = new Client({ name: 'foundry', version: '1.0.0' })
+  const server = new McpServer({ name: 'tinydept-git', version: '1.0.0' })
+  const client = new Client({ name: 'tinydept', version: '1.0.0' })
   const [a, b] = InMemoryTransport.createLinkedPair()
   const scope = live ? [] : ['--cached']
   const tools = {

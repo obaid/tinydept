@@ -8,7 +8,7 @@ export function ReleaseButton({ notice = false }) {
     open,
   } = useApp()
   if (!release || (notice && !release.available)) return null
-  const label = notice ? 'Update available · v' + release.latest : 'Foundry v' + release.current
+  const label = notice ? 'Update available · v' + release.latest : 'Tiny Dept. v' + release.current
   return (
     <button
       className={notice ? 'releaseNotice' : 'releaseVersion'}
@@ -34,7 +34,7 @@ export function Updates() {
   const { current, latest, available, checkedAt, disabled, failed, checking, canCheck, update } =
     root.release
   const [busy, setBusy] = useState(false)
-  const command = 'npx @obaidahmed/foundry@' + latest
+  const command = 'npx tinydept@' + latest
   const [request, setRequest] = useState(null)
   const [progress, setProgress] = useState('')
   const [failure, setFailure] = useState('')
@@ -77,7 +77,7 @@ export function Updates() {
           }
         }
       } catch {
-        if (!stopped) setProgress('Restarting Foundry…')
+        if (!stopped) setProgress('Restarting Tiny Dept.…')
       }
       if (stopped) return
       if (Date.now() > deadline) {
@@ -101,7 +101,7 @@ export function Updates() {
       await api('releases/check', {})
       await refresh()
     } catch {
-      notify('Couldn’t reach Foundry. Check your connection and try again.', true)
+      notify('Couldn’t reach Tiny Dept. Check your connection and try again.', true)
     } finally {
       setBusy(false)
     }
@@ -115,7 +115,7 @@ export function Updates() {
     }
   }
   return (
-    <Modal title="Foundry updates" locked={!!progress}>
+    <Modal title="Tiny Dept. updates" locked={!!progress}>
       <div className="releaseReadout">
         <img src="/mark.svg" alt="" width="38" />
         <div>
@@ -137,7 +137,7 @@ export function Updates() {
         </div>
       </div>
       {failed && (
-        <p>Foundry will retry automatically. {checkedAt && 'Showing the last successful check.'}</p>
+        <p>Tiny Dept. will retry automatically. {checkedAt && 'Showing the last successful check.'}</p>
       )}
       {!progress && (failure || update?.error) && (
         <p role="alert" className="warning">
@@ -147,7 +147,7 @@ export function Updates() {
       {progress ? (
         <div className="releaseInstalling">
           <progress aria-label="Update in progress" />
-          <small>Keep the terminal open. This page will reload when Foundry is ready.</small>
+          <small>Keep the terminal open. This page will reload when Tiny Dept. is ready.</small>
         </div>
       ) : (
         available &&
@@ -156,7 +156,7 @@ export function Updates() {
             {update && (
               <>
                 <p>
-                  Save unsent drafts first. Foundry will reload this page on the same port. Your
+                  Save unsent drafts first. Tiny Dept. will reload this page on the same port. Your
                   settings, run history and pending approvals stay in <code>.factory/</code>.
                 </p>
                 {update.blocked && update.blocked !== (failure || update.error) && (
@@ -192,7 +192,7 @@ export function Updates() {
             </details>
           </>
         ) : (
-          <p>Ask the server owner to update Foundry and restart it after active work finishes.</p>
+          <p>Ask the server owner to update Tiny Dept. and restart it after active work finishes.</p>
         ))
       )}
       {!disabled && !progress && (

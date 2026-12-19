@@ -221,7 +221,7 @@ function History({ run, detail, retry }) {
           <div key={i} className="threadNote">
             {h.approvedGroup ? <CheckCircle weight="fill" color="var(--lime)" /> : <ChatsCircle />}
             <div>
-              <b>{displayName(h.author || h.by) || 'Foundry'}</b>{' '}
+              <b>{displayName(h.author || h.by) || 'Tiny Dept.'}</b>{' '}
               {h.approvedGroup ? 'approved ' + h.approvedGroup : <Markdown>{activityText(h)}</Markdown>}
             </div>
             <Time at={h.at} />

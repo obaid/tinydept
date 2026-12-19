@@ -23,14 +23,14 @@ import {
 import { parse } from 'yaml'
 import { initFolder } from '../server/project.js'
 
-test('the compatibility launcher and MCP instructions target the current Foundry release', () => {
+test('the compatibility launcher and MCP instructions target the current Tiny Dept. release', () => {
   const pkg = JSON.parse(readFileSync('package.json'))
   const compat = JSON.parse(readFileSync('compat/package.json'))
-  assert.equal(pkg.name, '@obaidahmed/foundry')
+  assert.equal(pkg.name, 'tinydept')
   assert.equal(compat.name, 'dev-factory')
   assert.equal(compat.version, pkg.version)
   assert.equal(compat.dependencies[pkg.name], pkg.version)
-  assert.equal(pkg.exports['./cli'], './' + pkg.bin.foundry)
+  assert.equal(pkg.exports['./cli'], './' + pkg.bin.tinydept)
   assert.ok(readFileSync(join('compat', compat.bin['dev-factory']), 'utf8').includes(pkg.name + '/cli'))
   for (const path of [
     'docs/setup.md',
@@ -38,7 +38,7 @@ test('the compatibility launcher and MCP instructions target the current Foundry
     'src/controls.jsx',
     'compat/README.md',
   ])
-    assert.ok(readFileSync(path, 'utf8').includes(pkg.name + '@' + pkg.version), path)
+    assert.ok(readFileSync(path, 'utf8').includes('https://tinydept.dev/v' + pkg.version + '.tgz'), path)
 })
 
 test('folder setup protects private state from redirects and tracking', (t) => {
@@ -59,7 +59,7 @@ test('folder CLI starts once, preserves human files, runs in worktrees and reope
   const root = join(base, 'source')
   mkdirSync(root)
   // Exercise the same hidden parent directory as an npx installation.
-  const pkg = join(base, '.npm/_npx/test/node_modules/@obaidahmed/foundry')
+  const pkg = join(base, '.npm/_npx/test/node_modules/tinydept')
   mkdirSync(pkg, { recursive: true })
   for (const name of ['bin', 'server', 'package.json'])
     cpSync(resolve(name), join(pkg, name), { recursive: true })
@@ -158,7 +158,7 @@ test('folder CLI starts once, preserves human files, runs in worktrees and reope
   // Simulate an upgraded launcher on disk. The running server must retain its boot version.
   writeFileSync(join(pkg, 'package.json'), JSON.stringify({ ...running, version: '99.0.0' }))
   const warning = cli('--no-open')
-  assert.ok(warning.includes('Foundry v' + running.version + ' · Launcher v99.0.0'))
+  assert.ok(warning.includes('Tiny Dept. v' + running.version + ' · Launcher v99.0.0'))
   assert.match(warning, /older instance/)
   assert.equal(JSON.parse(readFileSync(local)).pid, child.pid)
   writeFileSync(join(pkg, 'package.json'), JSON.stringify(running))
@@ -204,7 +204,7 @@ test('folder CLI starts once, preserves human files, runs in worktrees and reope
   writeFileSync(join(privateDir, 'foundry.sqlite'), 'untouched')
   writeFileSync(join(run.worktree, '.factory/factory.yaml'), 'stale: worktree copy')
   assert.match(cliAt(nested, 'logs', '1'), /Implement/)
-  assert.ok(cliAt(nested, 'doctor').includes('Foundry · ' + root + '\n'))
+  assert.ok(cliAt(nested, 'doctor').includes('Tiny Dept. · ' + root + '\n'))
   const client = new Client({ name: 'test-client', version: '1' })
   await client.connect(
     new StdioClientTransport({ command: process.execPath, args: [entry, 'mcp'], cwd: nested }),
@@ -249,7 +249,7 @@ test('folder CLI starts once, preserves human files, runs in worktrees and reope
   const parentLocal = join(root, '.factory/.local')
   renameSync(parentLocal, join(base, 'saved-local'))
   try {
-    assert.ok(cliAt(nested, 'doctor').includes('Foundry · ' + run.worktree + '\n'))
+    assert.ok(cliAt(nested, 'doctor').includes('Tiny Dept. · ' + run.worktree + '\n'))
   } finally {
     renameSync(join(base, 'saved-local'), parentLocal)
   }

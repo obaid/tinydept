@@ -26,7 +26,7 @@ import { blueprints } from './blueprints'
 import './setup.css'
 
 const standardSteps = [
-  ['Project', FolderOpen, 'Boot your factory', 'Name your factory and check the project details below.'],
+  ['Project', FolderOpen, 'Open your department', 'Name your factory and check the project details below.'],
   ['Agents', TerminalWindow, 'Choose your agents', 'Use an existing CLI subscription or sign in here.'],
   [
     'Pipeline',
@@ -211,7 +211,7 @@ export default function Setup({ launch, setLaunch, offline }) {
             <div className="setupFrame">
               <header>
                 <div className="setupBrand">
-                  <TerminalWindow weight="bold" size={24} /> Foundry OS <span>/</span>{' '}
+                  <TerminalWindow weight="bold" size={24} /> Tiny Dept. OS <span>/</span>{' '}
                   <small>{starting ? 'System startup' : 'Setup utility'}</small>
                 </div>
                 <a href="/docs/setup" target="_blank" rel="noopener">
@@ -344,7 +344,7 @@ export default function Setup({ launch, setLaunch, offline }) {
                       </label>
                       {w.isolated && !p.docker && (
                         <p className="warning">
-                          Start Docker and run <code>npx @obaidahmed/foundry build-worker</code> before
+                          Start Docker and run <code>npx https://tinydept.dev/v0.3.0.tgz build-worker</code> before
                           running a task.
                         </p>
                       )}
@@ -571,7 +571,7 @@ export default function Setup({ launch, setLaunch, offline }) {
         <div className="monitorPanel">
           <div className="caseLogo">
             <img src="/mark.svg" alt="" />
-            Foundry
+            Tiny Dept.
           </div>
           <div className="vents" aria-hidden="true" />
           <div className="monitorControls">

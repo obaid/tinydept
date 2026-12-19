@@ -94,7 +94,7 @@ export async function stageBridge({
   const listener = createServer(async (req, res) => {
     if (req.url !== path || req.method !== 'POST' || req.headers.origin || active.aborted)
       return res.writeHead(404).end()
-    const server = new Server({ name: 'foundry', version: '1.0.0' }, { capabilities: { tools: {} } })
+    const server = new Server({ name: 'tinydept', version: '1.0.0' }, { capabilities: { tools: {} } })
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
       enableJsonResponse: true,

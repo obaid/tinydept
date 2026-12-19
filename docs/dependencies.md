@@ -10,8 +10,8 @@ A worktree is a separate working folder for a Git revision. It lets one agent ed
 2. In the dependent issue, put `Depends on #82` on its own line. You can also write `Blocked by org/repo#82` or use the full GitHub issue URL. Use the GitHub issue number here.
 3. Open **Inbox → Approvals → Review**. Check the proposed mapping. For example, issue #82 might belong to Run #4. Leave the box checked to wait for that run’s PR. To choose a different condition, uncheck it and use **Add blocker**.
 4. For a missing, ambiguous, cancelled or cross-repository match, resolve it first or explicitly ignore the suggestion and choose a manual blocker. Review that decision carefully. An ignored dependency will not hold the run.
-5. Select **Approve and wait**. Foundry saves the blockers with approval. The run stays in **Inbox → Blocked** without a checkout or an occupied slot. You can still [schedule a browser check](verification.md).
-6. Merge the prerequisite through the linked PR. Foundry checks the published revision and fetches the target branch. The dependent worktree starts from that branch once all required commits are present. A closed, unmerged PR keeps the run blocked.
+5. Select **Approve and wait**. Tiny Dept. saves the blockers with approval. The run stays in **Inbox → Blocked** without a checkout or an occupied slot. You can still [schedule a browser check](verification.md).
+6. Merge the prerequisite through the linked PR. Tiny Dept. checks the published revision and fetches the target branch. The dependent worktree starts from that branch once all required commits are present. A closed, unmerged PR keeps the run blocked.
 
 **Created** records intake. **First agent start** is when stage execution first begins. **Blocked for** counts time held by dependencies, including previous waits. A run can finish its pipeline and still have a local patch awaiting publication.
 
@@ -34,7 +34,7 @@ If the prerequisite was cancelled, choose a replacement run or use **When I conf
 3. Voting waits without creating its worktree. An unrelated dashboard task can run in the meantime. Use **Inbox → Blocked → Review blocking run** to reach auth.
 4. Review auth. The owner can choose **Approve and create draft PR** when available. Review and merge the linked PR separately. Leave the voting blocker in place.
 5. Keep the runner online. It checks about every 30 seconds. It verifies the published revision on GitHub, fetches the target branch into a private Git reference and confirms the merge is in its history.
-6. Voting becomes eligible to run. When a slot is free, Foundry creates its worktree from that verified revision and starts Triage. Your original checkout stays on its existing commit.
+6. Voting becomes eligible to run. When a slot is free, Tiny Dept. creates its worktree from that verified revision and starts Triage. Your original checkout stays on its existing commit.
 
 The voting revision may include later commits to the target branch. It must contain the verified auth merge. A closed, unmerged PR or an unexpected head commit leaves voting blocked.
 
@@ -42,7 +42,7 @@ The voting revision may include later commits to the target branch. It must cont
 
 Open **Activity** and filter for **Dependency**. Look for the scheduler's verified merge event, then open voting and check its base revision and Triage activity. For the example above, [ask Lens to record a vote](verification.md) before approving.
 
-With multiple prerequisites, every condition must clear. For merge dependencies, the target branch must contain every required merge. Foundry rejects circular dependencies. If A needs B and B needs A, extract their shared requirement into a smaller first ticket.
+With multiple prerequisites, every condition must clear. For merge dependencies, the target branch must contain every required merge. Tiny Dept. rejects circular dependencies. If A needs B and B needs A, extract their shared requirement into a smaller first ticket.
 
 ## What if work already started?
 
@@ -53,5 +53,5 @@ If the new code is essential, preserve the old run for review and create a new d
 For a local project, inspect the worktree list without changing any files.
 
 ```sh
-npx @obaidahmed/foundry worktrees
+npx https://tinydept.dev/v0.3.0.tgz worktrees
 ```

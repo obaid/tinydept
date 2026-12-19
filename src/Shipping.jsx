@@ -144,7 +144,7 @@ export function Shipping({ run: r, path, refresh }) {
                 : !open
                   ? 'PR closed'
                   : r.approval
-                    ? 'Approved in Foundry'
+                    ? 'Approved in Tiny Dept.'
                     : 'Awaiting your approval'}
           </h3>
           <p>
@@ -170,7 +170,7 @@ export function Shipping({ run: r, path, refresh }) {
           {open && !r.approval && (
             <>
               <p>
-                Approval records this revision in Foundry
+                Approval records this revision in Tiny Dept.
                 {p.draft ? ' and marks the draft ready for review' : ''}. GitHub reviews and merging are
                 separate.
               </p>
@@ -185,7 +185,7 @@ export function Shipping({ run: r, path, refresh }) {
                           num +
                           ' at ' +
                           p.head.slice(0, 10) +
-                          ' in Foundry' +
+                          ' in Tiny Dept.' +
                           (p.draft ? ' and mark ready for review' : '') +
                           '? This will leave the PR unmerged.',
                       )

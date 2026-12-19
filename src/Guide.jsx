@@ -267,11 +267,11 @@ function Navigation({ close }) {
     </nav>
   )
 }
-export default function Guide() {
+export default function Guide({website = false}) {
   const [open, toggle] = useState(false)
   const [active, setActive] = useState('')
   useEffect(() => {
-    document.title = chapter.title + ' · Foundry guide'
+    document.title = chapter.title + ' · Tiny Dept. guide'
     const elements = chapter.topics.map((t) => document.getElementById(t.id))
     const jump = () => document.getElementById(location.hash.slice(1))?.scrollIntoView()
     const track = () =>
@@ -306,11 +306,11 @@ export default function Guide() {
           </button>
           <a className="guideLogo" href="/docs">
             <img width={29} src="/mark.svg" alt="" />
-            Foundry <span>Guide</span>
+            Tiny Dept. <span>Guide</span>
           </a>
           <Appearance />
           <a className="guideDashboard" href="/">
-            Dashboard <ArrowUpRight />
+            {website ? 'Tiny Dept.' : 'Dashboard'} <ArrowUpRight />
           </a>
         </div>
       </div>

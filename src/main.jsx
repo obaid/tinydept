@@ -95,7 +95,7 @@ function Sidebar({ offline }) {
       <div className="brandRow">
         <button className="brand" onClick={() => go('Overview')}>
           <img src="/mark.svg" alt="" />
-          Foundry
+          Tiny Dept.
         </button>
         <ReleaseButton />
       </div>
@@ -261,7 +261,7 @@ function Login({ done }) {
           <img src="/mark.svg" alt="" />
           <Appearance />
         </div>
-        <h1>Sign in to Foundry</h1>
+        <h1>Sign in to Tiny Dept.</h1>
         <label>
           Access key
           <input type="password" autoComplete="current-password" required name="key" />
@@ -374,7 +374,7 @@ function App() {
       history.replaceState(null, '', href)
     const chosen = f.runs.find((r) => r.id === (modal?.type === 'Run' ? modal.value : run))
     document.title =
-      (chosen ? 'Run #' + chosen.number + ' · ' + chosen.title : page) + ' · ' + f.name + ' · Foundry'
+      (chosen ? 'Run #' + chosen.number + ' · ' + chosen.title : page) + ' · ' + f.name + ' · Tiny Dept.'
   }, [route, f, scoped, wid])
   useEffect(() => {
     setDrafts({})
@@ -492,10 +492,10 @@ function App() {
         {offline ? (
           <button className="btn" onClick={refresh}>
             <ArrowsClockwise />
-            Reconnect to Foundry
+            Reconnect to Tiny Dept.
           </button>
         ) : (
-          <img src="/mark.svg" alt="Loading Foundry" />
+          <img src="/mark.svg" alt="Loading Tiny Dept." />
         )}
       </div>
     )
@@ -549,7 +549,7 @@ function App() {
                 <div className="between">
                   <b className="flex">
                     <img width="24" src="/mark.svg" alt="" />
-                    Foundry
+                    Tiny Dept.
                   </b>
                   <Appearance />
                   <button className="btn" onClick={() => open('Workspaces')}>

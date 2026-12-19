@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 const registry = 'https://registry.npmjs.org/'
-const foundry = '@obaidahmed/foundry'
+const primary = 'tinydept'
 const stable = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 const version = JSON.parse(readFileSync('package.json')).version
 assert.match(version, stable)
@@ -19,8 +19,8 @@ function archive(name) {
   const pkg = JSON.parse(execFileSync('tar', ['-xOf', file, 'package/package.json']))
   assert.equal(pkg.name, name)
   assert.equal(pkg.version, version)
-  assert.equal(pkg.repository.url, 'git+https://github.com/obaid/foundry.git')
-  if (name === 'dev-factory') assert.equal(pkg.dependencies[foundry], version)
+  assert.equal(pkg.repository.url, 'git+https://github.com/obaid/tinydept.git')
+  if (name === 'dev-factory') assert.equal(pkg.dependencies[primary], version)
   const integrity = digest(readFileSync(file))
   console.log(name, version, integrity)
   return { file, name, integrity }
@@ -28,6 +28,7 @@ function archive(name) {
 
 async function latest(pkg) {
   const response = await fetch(registry + pkg.name + '/latest', { signal: AbortSignal.timeout(15000) })
+  if (response.status === 404 && pkg.name === primary) return null
   if (!response.ok) throw new Error(pkg.name + ' metadata returned ' + response.status)
   const data = await response.json()
   assert.equal(data.name, pkg.name)
@@ -88,7 +89,7 @@ function publish(pkg, dryRun) {
   )
 }
 
-const packages = [archive(foundry), archive('dev-factory')]
+const packages = [archive(primary), archive('@obaidahmed/foundry'), archive('dev-factory')]
 const mode = process.argv[2]
 assert(['--check', '--publish'].includes(mode))
 if (mode === '--check') {
@@ -96,10 +97,10 @@ if (mode === '--check') {
 }
 if (mode === '--publish') {
   assert.equal(process.env.GITHUB_ACTIONS, 'true')
-  assert.equal(process.env.GITHUB_REPOSITORY, 'obaid/foundry')
+  assert.equal(process.env.GITHUB_REPOSITORY, 'obaid/tinydept')
   assert(process.env.ACTIONS_ID_TOKEN_REQUEST_URL && process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN)
   assert(!process.env.NODE_AUTH_TOKEN && !process.env.NPM_TOKEN)
-  // Preflight both packages before changing either tag. Re-check before each publish
+  // Preflight every package before changing any tag. Re-check before each publish
   // so a retry can safely finish a partially completed release.
   await Promise.all(packages.map(latest))
   for (const pkg of packages) {

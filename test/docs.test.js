@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import test from 'node:test'
 
-const files = ['.', 'compat', 'docs', 'docs/reference', 'launch'].flatMap((dir) =>
+const files = ['.', 'compat', 'docs', 'docs/reference', 'launch', 'website'].flatMap((dir) =>
   readdirSync(dir)
     .filter((name) => name.endsWith('.md'))
     .map((name) => join(dir, name)),
@@ -22,10 +22,8 @@ test('documentation files, links, section anchors and README assets resolve', ()
   for (const [file, text] of pages) {
     for (const [, url] of text.matchAll(/(?:\]\(|(?:href|src|srcset)=")([^")\s]+)/g)) {
       const message = file + ' → ' + url
-      const asset = url.match(
-        /^https:\/\/cdn\.jsdelivr\.net\/npm\/@obaidahmed\/foundry@[\d.]+\/(docs\/images\/.+)$/,
-      )
-      if (asset) assert.ok(statSync(asset[1]).size > 0, message)
+      const asset = url.match(/^https:\/\/tinydept\.dev\/(images\/.+)$/)
+      if (asset) assert.ok(statSync('docs/' + asset[1]).size > 0, message)
       if (/^https?:/.test(url)) {
         const link = new URL(url)
         assert.ok(link.protocol === 'https:' || link.hostname === '127.0.0.1', message)
@@ -55,8 +53,11 @@ test('guide examples have valid shell syntax, JSON and npm script names', () => 
       if (language !== 'sh') continue
       const check = spawnSync('bash', ['-n'], { input: snippet, encoding: 'utf8' })
       assert.equal(check.status, 0, file + ' ' + (check.error || check.stderr))
-      for (const [, name] of snippet.matchAll(/^\s*npm run ([\w:-]+)/gm)) {
-        assert.ok(Object.hasOwn(scripts, name), file + ' uses missing npm script ' + name)
+      for (const [, name, prefix] of snippet.matchAll(
+        /^\s*npm run ([\w:-]+)(?: --prefix ([\w-]+))?/gm,
+      )) {
+        const target = prefix ? JSON.parse(read(join(prefix, 'package.json'))).scripts : scripts
+        assert.ok(Object.hasOwn(target, name), file + ' uses missing npm script ' + name)
       }
     }
   }

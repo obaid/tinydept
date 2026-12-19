@@ -6,7 +6,7 @@ import { promisify } from 'node:util'
 import semver from 'semver'
 
 const exec = promisify(execFile)
-const name = '@obaidahmed/foundry'
+const name = 'tinydept'
 const endpoint = 'https://registry.npmjs.org/'
 
 // Run npm outside the checkout, without project/user configuration, lifecycle
@@ -55,7 +55,7 @@ export async function installUpdate(version, current, directory, signal) {
     !existsSync(join(pkg, 'dist/index.html'))
   )
     throw Error('Installed package did not match the release')
-  const { stdout } = await exec(process.execPath, [join(pkg, 'bin/foundry.js'), '--version'], {
+  const { stdout } = await exec(process.execPath, [join(pkg, 'bin/tinydept.js'), '--version'], {
     cwd: directory,
     env,
     signal,
@@ -103,7 +103,7 @@ export function supervise(initial, onReady) {
         ready = true
         clean(fallback)
         if (first) onReady(project)
-        else console.log('Foundry v' + build.version + (restored ? ' restored.' : ' ready.'))
+        else console.log('Tiny Dept. v' + build.version + (restored ? ' restored.' : ' ready.'))
         first = false
       }
       if (type === 'discard') {
@@ -122,14 +122,14 @@ export function supervise(initial, onReady) {
       } catch (error) {
         clean({ directory })
         if (!controller.signal.aborted) {
-          console.error('Foundry update failed:', error.message)
+          console.error('Tiny Dept. update failed:', error.message)
           if (worker.connected) worker.send({ type: 'failed' })
         }
       } finally {
         installing = false
       }
     })
-    worker.once('error', (error) => console.error('Foundry dashboard:', error.message))
+    worker.once('error', (error) => console.error('Tiny Dept. dashboard:', error.message))
     worker.once('close', (code) => {
       clearTimeout(timeout)
       controller.abort()
@@ -137,7 +137,7 @@ export function supervise(initial, onReady) {
       clean(staged)
       clean(build)
       if (!stopping && !ready && fallback) {
-        console.error('Update could not start. Restoring Foundry v' + fallback.version)
+        console.error('Update could not start. Restoring Tiny Dept. v' + fallback.version)
         return launch(fallback, null, true)
       }
       if (!ready) clean(fallback)

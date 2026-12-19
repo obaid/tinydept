@@ -544,7 +544,8 @@ form:has(> .settingsNav) > footer,
 .brandRow .brand {
   gap: 7px;
   padding-left: 4px;
-  font-size: 29px;
+  font-size: 25px;
+  white-space: nowrap;
 }
 .releaseVersion {
   min-width: 0;
@@ -737,4 +738,28 @@ form:has(> .settingsNav) > footer,
 .proofFlag[data-state='unverified'] {
   color: var(--red);
   border-color: currentColor;
+}
+.deptStamp {
+  position: fixed;
+  top: 15%;
+  right: min(8vw, 6rem);
+  z-index: 30;
+  pointer-events: none;
+  color: var(--positive);
+  background: var(--panel);
+  border: 4px double;
+  font: 32px/1 Terminal, monospace;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: .18em .42em;
+  transform: rotate(-8deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .deptStamp {animation: deptStamp 1.3s both}
+  @keyframes deptStamp {
+    from {transform: rotate(-12deg) scale(1.7); opacity:0}
+    12% {transform: rotate(-8deg) scale(.91); opacity:1}
+    18%,76% {transform: rotate(-8deg) scale(1); opacity:1}
+    to {opacity:0}
+  }
 }

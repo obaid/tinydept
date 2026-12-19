@@ -21,7 +21,7 @@ When Triage cannot validate a quoted outcome, it tries once more in read-only mo
 
 ## Ask an agent to find the next task
 
-In a project started with `npx @obaidahmed/foundry`, choose **New run → Advanced options → Review for improvements only**. Give the agent a narrow area to inspect.
+In a project started with `npx https://tinydept.dev/v0.3.0.tgz`, choose **New run → Advanced options → Review for improvements only**. Give the agent a narrow area to inspect.
 
 > Look at keyboard navigation on the feedback board. Check existing runs for duplicates. Propose one small improvement with a file reference and a keyboard test.
 
@@ -33,7 +33,7 @@ Open **Inbox → Approvals** and select **Follow-up approval**. Check the source
 
 In **Settings → Project MCP server**, choose **Suggest** for human review (the default), **Observe** for read-only access or **Off** to disable these tools. **Autonomous** lets new manual runs queue work directly with `factory_create_run`, which can consume your plan allowance. Review-only runs, external clients, proposals with dependencies and `factory_propose_improvement` always require approval. The setting stays in local state. A project can receive five follow-ups in 24 hours, including declined proposals. Each run can create one follow-up, and that follow-up cannot create another.
 
-Follow the [project setup guide](setup.md) to connect other Claude Code and Codex sessions. A local MCP client can launch `npx @obaidahmed/foundry mcp` over stdio from the project folder or a linked worktree while the dashboard is running. Restart the client if you restart the dashboard. Connect only clients you trust with project history. The server exposes run titles, stage and tool events and blueprint structure. It provides no tools to approve, publish or change settings.
+Follow the [project setup guide](setup.md) to connect other Claude Code and Codex sessions. A local MCP client can launch `npx https://tinydept.dev/v0.3.0.tgz mcp` over stdio from the project folder or a linked worktree while the dashboard is running. Restart the client if you restart the dashboard. Connect only clients you trust with project history. The server exposes run titles, stage and tool events and blueprint structure. It provides no tools to approve, publish or change settings.
 
 ## Read a run’s usage
 
@@ -65,10 +65,10 @@ Approve once the agent can tell a passing result from a failing one. A question 
 
 ## Recover interrupted work
 
-- If a stage returns malformed questions, a plan or a review, Foundry asks for one read-only formatting repair. Check **Command activity** for the reason. A second invalid response pauses execution for a retry. The repair cannot answer your questions or replay the editor.
+- If a stage returns malformed questions, a plan or a review, Tiny Dept. asks for one read-only formatting repair. Check **Command activity** for the reason. A second invalid response pauses execution for a retry. The repair cannot answer your questions or replay the editor.
 - For new project runs, a recognized subscription limit releases the running slot. The run stays queued and shows the next retry time. The retry schedule backs off from one minute to an hour and respects a reported reset time up to a day. Restarting preserves the timer. Use **Retry now** if capacity has returned. Repeated failures eventually need your attention.
-- After a crash, reopen the project with `npx @obaidahmed/foundry`. Foundry checks the pinned revision and worktree before continuing. The active group can restart in fresh stage worktrees, including repeated model calls. Completed groups and human approvals stay recorded. A review you have yet to approve stays paused.
-- If an external action, publication or a local patch write might have been interrupted, inspect the activity, checkout and GitHub before retrying. Foundry avoids blindly repeating those actions. Keep any outside edits safe. Never delete a run worktree while its run is active.
+- After a crash, reopen the project with `npx https://tinydept.dev/v0.3.0.tgz`. Tiny Dept. checks the pinned revision and worktree before continuing. The active group can restart in fresh stage worktrees, including repeated model calls. Completed groups and human approvals stay recorded. A review you have yet to approve stays paused.
+- If an external action, publication or a local patch write might have been interrupted, inspect the activity, checkout and GitHub before retrying. Tiny Dept. avoids blindly repeating those actions. Keep any outside edits safe. Never delete a run worktree while its run is active.
 
 ## Review the patch
 

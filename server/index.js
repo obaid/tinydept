@@ -270,7 +270,7 @@ if (project) {
     res.json(tools.call(req.body.name, req.body.args))
   })
   app.post(['/api/factories', '/api/workspaces'], (req, res) =>
-    res.status(400).json({ error: 'Start Foundry in another folder for a separate project.' }),
+    res.status(400).json({ error: 'Start Tiny Dept. in another folder for a separate project.' }),
   )
 }
 workspaceRoutes(app, db, home)
@@ -974,7 +974,7 @@ if (process.argv.includes('--dev')) {
   app.get('/{*path}', (req, res) => res.sendFile('index.html', { root: dist }))
 }
 export const server = app.listen(port, '127.0.0.1', () =>
-  console.log('Foundry running at http://127.0.0.1:' + port),
+  console.log('Tiny Dept. running at http://127.0.0.1:' + port),
 )
 let closing = false
 function shutdown(reason) {

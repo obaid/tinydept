@@ -116,7 +116,7 @@ try {
   await wait('Awaiting your approval')
   await take('approve', button('Approve and mark ready'))
   await click('Approve and mark ready')
-  await wait('Approved in Foundry')
+  await wait('Approved in Tiny Dept.')
   await take('merge', button('Squash and merge'))
   await click('Squash and merge')
   await wait('Awaiting deployment')

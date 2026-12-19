@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Check, ArrowRight } from '@phosphor-icons/react'
+import AgentAvatar from './AgentAvatar'
 import { groups } from './groups'
 
 // Every drawing shares the same 56 × 32 phosphor grid.
@@ -152,13 +153,22 @@ export function LaunchScreen({
         gates +
         (gates === 1 ? ' approval' : ' approvals'),
     ],
-    ['Local workspace ready', '.factory/.local/'],
+    ['Team on duty', stages + (stages === 1 ? ' agent' : ' agents')],
     ['Opening dashboard', destination],
   ]
   return (
     <section className={'bootScreen' + (ready ? ' ready' : '')}>
       <div className="screenSweep" aria-hidden="true" />
-      <AssemblyLine />
+      {ready ? (
+        <div className="clockIn">
+          {factory.config.agents.filter(a => a.enabled).slice(0, 8).map((a,i) =>
+            <span key={i} style={{animationDelay: i * 100 + 'ms'}} title={a.name}>
+              <AgentAvatar name={a.name} size={32} />
+              <small>{a.name}</small>
+            </span>
+          )}
+        </div>
+      ) : <AssemblyLine />}
       <h1>{factory?.name || name}</h1>
       <div className="bootLog" role="status" aria-atomic="true">
         {ready ? (

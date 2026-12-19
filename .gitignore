@@ -7,3 +7,7 @@ dist
 
 # Local recordings and exports can include private repository data
 walkthrough/
+
+# Release archives and Cloudflare local state
+/release/
+.cloudflare/

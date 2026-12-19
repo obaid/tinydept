@@ -1,6 +1,6 @@
 # What is a software factory?
 
-A software factory is a repeatable way to turn a request into a tested change, release it, and learn whether it helped. In Foundry, you set the process for your project. Agents do specific jobs within it. You decide what counts as success and where work needs your approval.
+A software factory is a repeatable way to turn a request into a tested change, release it, and learn whether it helped. In Tiny Dept., you set the process for your project. Agents do specific jobs within it. You decide what counts as success and where work needs your approval.
 
 ## Why use one?
 

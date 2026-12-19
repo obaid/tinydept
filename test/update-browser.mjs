@@ -138,7 +138,7 @@ try {
   await restart.click()
   await page.getByRole('progressbar').waitFor()
   await api('releases/update', { version }, 409)
-  await button('Foundry v' + version).waitFor({ timeout: live ? 165000 : 30000 })
+  await button('Tiny Dept. v' + version).waitFor({ timeout: live ? 165000 : 30000 })
   await page.getByRole('heading', { name: 'Runs', exact: true }).waitFor()
   assert.equal(new URL(page.url()).pathname, '/runs')
   const identity = await api('project/identity')

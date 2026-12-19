@@ -605,7 +605,7 @@ export function Activity() {
   function download() {
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([JSON.stringify(rows, null, 2)], { type: 'application/json' }))
-    a.download = 'foundry-activity.json'
+    a.download = 'tinydept-activity.json'
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }

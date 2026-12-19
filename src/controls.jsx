@@ -301,7 +301,7 @@ function Settings() {
             <p>
               Agents can read this project’s blueprint, run titles and recent stage events. To connect an
               external MCP client, configure it to run{' '}
-              <code>npx --yes @obaidahmed/foundry@0.2.8 mcp</code> in this project while the dashboard is
+              <code>npx --yes https://tinydept.dev/v0.3.0.tgz mcp</code> in this project while the dashboard is
               running.{' '}
               <a
                 className="link"
@@ -450,7 +450,7 @@ function Definition() {
         }}
       >
         <p>
-          Foundry YAML · Changes apply to future runs. Set parallel to true to join the previous stage
+          Tiny Dept. YAML · Changes apply to future runs. Set parallel to true to join the previous stage
           group. Use unique stage names.
         </p>
         <textarea
@@ -467,7 +467,7 @@ function Definition() {
         <a
           className="link"
           href={'data:text/yaml;charset=utf-8,' + encodeURIComponent(text)}
-          download="foundry.yaml"
+          download="tinydept.yaml"
         >
           <DownloadSimple />
           Download YAML
@@ -997,7 +997,7 @@ function Automation({ value }) {
               />
             </label>
             <p>
-              Set this variable on the runner before starting Foundry. Enter its name here, never the
+              Set this variable on the runner before starting Tiny Dept. Enter its name here, never the
               secret.
             </p>
             {a.id && <code>/api/hooks/{a.id}</code>}
@@ -1536,7 +1536,7 @@ function NewFactory() {
         <StartingLoop workspace={w} value={template} set={setTemplate} />
         {!saved && <CliSelect value={cli} set={C} />}
         <p>
-          Use a trusted repository with at least one commit. Foundry clones committed files into a
+          Use a trusted repository with at least one commit. Tiny Dept. clones committed files into a
           separate checkout for each run. Agents can read project files, edit code and send context to
           your model provider.
         </p>
@@ -1895,6 +1895,12 @@ function CorrectBrowserStep({ target, submit, disabled }) {
 
 export function Run({ id, full = false }) {
   const { f, open, perform, busy, notify, root, displayName, activityText, activityAgent } = useApp()
+  const [stamp, setStamp] = useState(0)
+  useEffect(() => {
+    if (!stamp) return
+    const timeout = setTimeout(() => setStamp(0), 1300)
+    return () => clearTimeout(timeout)
+  }, [stamp])
   const [pendingLinks, setLinks] = useState([])
   const [skipIssues, setSkipped] = useState([])
   const [editingLink, editLink] = useState(false)
@@ -1947,6 +1953,7 @@ export function Run({ id, full = false }) {
           ...(action === 'approve' && r.intake ? { blockers: links, skipIssues } : {}),
         }),
       () => {
+        if (action === 'approve') setStamp(Date.now())
         F('')
         setSequence((v) => v + 1)
       },
@@ -2161,6 +2168,7 @@ export function Run({ id, full = false }) {
   const preview = <Preview key={r.id} run={r} refresh={refresh} />
   return (
     <RunFrame id={id} number={r.number} full={full}>
+      {stamp > 0 && <span role="status" key={stamp} className="deptStamp">Approved</span>}
       <div className="runSummary">
         <div className="between">
           <Status questions={asking} s={r.status} />

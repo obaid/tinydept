@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import semver from 'semver'
 
 const version = process.argv[2]
@@ -18,15 +18,28 @@ for (const file of [
   'README.md',
   'compat/README.md',
   'docs/reference/README.md',
-  'docs/setup.md',
+  ...readdirSync('docs')
+    .filter((file) => file.endsWith('.md'))
+    .map((file) => 'docs/' + file),
+  'test/tutorial.mjs',
+  'CONTRIBUTING.md',
+  'bin/tinydept.js',
+  'server/isolation.js',
+  'src/Setup.jsx',
   'src/controls.jsx',
 ]) {
   const original = readFileSync(file, 'utf8')
-  assert(original.includes(name + '@' + previous), 'Missing version in ' + file)
+  if (
+    !original.includes(name + '@' + previous) &&
+    !original.includes('tinydept.dev/v' + previous + '.tgz')
+  )
+    continue
   changes.set(
     file,
     original
+      .replaceAll('tinydept.dev/v' + previous + '.tgz', 'tinydept.dev/v' + version + '.tgz')
       .replaceAll(name + '@' + previous, name + '@' + version)
+      .replace('direct download pins version ' + previous, 'direct download pins version ' + version)
       .replace('pin the MCP launcher to ' + previous, 'pin the MCP launcher to ' + version),
   )
 }

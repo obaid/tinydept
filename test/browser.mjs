@@ -528,7 +528,7 @@ try {
   await badge('Verified').waitFor({ timeout: 12000 })
   const download = page.waitForEvent('download')
   await click('Export JSON')
-  assert.equal((await download).suggestedFilename(), 'foundry-activity.json')
+  assert.equal((await download).suggestedFilename(), 'tinydept-activity.json')
   await page.locator('.event').first().click()
   await dialog.locator('.proof').waitFor()
   await click('Close')

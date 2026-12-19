@@ -103,7 +103,7 @@ export function protect(app, port, db) {
       session.until < Date.now() ||
       (session.actor.member && !db.resources.has(session.actor.member))
     )
-      return res.status(401).json({ error: 'Sign in to Foundry' })
+      return res.status(401).json({ error: 'Sign in to Tiny Dept.' })
     req.actor = session.actor
     if (req.path === '/logout' && req.method === 'POST') {
       sessions.delete(id)

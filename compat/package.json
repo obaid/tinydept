@@ -1,7 +1,7 @@
 {
   "name": "dev-factory",
-  "version": "0.2.8",
-  "description": "Compatibility launcher for @obaidahmed/foundry, the local software factory.",
+  "version": "0.3.0",
+  "description": "Compatibility launcher for tinydept, the local software factory.",
   "license": "UNLICENSED",
   "type": "module",
   "engines": {
@@ -9,7 +9,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/obaid/foundry.git",
+    "url": "git+https://github.com/obaid/tinydept.git",
     "directory": "compat"
   },
   "publishConfig": {
@@ -23,6 +23,6 @@
     "dev-factory.js"
   ],
   "dependencies": {
-    "@obaidahmed/foundry": "0.2.8"
+    "tinydept": "0.3.0"
   }
 }

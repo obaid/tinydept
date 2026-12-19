@@ -11,7 +11,7 @@ export function binary(cli) {
   throw Error('Unknown CLI')
 }
 // Authentication and inference see the same limited environment. Do not inherit
-// API keys, provider endpoints, OAuth overrides or Foundry webhook credentials.
+// API keys, provider endpoints, OAuth overrides or Tiny Dept. webhook credentials.
 export function environment(cli) {
   const keys = [
     'PATH',

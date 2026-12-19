@@ -135,7 +135,7 @@ export function ChangeReview({ path, number }) {
   function download() {
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([patch], { type: 'text/plain' }))
-    a.download = 'foundry-' + number + '.patch'
+    a.download = 'tinydept-' + number + '.patch'
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
