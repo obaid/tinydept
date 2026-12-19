@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import {
-  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -15,20 +14,20 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { chromium } from 'playwright'
+import { stageRelease } from '../scripts/stage.mjs'
 
 // --live exercises the public registry and the actual npm CLI from an isolated
 // copy with a lower version. CI uses a deterministic registry and npm fixture.
 const live = process.argv.includes('--live')
 const base = mkdtempSync(join(tmpdir(), 'foundry-upgrade-'))
 const cwd = join(base, 'project')
-const pkg = join(base, 'old')
+// Exercise the published manifest and allowlisted files, not the private checkout.
+const { cwd: pkg, file, pkg: manifest } = stageRelease(base)
 const marker = join(cwd, '.factory/.local/instance.json')
 const read = (path) => JSON.parse(readFileSync(path))
 mkdirSync(cwd)
-mkdirSync(pkg)
-for (const entry of ['server', 'bin']) cpSync(entry, join(pkg, entry), { recursive: true })
-for (const entry of ['src', 'dist', 'node_modules']) symlinkSync(resolve(entry), join(pkg, entry), 'dir')
-writeFileSync(join(pkg, 'package.json'), JSON.stringify({ ...read('package.json'), version: '0.0.1' }))
+symlinkSync(resolve('node_modules'), join(pkg, 'node_modules'), 'dir')
+writeFileSync(file, JSON.stringify({ ...manifest, version: '0.0.1' }))
 const args = [join(pkg, 'bin/foundry.js'), '--no-open']
 const mode = join(base, 'mode')
 if (!live) {
