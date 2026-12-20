@@ -1,4 +1,5 @@
 // Local integrations only. Never place provider secrets in factory or run state.
+import { linearProvider } from './linear.js'
 import { promisify } from 'node:util'
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -192,66 +193,7 @@ export function provider(kind, credentials = {}, { run = command, request = post
         throw Error('Linear request failed. Check team access and API key permissions.')
       return result.data
     }
-    async function list(field, selection, filter) {
-      const result = []
-      let after = null
-      do {
-        const data = await query(
-          'query($after: String' +
-            (filter
-              ? ', $filter: ' + (field === 'issues' ? 'IssueFilter' : 'WorkflowStateFilter')
-              : '') +
-            '){' +
-            field +
-            '(first: 100, after: $after' +
-            (filter ? ', filter: $filter' : '') +
-            '){nodes{' +
-            selection +
-            '} pageInfo{hasNextPage endCursor}}}',
-          { after, filter },
-        )
-        const { nodes, pageInfo } = data[field]
-        result.push(...nodes)
-        after = pageInfo.hasNextPage ? pageInfo.endCursor : null
-      } while (after)
-      return result
-    }
-    return {
-      async identify() {
-        const { viewer } = await query('{viewer{id name organization{id name}}}')
-        return {
-          id: viewer.organization.id + '/' + viewer.id,
-          name: viewer.organization.name + ' · ' + viewer.name,
-        }
-      },
-      options: (scope) =>
-        scope
-          ? list('workflowStates', 'id name', { team: { id: { eq: scope } } })
-          : list('teams', 'id name'),
-      async issues(a) {
-        const data = await list('issues', 'id identifier title description url', {
-          team: { id: { eq: a.scope } },
-          state: { id: { eq: a.condition } },
-        })
-        return data.map((i) => ({
-          id: i.id,
-          title: i.identifier + ' · ' + i.title,
-          body: [i.url, i.description].filter(Boolean).join('\n'),
-        }))
-      },
-      async update(target, text, state) {
-        const result = state
-          ? await query(
-              'mutation($id:String!,$state:String!){issueUpdate(id:$id,input:{stateId:$state}){success}}',
-              { id: target.id, state },
-            )
-          : await query(
-              'mutation($id:String!,$body:String!){commentCreate(input:{issueId:$id,body:$body}){success}}',
-              { id: target.id, body: text },
-            )
-        if (!(result.issueUpdate || result.commentCreate)?.success) throw Error('Linear update failed.')
-      },
-    }
+    return linearProvider(query)
   }
   if (kind !== 'Slack' || !appToken) throw Error('Both Slack tokens are required.')
   async function slack(method, body = {}, key = token) {

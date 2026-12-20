@@ -300,7 +300,7 @@ function Settings() {
           {access !== 'off' && (
             <p>
               Agents can read this project’s blueprint, run titles and recent stage events. To connect an
-              external MCP client, configure it to run <code>npx --yes tinydept@0.4.0 mcp</code> in this
+              external MCP client, configure it to run <code>npx --yes tinydept@0.5.0 mcp</code> in this
               project while the dashboard is running.{' '}
               <a
                 className="link"
@@ -1142,12 +1142,32 @@ function Automations() {
                           : 'Every ' + a.pollMinutes + ' minutes'}
                   </p>
                   {a.kind === 'GitHub' && <LabelSummary automation={a} />}
+                  {a.kind === 'Linear' && a.connected && (
+                    <p>
+                      {a.linearLabels?.length
+                        ? 'Matches any of ' +
+                          a.linearLabels.length +
+                          ' selected label' +
+                          (a.linearLabels.length === 1 ? '' : 's')
+                        : 'All labels'}
+                    </p>
+                  )}
                   {a.updates && (
                     <p>
                       {a.conversation
-                        ? 'GitHub conversations · ' +
-                          (a.teamCommands ? 'Repository writers' : 'Operator only')
+                        ? a.kind +
+                          ' conversations · ' +
+                          (a.teamCommands
+                            ? 'Repository writers'
+                            : a.linearReviewers?.length
+                              ? 'Operator + ' + a.linearReviewers.length + ' selected'
+                              : 'Operator only')
                         : 'Outbound updates enabled'}
+                    </p>
+                  )}
+                  {a.enabled && a.conversation && a.commentsChecked && (
+                    <p title={new Date(a.commentsChecked).toLocaleString()}>
+                      Comments checked {ago(a.commentsChecked)}
                     </p>
                   )}
                   {a.conversationError && <p className="pollError">{a.conversationError}</p>}
@@ -1165,7 +1185,7 @@ function Automations() {
                 <small>
                   {!a.enabled
                     ? 'Paused'
-                    : a.pollError
+                    : a.pollError || a.conversationError
                       ? 'Retrying'
                       : a.checked
                         ? 'Connected'

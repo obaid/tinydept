@@ -304,12 +304,20 @@ export function defaults(cli = 'codex', template = 'loop') {
     context: '',
   }
 }
+const linearIds = z
+  .array(z.uuid())
+  .min(1)
+  .max(50)
+  .refine((ids) => new Set(ids).size === ids.length, 'Choose each item only once.')
+  .optional()
 export const automation = z.object({
   name: nonempty.max(60),
   kind: z.enum(['Webhook', 'Schedule', 'GitHub', 'Linear', 'Slack', 'Jira']),
   connected: z.boolean().optional(),
   updates: z.boolean().optional(),
   conversation: z.boolean().optional(),
+  linearLabels: linearIds,
+  linearReviewers: linearIds,
   teamCommands: z.boolean().optional(),
   condition: nonempty.max(160).optional(),
   startState: nonempty.max(160).optional(),

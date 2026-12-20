@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { generateKeyPairSync } from 'node:crypto'
-import { conversations, issueDigest } from '../server/github-conversation.js'
+import { conversations, issueDigest } from '../server/conversations.js'
 import { installation } from '../server/github-app.js'
 import { attribute, record } from '../server/integrations.js'
 import { answer, ask, finishDiscussion } from '../server/inbox.js'

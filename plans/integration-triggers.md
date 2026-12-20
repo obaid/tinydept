@@ -1,6 +1,6 @@
 # Run Tiny Dept. from a ticket or a thread
 
-Proposal for releases after 0.4.0. The [integration guide](../docs/integrations.md) covers what works today.
+0.5.0 implements shared decisions and Linear conversations. Jira and Slack conversations are planned. The [integration guide](../docs/integrations.md) covers what works today.
 
 ## The experience
 
@@ -26,7 +26,7 @@ The same flow should work in Jira and in one Slack thread. Each run has one orig
 
 ## Implementation and safety
 
-- Extract the common decision logic from [GitHub conversations](../server/github-conversation.js). Keep the [run action handler](../server/index.js) authoritative for both Inbox and external decisions. Each integration translates incoming messages, verifies identities and formats outgoing replies.
+- Use the [shared decision logic](../server/conversations.js). Keep the [run action handler](../server/index.js) authoritative for both Inbox and external decisions. Each integration translates incoming messages, verifies identities and formats outgoing replies.
 - Store the project, provider workspace, stable ticket or thread ID, event ID and actor ID. Keep an audit link to the source. Deduplicate overlapping polling and webhook deliveries. Save a pending reply before sending and reconcile it on retry. One inaccessible ticket must not stall other runs.
 - Verify current access on each decision. Reject stale revisions, edited commands, bot messages and quoted commands. The first valid decision wins. An ordinary comment adds context. Asking a question keeps the run paused. Never let a workflow status change approve a patch.
 - Send concise summaries. Keep credentials, private Inbox discussions and raw logs local. Stop accepting decisions on disconnect or loss of access. Show the last successful sync and a recovery action when delivery fails.

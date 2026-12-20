@@ -491,7 +491,14 @@ app.post('/api/:fid/integrations/:kind', async (req, res) => {
   const { action, scope } = req.body
   if (kind === 'Jira' && action === 'login' && !req.actor.local) return res.sendStatus(403)
   if (action === 'options') {
-    res.json(await services.options(req.f, kind, nonempty.max(200).optional().parse(scope)))
+    res.json(
+      await services.options(
+        req.f,
+        kind,
+        nonempty.max(200).optional().parse(scope),
+        z.enum(['labels', 'members']).optional().parse(req.body.field),
+      ),
+    )
   } else res.json(await services.connect(req.f, kind, req.body))
 })
 app.post('/api/:fid/automations/preview', async (req, res) => {
@@ -539,9 +546,13 @@ app.post('/api/:fid/automations', async (req, res) => {
   if (a.kind === 'Jira' && !a.connected) throw Error('Connect Jira first.')
   if ((a.connected || current?.connected || a.updates) && (!project || !req.actor.owner))
     return res.sendStatus(403)
-  if (a.conversation && (!polling(a) || !a.updates))
-    throw Error('Enable GitHub polling and issue updates before enabling conversations.')
-  if (a.teamCommands && !a.conversation) throw Error('Enable GitHub conversations first.')
+  const linear = a.connected && a.kind === 'Linear'
+  if (a.conversation && (!(polling(a) || linear) || !a.updates))
+    throw Error('Enable GitHub or Linear polling and issue updates before enabling conversations.')
+  if ((a.linearLabels || a.linearReviewers) && !linear) throw Error('Connect Linear first.')
+  if (a.linearReviewers && !a.conversation) throw Error('Enable Linear conversations first.')
+  if (a.teamCommands && (!a.conversation || !polling(a)))
+    throw Error('Enable GitHub conversations first.')
   if (a.notifyChannel && (!a.updates || a.kind === 'Slack'))
     throw Error('Enable source updates before sending merge notifications.')
   if (a.updates && !linked(a)) throw Error('Select a connected trigger for updates.')
@@ -583,7 +594,14 @@ app.post('/api/:fid/automations', async (req, res) => {
     // Commands posted while this automation was off cannot authorize future work.
     listenFrom:
       a.conversation && a.enabled
-        ? current?.enabled && current.conversation && current.teamCommands === a.teamCommands
+        ? current?.enabled &&
+          current.conversation &&
+          current.teamCommands === a.teamCommands &&
+          current.kind === a.kind &&
+          current.scope === a.scope &&
+          current.condition === a.condition &&
+          JSON.stringify([current.linearLabels, current.linearReviewers]) ===
+            JSON.stringify([a.linearLabels, a.linearReviewers])
           ? current.listenFrom
           : Date.now()
         : undefined,
@@ -709,9 +727,12 @@ app.post('/api/:fid/runs/:rid', async (req, res) => {
   if (denied) return res.status(403).json(denied)
   res.json({ id: req.r.id })
 })
-// A GitHub decision and an Inbox decision take the same path through every gate.
+// Ticket decisions and Inbox decisions take the same path through every gate.
 async function runAction(f, r, actor, body, guard = () => {}) {
   const { action, feedback } = body
+  const origin = actor.source
+    ? { source: actor.source, userId: actor.userId, commentId: actor.commentId, url: actor.url }
+    : {}
   if (body.expected != null && body.expected !== r.updated)
     throw Error('Run changed. Reopen it before continuing.')
   if (r.proposal && r.intake && body.expected !== r.updated)
@@ -730,7 +751,7 @@ async function runAction(f, r, actor, body, guard = () => {}) {
   if (r.asking) throw Error('Wait for the agent to reply or stop the follow-up first.')
   if (action === 'ask') {
     ask(r, body, actor.name)
-    if (actor.github) r.discussion.at(-1).github = true
+    Object.assign(r.discussion.at(-1), origin)
     save(f, r)
     return
   }
@@ -764,7 +785,10 @@ async function runAction(f, r, actor, body, guard = () => {}) {
       } else await changePr(f, r, action, body, actor.name)
       delete r.shipError
       if (action !== 'sync-pr')
-        r.actions = [...(r.actions || []), { action, by: actor.name, step: r.step, at: Date.now() }]
+        r.actions = [
+          ...(r.actions || []),
+          { action, by: actor.name, step: r.step, at: Date.now(), ...origin },
+        ]
     } catch (e) {
       r.shipError = e.message
       event(r, action + ' · ' + e.message, actor.name)
@@ -998,7 +1022,7 @@ async function runAction(f, r, actor, body, guard = () => {}) {
       record(f, automationSource, action === 'cancel' ? 'Intake cancelled' : 'Intake approved', r)
     r.actions = [
       ...(r.actions || []),
-      { action, step: actionStep, group: actionGroup, by: actor.name, at: r.updated },
+      { action, step: actionStep, group: actionGroup, by: actor.name, at: r.updated, ...origin },
     ]
     save(f, r)
   }

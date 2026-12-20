@@ -22,11 +22,21 @@ export function DraftEditor({ r, gate, primary, disabled, submit }) {
         PR description
         <textarea rows={6} maxLength={49000} value={text} onChange={(e) => setText(e.target.value)} />
       </label>
-      {issue && (
-        <label className="flex">
-          <input type="checkbox" checked={close} onChange={(e) => setClose(e.target.checked)} />
-          Close {issue} when merged
-        </label>
+      {issue && r.originTicket?.kind === 'Linear' ? (
+        <p>
+          References{' '}
+          <a className="link" href={issue} target="_blank" rel="noreferrer">
+            {r.originTicket.identifier}
+          </a>{' '}
+          in Linear. Workflow changes follow your automation.
+        </p>
+      ) : (
+        issue && (
+          <label className="flex">
+            <input type="checkbox" checked={close} onChange={(e) => setClose(e.target.checked)} />
+            Close {issue} when merged
+          </label>
+        )
       )}
       <details className="entry">
         <summary>Preview PR description</summary>

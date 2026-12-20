@@ -15,7 +15,7 @@ Already running a factory? Existing GitHub polling, signed webhooks, prompt webh
 1. From the checkout, run `git remote get-url origin` and confirm the GitHub.com repository. Install GitHub CLI and run `gh auth login` and `gh auth status`. If you already use issue polling, it continues with your current CLI account.
 2. Open **Settings → Integrations → GitHub**. Keep **GitHub CLI** selected. Alternatively, choose **Fine-grained token** and enter a token limited to this repository with Issues read access. Add Issues write access only if posting comments. Both modes require the `gh` executable. A saved token applies to integrated issue access. Shipping still uses the existing Git and CLI sign-ins.
 3. Choose **Verify and connect**. Check the account. Open **Automations** and edit your existing GitHub poller, or choose **New automation → GitHub issues · Local polling**. One poller watches the project origin.
-4. Choose a check interval. Select **All issues** for new open issues, or **Specific labels** to require any selected label. To triage manually, create a label such as `factory` on GitHub and select it here.
+4. Choose a check interval and optional issue labels. For approvals in Linear, follow [Run a project from Linear](#run-a-project-from-linear). Select **All issues** for new open issues, or **Specific labels** to require any selected label. To triage manually, create a label such as `factory` on GitHub and select it here.
 5. Choose **Test automation**. The sample filters the first 50 open items, skipping pull requests. Existing matches shown in the preview will not be imported on activation. Save.
 6. Add a selected label to an open issue or create a new matching issue. Select **Check now** and confirm one Inbox request. Repeating the check does not duplicate it.
 
@@ -62,9 +62,43 @@ Ordinary comments from authorized participants are context for later stages. The
 
 1. In Linear, go to **Settings → Account → Security & Access**. Create a personal API key, restrict access to the required team and grant Read. Ask your Linear admin if key creation is unavailable. For optional updates, add Create comments and, for transitions, Create and update issues.
 2. Open **Settings → Integrations → Linear**. Paste the key in **Linear API key**, select **Verify and connect** and check the workspace and user.
-3. In **Automations → New automation**, choose **Linear · Issue status**. Select **Team** and **When status becomes**, for example *Ready for development*. Choose a check interval.
+3. In **Automations → New automation**, choose **Linear · Issue status**. Select **Team** and **When status becomes**, for example *Ready for development*. Choose a check interval and optional issue labels. For approvals in Linear, follow [Run a project from Linear](#run-a-project-from-linear).
 4. Select **Test automation**. Verify the current matches. Leave outbound updates off for the first test. Save.
 5. Move a different ticket into the selected status. Choose **Check now**, then verify the ticket in **Inbox → Approvals**.
+
+## Run a project from Linear
+
+With Tiny Dept. 0.5.0, you can review a ticket, answer an agent and authorize a draft GitHub PR in the same Linear issue. The runner must be online. After setup you can close the dashboard. Existing rules stay in their current mode until you opt in.
+
+### Set up once
+
+1. In the project checkout, check `git remote get-url origin` and `gh auth status`. Verify that this is the GitHub repository you want to change. The local CLI account must be able to push branches and create PRs. Sign in to your coding CLI and enable draft PR delivery. Choose the stages that should wait for review in **Blueprint**. For a first trial, gate Spec and Verify.
+2. [Connect Linear](#connect-linear) with a personal key limited to the team. Grant **Read** and **Create comments**. Add **Create and update issues** only for workflow changes. If you connected before 0.5.0, verify and reconnect the same account once to save your Linear user ID.
+3. In **Automations**, create or edit a **Linear · Issue status** rule. Pick the team and starting status. Under **Issue labels**, select one or more labels to match any of them, or leave the field empty to include unlabeled issues too. Try a dedicated label such as `factory` and a one-minute interval. Use one rule for this team and status.
+4. Turn on **Post status updates on the issue** and **Manage runs from Linear comments**. The personal key posts under your name. Everyone who can read the issue can see questions, agent replies, report excerpts and the PR link. Check who has access to both projects before enabling this. Keep secrets out of tickets and answers.
+5. Leave **Additional reviewers** empty for operator-only control. You can explicitly allow active team members to start work, request changes, answer questions and approve stages using your runner. New reviewers apply to new runs. Only the connected Linear operator with the matching local GitHub CLI sign-in can authorize publishing.
+6. Optionally map **Status on start** to *In Progress*, **Status when PR opens** to *In Review* and **Status after PR merge** to *Done*. Use statuses that exist on your team. Leave fields blank to skip these changes. A status change alone never approves work.
+7. Choose **Test automation** to inspect matches, then **Save changes**. The test does not post anything. Existing matches are skipped. Create a fresh issue or move a different issue into the filter after saving.
+
+### Review a change on the issue
+
+For example, file “Confirm when a request is saved.” Explain what is unclear and ask Scout to clarify whether to change the button label or display a separate message. Keep the issue in the selected status until intake is approved. After that Tiny Dept. follows its ID across status changes.
+
+Post **one plain command per new comment**. Copy the actual reference from the latest Tiny Dept. comment. The IDs here are examples.
+
+| Step | Comment | What happens |
+| --- | --- | --- |
+| 1 | `/dept depends ENG-38` | Optional. Wait for an existing linked run’s PR to merge. Use the refreshed intake reference. |
+| 2 | `/dept approve I1234ABCD` | Allow a new worktree and the first stage. |
+| 3 | `/dept ask Scout What happens if storage fails?` | Read the reply without advancing the stage. |
+| 4 | `/dept answer Q1234ABCD Keep the label and show a separate confirmation.` | Give one answer per question. The stage resumes after the last answer. |
+| 5 | `/dept changes A1234ABCD Cover failed writes too.` | Request a revision. The previous approval expires. |
+| 6 | `/dept approve A5678EFAB` | Accept the revised stage after reading the new report. |
+| 7 | `/dept approve P1234ABCD` | Authorize a draft for the reviewed patch after checks pass. Follow the link back to GitHub for diff review, CI and merge. |
+
+Use `/dept status` for progress. `/dept pause` and `/dept resume` control a manual hold. A follow-up requires a named agent in the waiting stage. Normal comments from authorized people provide context. They cannot approve work. A decision in the Inbox closes the same gate.
+
+**If a reply is missing**, allow one polling interval for intake. Active threads usually check every 15 seconds and slow down with more work or after an error. Check **Automations → Automation history**. Confirm that the issue is open, still belongs to the same team and keeps a matching label. Post a fresh comment without formatting. Edits, quoted commands, bots and inactive accounts cannot authorize work. If the description changed before approval, review the original request in the Inbox. Disabling the rule stops command processing. It does not cancel work already approved.
 
 ## Connect Jira Cloud
 

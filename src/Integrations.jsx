@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import {
+  X,
   GithubLogo,
   SlidersHorizontal,
   ArrowUpRight,
@@ -110,7 +111,7 @@ export function Connection({ kind }) {
             ? 'Read app mentions in selected channels via Socket Mode. Use a dedicated Slack app for this project.'
             : kind === 'Jira'
               ? 'Read projects and work items with the active Atlassian CLI account.'
-              : 'Read teams, workflow states and issues with a personal API key.'}{' '}
+              : 'Limit your personal key to the team. Grant Read for intake, Create comments for conversations, and Create and update issues for workflow changes.'}{' '}
         Posting updates requires a separate opt-in on each automation.
       </p>
       {edit ? (
@@ -256,21 +257,21 @@ export function Interval({ a, set }) {
     </label>
   )
 }
-function useOptions(kind, scope, enabled) {
+function useOptions(kind, scope, enabled, field) {
   const { f } = useApp()
   const [data, set] = useState({})
   useEffect(() => {
     let current = true
     if (enabled) {
       set({})
-      api(f.id + '/integrations/' + kind, { action: 'options', scope })
+      api(f.id + '/integrations/' + kind, { action: 'options', scope, field })
         .then((rows) => current && set({ rows }))
         .catch(() => current && set({ error: true }))
     }
     return () => {
       current = false
     }
-  }, [kind, scope, enabled, f.id])
+  }, [kind, scope, enabled, field, f.id])
   return data
 }
 function Choice({ label, data, value, onChange, manual = false, optional = false }) {
@@ -322,6 +323,73 @@ function Choice({ label, data, value, onChange, manual = false, optional = false
     </label>
   )
 }
+function LinearChoices({ a, set, reviewers = false }) {
+  const { f } = useApp()
+  const field = reviewers ? 'linearReviewers' : 'linearLabels'
+  const ids = a[field] || []
+  const data = useOptions('Linear', a.scope, !!a.scope, reviewers ? 'members' : 'labels')
+  const noun = reviewers ? 'reviewer' : 'label'
+  const rows = (data.rows || []).filter((x) => !reviewers || x.id !== f.integrations.Linear.userId)
+  const choices = rows.filter((x) => !ids.includes(x.id))
+  function update(list) {
+    set({ ...a, [field]: list.length ? list : undefined })
+  }
+  return (
+    <div className="issueFilter">
+      <label>
+        {reviewers ? 'Additional reviewers' : 'Issue labels'}
+        <Select label={'Add Linear ' + noun} value="" onChange={(id) => id && update([...ids, id])}>
+          <option value="">
+            {data.error
+              ? 'Check team access in Settings'
+              : !data.rows
+                ? 'Loading…'
+                : ids.length >= 50
+                  ? 'Limit reached'
+                  : !choices.length
+                    ? 'No more ' + noun + 's'
+                    : ids.length
+                      ? 'Add another ' + noun
+                      : reviewers
+                        ? 'Operator only'
+                        : 'All labels'}
+          </option>
+          {ids.length < 50 &&
+            choices.map((x) => (
+              <option value={x.id} key={x.id}>
+                {x.name}
+              </option>
+            ))}
+        </Select>
+      </label>
+      {!!ids.length && (
+        <div className="labelPills">
+          {ids.map((id) => {
+            const name = rows.find((x) => x.id === id)?.name || id
+            return (
+              <button
+                type="button"
+                key={id}
+                aria-label={'Remove ' + noun + ' ' + name}
+                onClick={() => update(ids.filter((x) => x !== id))}
+              >
+                <span>{name}</span>
+                <X size={13} />
+              </button>
+            )
+          })}
+        </div>
+      )}
+      <p>
+        {reviewers
+          ? 'Reviewers can start work, answer questions and approve stages on new issues. Only the connected operator can authorize a draft PR.'
+          : ids.length
+            ? 'Match any selected label. Remove all to include every issue in this status.'
+            : 'Choose a label to narrow the trigger. Unlabeled issues are included by default.'}
+      </p>
+    </div>
+  )
+}
 export function ConnectedRule({ a, set }) {
   const { f, go } = useApp()
   const channel = a.kind === 'Slack'
@@ -347,6 +415,8 @@ export function ConnectedRule({ a, set }) {
             ...a,
             scope,
             scopeName,
+            linearLabels: undefined,
+            linearReviewers: undefined,
             condition: undefined,
             conditionName: undefined,
             startState: undefined,
@@ -370,9 +440,11 @@ export function ConnectedRule({ a, set }) {
               }
             />
           )}
+          {a.kind === 'Linear' && a.scope && <LinearChoices key={a.scope} a={a} set={set} />}
           <Interval a={a} set={set} />
           <p>
-            Tickets already in this status are skipped on activation. A new match needs Inbox approval.
+            Existing matches are skipped on activation. New matches require approval
+            {a.conversation ? ' in the Inbox or on the issue' : ' in the Inbox'}.
           </p>
         </>
       )}
@@ -432,7 +504,10 @@ export function Actions({ a, set, status }) {
   }
   return (
     <div className="ruleActions">
-      <b>Action · Request Inbox approval</b>
+      <b>
+        Action ·{' '}
+        {a.conversation ? 'Request approval on the issue and in the Inbox' : 'Request Inbox approval'}
+      </b>
       {connected ? (
         <Toggle
           value={!!a.updates}
@@ -443,6 +518,7 @@ export function Actions({ a, set, status }) {
               ...(!updates
                 ? {
                     conversation: undefined,
+                    linearReviewers: undefined,
                     teamCommands: undefined,
                     startState: undefined,
                     reviewState: undefined,
@@ -460,17 +536,39 @@ export function Actions({ a, set, status }) {
       )}
       {a.updates && (
         <>
-          {a.kind === 'GitHub' && (
+          {(a.kind === 'GitHub' || a.kind === 'Linear') && (
             <Toggle
               value={!!a.conversation}
               set={(conversation) =>
-                set({ ...a, conversation, teamCommands: conversation && a.teamCommands })
+                set({
+                  ...a,
+                  conversation,
+                  teamCommands: conversation ? a.teamCommands : undefined,
+                  linearReviewers: conversation ? a.linearReviewers : undefined,
+                })
               }
             >
-              Manage runs from GitHub comments
+              Manage runs from {a.kind} comments
             </Toggle>
           )}
-          {a.conversation ? (
+          {a.conversation && a.kind === 'Linear' ? (
+            <>
+              <p>
+                New issues will show questions, replies, review summaries and PR links to everyone with
+                issue access. Comments are posted as{' '}
+                {f.integrations.Linear.operator || 'the connected operator'}. Merging stays in GitHub.
+              </p>
+              {a.scope && <LinearChoices key={a.scope} a={a} set={set} reviewers />}
+              <a
+                href="/docs/integrations#run-a-project-from-linear"
+                target="_blank"
+                rel="noreferrer"
+                className="link"
+              >
+                Linear command guide
+              </a>
+            </>
+          ) : a.conversation ? (
             <>
               <p>
                 On new issues, post intake requests, questions, agent replies and review summaries

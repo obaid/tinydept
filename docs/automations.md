@@ -9,7 +9,7 @@ For local account setup, status updates and private Slack delivery, follow [Conn
 | Trigger | Use it for | First stop |
 | --- | --- | --- |
 | [GitHub issues · Local polling](#poll-github-issues) | New open issues or issues you label for the factory | Inbox |
-| [Linear · Issue status](integrations.md) | Tickets entering a team status | Inbox |
+| [Linear · Issue status](integrations.md#run-a-project-from-linear) | Team status and optional labels | Inbox or Linear issue |
 | [Jira · Work item status](integrations.md) | Work items entering a project status | Inbox |
 | [Slack · App mention](integrations.md) | Live mentions in a channel over Socket Mode | Inbox |
 | [Webhook](#send-a-task-from-a-script) | A trusted script sending a JSON prompt | Runs |

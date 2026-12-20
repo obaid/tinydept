@@ -1,4 +1,4 @@
-import { issueDigest } from './github-conversation.js'
+import { issueDigest } from './conversations.js'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { matchingLabels, sameFilter } from './issue-labels.js'

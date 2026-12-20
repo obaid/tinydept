@@ -3,7 +3,7 @@ import { polling, previewIssues } from './issue-polling.js'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { installation } from './github-app.js'
-import { conversations } from './github-conversation.js'
+import { conversations, issueDigest } from './conversations.js'
 import { readPull } from './github.js'
 
 export const linked = (a) => !!a?.connected || polling(a)
@@ -43,6 +43,16 @@ export function attribute(f, a, r, target) {
     }
   if (r.originTicket && polling(a) && a.conversation) {
     r.issueThread = { notes: [], team: !!a.teamCommands, userId: f.integrations.GitHub.userId }
+  }
+  if (r.originTicket && a.connected && a.kind === 'Linear' && a.conversation) {
+    r.issueThread = {
+      notes: [],
+      userId: f.integrations.Linear.userId,
+      labels: a.linearLabels,
+      reviewers: a.linearReviewers,
+      publisher: a.publisher,
+      repo: f.github,
+    }
   }
   record(f, a, r.intake ? 'Waiting for intake approval' : 'Queued', r)
 }
@@ -152,6 +162,7 @@ export function integrations({
             updates: false,
             conversation: false,
             teamCommands: false,
+            linearReviewers: undefined,
             notifyChannel: undefined,
             reviewState: undefined,
             startState: undefined,
@@ -165,9 +176,9 @@ export function integrations({
       locks.delete(key)
     }
   }
-  async function options(f, kind, scope) {
+  async function options(f, kind, scope, field) {
     if (!['Linear', 'Slack', 'Jira'].includes(kind)) throw Error('Unknown source.')
-    return (await client(f, kind, kind === 'Jira')).options(scope)
+    return (await client(f, kind, kind === 'Jira')).options(scope, field)
   }
   async function inspect(f, a) {
     if (polling(a)) {
@@ -185,7 +196,7 @@ export function integrations({
     return api.issues(a)
   }
   async function prepare(f, a, previous) {
-    if (a.conversation && !settings(f, 'GitHub')?.userId)
+    if (polling(a) && a.conversation && !settings(f, 'GitHub')?.userId)
       throw Error('Reconnect GitHub to verify the numeric account ID before accepting commands.')
     if (a.updates && !settings(f, a.kind)?.id)
       throw Error('Connect and verify this account in Settings before allowing writes.')
@@ -225,11 +236,37 @@ export function integrations({
       previous.connected &&
       previous.kind === a.kind &&
       previous.scope === a.scope &&
-      previous.condition === a.condition
+      previous.condition === a.condition &&
+      JSON.stringify(previous.linearLabels) === JSON.stringify(a.linearLabels)
     const before = settings(f, a.kind)
+    let publisher
+    if (a.kind === 'Linear' && (a.conversation || a.linearLabels)) {
+      const api = await client(f, 'Linear', true)
+      if (a.linearLabels) {
+        const available = await api.options(a.scope, 'labels')
+        if (a.linearLabels.some((id) => !available.some((l) => l.id === id)))
+          throw Error('Choose labels available to this team.')
+      }
+      if (a.conversation) {
+        if (!before.userId) throw Error('Reconnect Linear to verify your user ID.')
+        const ids = [before.userId, ...(a.linearReviewers || [])]
+        const available = await api.members(a.scope, ids)
+        if (ids.some((id) => !available.some((u) => u.id === id)))
+          throw Error('Only active members of this Linear team can send commands.')
+        if (f.github && f.deliveryMode === 'draft') {
+          const account = await client(f, 'GitHub', true)
+          publisher = (await account.localUser()).id
+          if (
+            !Number.isSafeInteger(publisher) ||
+            (settings(f, 'GitHub')?.userId && settings(f, 'GitHub').userId !== publisher)
+          )
+            throw Error('Check the local GitHub CLI account before allowing draft PRs.')
+        }
+      }
+    }
     const baseline = keep ? previous.baseline : (await inspect(f, a)).map((i) => i.id)
     if (before !== settings(f, a.kind)) throw Error(authError)
-    return { baseline, checked: keep ? previous.checked : Date.now(), next: Date.now() }
+    return { baseline, publisher, checked: keep ? previous.checked : Date.now(), next: Date.now() }
   }
   function receive(f, a, item, target) {
     const id = [a.kind, settings(f, a.kind)?.id, item.id].join('/')
@@ -244,6 +281,7 @@ export function integrations({
     r.intake = true
     r.status = 'Waiting'
     attribute(f, a, r, target)
+    if (r.issueThread && a.kind === 'Linear') r.issueThread.digest = issueDigest(item.original)
     save(f, r)
     return true
   }
@@ -254,7 +292,16 @@ export function integrations({
       if (!current(f, a)) return { received, stopped: true }
       const previous = new Set(a.baseline)
       for (const item of issues)
-        if (!previous.has(item.id) && receive(f, a, item, { id: item.id })) received++
+        if (
+          !previous.has(item.id) &&
+          receive(f, a, item, {
+            id: item.id,
+            ...(a.kind === 'Linear' && a.conversation
+              ? { identifier: item.identifier, url: item.url }
+              : {}),
+          })
+        )
+          received++
       a.baseline = issues.map((i) => i.id)
       a.checked = Date.now()
       delete a.pollError
@@ -404,7 +451,10 @@ export function integrations({
         Merged: 'mergeState',
       }[phase]
       const state = field && target[field] === a[field] ? a[field] : undefined
+      const threaded = r.issueThread && a.conversation && a.kind === 'Linear'
+      if (threaded && !state && phase !== 'Merged') return
       const api = await client(f, a.kind, true)
+      if (threaded) await api.checkTeam(target)
       if (!valid() || (phase === 'Started' && r.status !== 'Running')) return
       // Reserve the attempt before sending. A crash or ambiguous response must not duplicate a public comment.
       if (phase === 'Started') r.integrationStarted = true
@@ -416,7 +466,7 @@ export function integrations({
           ? '**Tiny Dept. · Run ' + r.number + '** · ' + phase + (url ? ' · ' + url : '')
           : 'Factory run #' + r.number + ' · ' + phase + (url ? ' · ' + url : '')
       if (state) await api.update(target, text, state)
-      if (valid()) await api.update(target, text)
+      if (valid() && !threaded) await api.update(target, text)
       if (
         phase === 'Merged' &&
         valid() &&
@@ -447,13 +497,25 @@ export function integrations({
     } else if (sockets.has(f)) closeSocket(f)
     for (const a of f.automations) {
       if (a.connected && a.enabled && a.kind !== 'Slack' && a.next <= Date.now()) void poll(f, a)
-      if (a.enabled && a.updates && a.conversation && polling(a)) threads.tick(f, a)
+      if (
+        a.enabled &&
+        a.updates &&
+        a.conversation &&
+        (polling(a) || (a.connected && a.kind === 'Linear'))
+      )
+        threads.tick(f, a)
       if (a.enabled && a.updates)
         for (const r of f.runs)
           if (
             r.automationId === a.id &&
             r.originTicket &&
-            (!r.issueThread || !a.conversation || r.pr) &&
+            (!r.issueThread ||
+              !a.conversation ||
+              r.pr ||
+              (a.kind === 'Linear' &&
+                r.status === 'Running' &&
+                a.startState &&
+                !r.integrationStarted)) &&
             !(r.updateRetry > Date.now())
           )
             void send(f, a, r)

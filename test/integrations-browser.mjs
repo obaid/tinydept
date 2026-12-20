@@ -131,6 +131,19 @@ esac
     if (kind === 'Linear') {
       await dialog.getByLabel('Team', { exact: true }).selectOption('triage')
       await dialog.getByLabel('When status becomes').selectOption('ready')
+      await dialog.getByLabel('Add Linear label').selectOption({ label: 'Build' })
+      await dialog.getByLabel('Remove label Build').waitFor()
+      await dialog.getByText('Post status updates on the issue').click()
+      await dialog.getByText('Manage runs from Linear comments').click()
+      await dialog.getByLabel('Add Linear reviewer').selectOption({ label: 'Sam' })
+      await dialog.getByLabel('Remove reviewer Sam').waitFor()
+      await page.setViewportSize({ width: 390, height: 844 })
+      assert(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth))
+      await dialog.getByText('Post status updates on the issue').click()
+      await dialog.getByLabel('Add Linear reviewer').waitFor({ state: 'hidden' })
+      await dialog.getByText('Post status updates on the issue').click()
+      await dialog.getByText('Manage runs from Linear comments').click()
+      await dialog.getByLabel('Add Linear reviewer').selectOption({ label: 'Sam' })
     }
     if (kind === 'Jira') {
       await dialog.getByLabel('Project', { exact: true }).selectOption('TT')
@@ -167,7 +180,16 @@ esac
       .waitFor()
   }
   for (let i = 0; i < 40 && (await api(id)).runs.length < 3; i++) await delay(200)
+  await page
+    .locator('.triggerLog')
+    .getByText(/Linear · decision/)
+    .first()
+    .waitFor()
   const result = await api(id)
+  const linear = result.automations.find((a) => a.kind === 'Linear')
+  assert.equal(linear.conversation, true)
+  assert.deepEqual(linear.linearLabels, ['2234a7d1-190e-4c4b-9fcd-be2568191a11'])
+  assert.deepEqual(linear.linearReviewers, ['7ae05741-2f78-4104-a7c5-a00734452237'])
   assert.deepEqual(result.runs.map((r) => r.source).sort(), rules.sort())
   assert(result.runs.every((r) => r.intake && r.status === 'Waiting' && !r.worktree))
   assert(!JSON.stringify(result).includes('secret-fixture'))

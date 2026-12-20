@@ -165,6 +165,12 @@ export function proofLines(r) {
     })
 }
 export function sourceIssue(r, github) {
+  const ticket = r.originTicket
+  if (
+    ticket?.kind === 'Linear' &&
+    /^https:\/\/linear\.app\/[\w-]+\/issue\/[\w-]+(?:\/[\w%.-]+)?$/.test(ticket.url)
+  )
+    return ticket.url
   const [repo, number] = r.githubIssue?.split('#') || []
   return repo?.toLowerCase() === github?.toLowerCase() && /^[1-9]\d*$/.test(number) ? '#' + number : ''
 }
