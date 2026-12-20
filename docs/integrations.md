@@ -19,6 +19,45 @@ Already running a factory? Existing GitHub polling, signed webhooks, prompt webh
 5. Choose **Test automation**. The sample filters the first 50 open items, skipping pull requests. Existing matches shown in the preview will not be imported on activation. Save.
 6. Add a selected label to an open issue or create a new matching issue. Select **Check now** and confirm one Inbox request. Repeating the check does not duplicate it.
 
+## Run a project from GitHub
+
+In Tiny Dept. 0.4.0 and later, a GitHub issue can be the place you review work. A teammate opens an issue, Scout asks for missing details, and you decide whether to let the agents build and publish a draft. You can do the whole review from GitHub on your phone. Use the dashboard for setup, local evidence and troubleshooting.
+
+### Set up the connection once
+
+1. In a trusted checkout of the repository, sign in to GitHub CLI, confirm Git can push a new branch and sign in to the coding CLIs your blueprint uses. Run `npx tinydept doctor` to check the project. On a VPS, run all commands as the service user and keep `npx tinydept --no-open` running. Polling uses outbound connections. Keep the local server on loopback.
+2. Open **Settings → Integrations → GitHub**. Choose **GitHub CLI**, then **Verify and connect**. Reconnect once if you verified before 0.4.0. The operator needs repository write access. If you choose a fine-grained token, give it Issues read and write access for this repository. Use the same GitHub identity for the issue connection and local CLI to authorize publishing.
+3. For a distinct bot identity, choose **GitHub App** instead. Register an app in GitHub developer settings, turn off webhooks, give it repository Issues read and write access, install it on the project and generate a private key. Enter the App ID or client ID and PEM key in Settings, then select **Verify and connect**. The system credential store must be available to the service user. The app posts comments under its own name. The locally signed-in GitHub CLI user is still the operator for decisions and Ship. See [GitHub App installation tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app).
+4. Set delivery to draft PRs in Settings. In Blueprint, choose your agents and review gates. A useful starting point is approval after Spec and after Verify, followed by one read-only Ship stage without a gate. Configure required tests before enabling external work.
+5. Edit **Automations → GitHub issues · Local polling** or [create a poller](automations.md#poll-github-issues). Choose **Specific labels** and select a label such as `factory`. Enable **Post status updates on the issue** and **Manage runs from GitHub comments**. Save changes. This applies to new intakes. Signed webhooks and other integrations keep their existing behavior.
+6. By default only the verified operator can issue commands. To let teammates use your runner, also enable **Also accept commands from repository writers** before creating the issue. This lets people with write, maintain or admin access start work, use your subscriptions and approve stages. Only the verified operator can authorize a draft PR.
+
+**Check visibility first.** All issue readers can see the questions, recommendations, review excerpts and responses posted there. Agent output can reveal project details. Use a private repository for sensitive work. Keep secrets out of issues, prompts and agent replies. For short milestones and PR links only, leave conversations off. No agent receives credentials for posting comments.
+
+### Take one ticket through review
+
+1. Open a new issue with your chosen label. Describe the user problem, expected behavior and how to check it. Add `Depends on #38` in the body if another ticket must merge first. Keep the issue open and labeled.
+2. Wait for the poller. Tiny Dept. edits a single progress comment and adds a separate request when a decision is needed. Read the issue and copy the intake command into a **new comment**. Each command must be the entire comment. Leave off Markdown quotes and code fences. Use the actual IDs in your thread.
+3. When Scout asks a question, try `/dept ask Scout What would you recommend?`. The reply keeps the run paused. Send one `/dept answer` per question. After all answers arrive, the current stage group runs again.
+4. Review the spec. Approve its current reference or send a specific revision request. After implementation, review the verification findings. If required checks fail, resolve them before approving.
+5. Read the draft authorization request carefully. The operator can copy its `/dept approve P…` command to authorize the reviewed patch. Ship opens a draft and posts its link on the same issue. Review the actual diff and CI on GitHub. Mark ready and merge through your normal GitHub process. There is no merge command.
+
+| Example comment | Effect |
+| --- | --- |
+| `/dept status` | Reports the current stage, agents and blockers without using an agent turn. |
+| `/dept approve I1234ABCD` | Approves intake and waits for identified merge dependencies. |
+| `/dept depends #38` | Adds a linked issue as a merge prerequisite before work starts. |
+| `/dept ask Scout What happens if the item was deleted?` | Asks a named agent in the waiting stage a read-only follow-up. |
+| `/dept answer Q1234ABCD Keep deleted items visible.` | Records an answer to this question. |
+| `/dept approve A1234ABCD` | Approves the current review stage. |
+| `/dept changes A1234ABCD Cover the empty list too.` | Requests revisions at a review gate. Use the reference shown for that decision. |
+| `/dept pause` and `/dept resume` | Holds queued work or pauses after a running stage group, then resumes. Cannot interrupt the final stage. |
+| `/dept approve P1234ABCD` | Authorizes a draft PR for the current revision. |
+
+Ordinary comments from authorized participants are context for later stages. They never grant permission. The first valid decision from the issue or Inbox wins. Send a fresh comment if a reference expires. Edited comments, bot replies, unrelated tickets and PR conversations cannot authorize work. If the issue description changes before approval, check the frozen intake in the Inbox. Removing a label or closing an issue does not cancel work already authorized.
+
+**No response?** Wait one issue polling interval for intake. Active threads normally check every 15 seconds. Check **Automations → Automation history** for connection errors. Confirm the issue is still open, the label matches, the account can write and the local process is running. A GitHub follow-up is limited to agents in the current waiting stage. Once a PR opens, continue review on the PR.
+
 ## Connect Linear
 
 1. In Linear, go to **Settings → Account → Security & Access**. Create a personal API key, restrict access to the required team and grant Read. Ask your Linear admin if key creation is unavailable. For optional updates, add Create comments and, for transitions, Create and update issues.
@@ -50,7 +89,7 @@ Already running a factory? Existing GitHub polling, signed webhooks, prompt webh
 1. Make sure the account has write permissions. For GitHub, explicitly verify the connection in Settings first. Edit a connected automation and enable **Post status updates**. Leave this off for read-only operation.
 2. For Linear or Jira, optionally map the start, PR opening and verified PR merge to workflow statuses. Leave a field blank for no transition. For example, map them to *In progress*, *In review* and *Done*. Local completion alone does not mean merged.
 3. For a non-Slack rule, you can also select **Notify Slack after merge** if Slack is connected. Only choose a channel whose members may see the PR link.
-4. Save and approve a new test request. Factory posts short status updates and PR links on the source ticket or Slack thread. It keeps task text and agent output local to this workflow. Requests cancelled before intake approval receive no updates. Look for **Sent** or an error in history. Check the destination before manually repeating a failed write.
+4. Save and approve a new test request. Factory posts short status updates and PR links on the source ticket or Slack thread. With conversations off, agent output stays local. Requests cancelled before intake approval receive no updates. Look for **Sent** or an error in history. Check the destination before manually repeating a failed write.
 5. Disable the update switch to stop future writes. New mappings apply to new requests. Existing intake approvals and Ship permissions remain in force.
 
 ## Pause or troubleshoot

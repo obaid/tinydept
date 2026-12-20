@@ -6,6 +6,8 @@ From **Overview → Needs your attention**, select a run to open its Inbox threa
 
 When Triage cannot validate a quoted outcome, it tries once more in read-only mode. Look in **Activity** for the validation reason. If the request is still unclear, answer the question in **Inbox** before the next stage starts.
 
+For a ticket from a [GitHub conversation](integrations.md#run-a-project-from-github), you can answer questions and approve the same run on the issue.
+
 ## Watch the team work
 
 1. Open **Overview → Team office**. Desks come from your current blueprint. For teams larger than six, use the arrows to change floors. On a phone, swipe across the office.

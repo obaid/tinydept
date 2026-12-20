@@ -309,6 +309,8 @@ export const automation = z.object({
   kind: z.enum(['Webhook', 'Schedule', 'GitHub', 'Linear', 'Slack', 'Jira']),
   connected: z.boolean().optional(),
   updates: z.boolean().optional(),
+  conversation: z.boolean().optional(),
+  teamCommands: z.boolean().optional(),
   condition: nonempty.max(160).optional(),
   startState: nonempty.max(160).optional(),
   reviewState: nonempty.max(160).optional(),

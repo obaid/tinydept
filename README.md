@@ -86,6 +86,7 @@ After release, try the same refresh on the deployed board. If the right request 
 
 - **Change who does what.** In **Blueprint**, add or reorder stages, run independent reviews together, and choose where to pause. Give each agent a name, model, permissions, [skills and MCP tools](docs/design.md#choose-instructions-skills-or-tools). See the [starter YAML](server/factory-loop.yaml).
 - **Keep independent tickets moving.** Two runs can work at once by default. If voting needs sign-in code, set **When the PR merges** on the voting run. Tiny Dept. [verifies the merge](docs/dependencies.md) before starting it from the updated branch.
+- **[Run a project from GitHub](docs/integrations.md#run-a-project-from-github).** Ask Scout a follow-up, answer questions, request changes and authorize a draft PR from the original issue.
 - **Bring work into the Inbox.** [Watch GitHub issues labeled `factory`](docs/automations.md#choose-github-labels), accept signed webhooks, or run a schedule. Tiny Dept. also supports [GitHub, Linear, Jira Cloud, and Slack connections](docs/integrations.md) in Settings.
 - **Work from your editor.** Connect [Claude Code or Codex to the project’s MCP server](docs/setup.md#connect-claude-code-or-codex-to-this-factory) to inspect runs, read logs, and propose the next task for approval.
 

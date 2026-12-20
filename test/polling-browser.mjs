@@ -63,6 +63,7 @@ try {
     join(base, 'gh'),
     `#!/bin/sh
 case "$*" in
+  *"github.com user") echo '{"login":"tester","id":123}' ;;
   *repos/example/sample/labels*) echo '[{"name":"bug"},{"name":"help wanted"}]' ;;
   *repos/example/sample/issues/45/events*) cat "${file}.events" ;;
   *repos/example/sample/issues*) cat "${file}" ;;
@@ -191,6 +192,28 @@ esac
   await button('Save changes').click()
   await page.locator('.pollRow').getByText('All issues').waitFor()
   assert.equal((await api(id + '/automations/' + a.id + '/check', {})).received, 0)
+  await api(id + '/integrations/GitHub', { action: 'connect' })
+  await page.goto(url + '/automations')
+  await page.locator('.pollRow .row').click()
+  await dialog.getByText('Post status updates on the issue').click()
+  await dialog.getByText('Manage runs from GitHub comments').click()
+  await dialog.getByText('Only the connected operator can give commands.', { exact: false }).waitFor()
+  await dialog.getByText('Also accept commands from repository writers').click()
+  assert(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth))
+  await button('Save changes').click()
+  await page.getByText('GitHub conversations · Repository writers').waitFor()
+  const updated = await api(id)
+  assert.equal(updated.automations[0].conversation, true)
+  assert.equal(updated.automations[0].teamCommands, true)
+  for (const item of updated.runs)
+    assert.equal((await api(id + '/runs/' + item.id)).issueThread, undefined)
+  await api(id + '/automations', { ...updated.automations[0], updates: false }, 400)
+  await api(id + '/automations', { ...updated.automations[0], conversation: false }, 400)
+  await page.locator('.pollRow .row').click()
+  await dialog.getByText('Post status updates on the issue').click()
+  await button('Save changes').click()
+  await dialog.waitFor({ state: 'hidden' })
+  assert(!(await api(id)).automations[0].conversation)
   assert.deepEqual(errors, [])
   console.log(
     'Passed project polling UI, scope, pause/resume, Inbox approval and restart deduplication.',

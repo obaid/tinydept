@@ -2,6 +2,8 @@ import { provider, providers, vault } from './providers.js'
 import { polling, previewIssues } from './issue-polling.js'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
+import { installation } from './github-app.js'
+import { conversations } from './github-conversation.js'
 import { readPull } from './github.js'
 
 export const linked = (a) => !!a?.connected || polling(a)
@@ -39,6 +41,9 @@ export function attribute(f, a, r, target) {
       kind: a.kind,
       scope: a.scope,
     }
+  if (r.originTicket && polling(a) && a.conversation) {
+    r.issueThread = { notes: [], team: !!a.teamCommands, userId: f.integrations.GitHub.userId }
+  }
   record(f, a, r.intake ? 'Waiting for intake approval' : 'Queued', r)
 }
 const authError = 'Connection changed. Check Settings → Integrations.'
@@ -48,6 +53,8 @@ const full = (f) =>
 export function integrations({
   save,
   enqueue,
+  runAction,
+  patchHash,
   make = provider,
   store = vault,
   Socket = WebSocket,
@@ -65,13 +72,17 @@ export function integrations({
     if (link?.off || (!link && kind !== 'GitHub')) throw Error('Connect ' + kind + ' in Settings first.')
     if (!link?.key) return {}
     const keys = await store(f, kind).read()
+    if (kind === 'GitHub' && link.app) return installation(f, keys)
     if (!keys.token) throw Error('Reconnect ' + kind + ' in Settings.')
     return keys
   }
   async function client(f, kind, verify = false) {
     const link = settings(f, kind)
     const api = make(kind, await credentials(f, kind))
-    if (verify && link?.id && (await api.identify(f)).id !== link.id) throw Error(authError)
+    if (verify && link?.id) {
+      const user = await api.identify(f)
+      if (user.id !== link.id || (link.userId && user.userId !== link.userId)) throw Error(authError)
+    }
     if (settings(f, kind) !== link) throw Error(authError)
     return api
   }
@@ -112,14 +123,24 @@ export function integrations({
       )
         throw Error('Use a Slack bot token and an app-level token.')
       if (kind === 'GitHub' && data.token && !token) throw Error('Enter a valid GitHub token.')
-      const account = disconnect ? null : await make(kind, keys).identify(f)
+      const app = kind === 'GitHub' && !disconnect && data.appId !== undefined
+      if (app) {
+        if (!/^[a-zA-Z0-9_-]{1,80}$/.test(data.appId) || !clean(data.pem) || token)
+          throw Error('Enter an App ID and PEM key.')
+        Object.assign(keys, { appId: data.appId, pem: clean(data.pem) })
+      }
+      const account = disconnect
+        ? null
+        : await make(kind, app ? await installation({ ...f, integrations: {} }, keys) : keys).identify(f)
       if (!disconnect && !account?.id) throw Error('Could not verify account.')
       if (!disconnect && existing?.id && account.id !== existing.id)
         throw Error('Disconnect the previous account before switching accounts.')
-      if (!disconnect && keys.token) await store(f, kind).put(keys)
+      if (!disconnect && (keys.token || app)) await store(f, kind).put(keys)
       else if (existing?.key) await store(f, kind).remove()
       const links = (f.integrations ??= {})
-      links[kind] = disconnect ? { off: true } : { ...account, key: !!keys.token, checked: Date.now() }
+      links[kind] = disconnect
+        ? { off: true }
+        : { ...account, key: !!keys.token || app, app, checked: Date.now() }
       if (kind === 'Slack') closeSocket(f)
       f.automations = f.automations.map((a) => {
         if (disconnect && kind === 'Slack' && a.notifyChannel) return { ...a, notifyChannel: undefined }
@@ -129,6 +150,8 @@ export function integrations({
             ...a,
             enabled: false,
             updates: false,
+            conversation: false,
+            teamCommands: false,
             notifyChannel: undefined,
             reviewState: undefined,
             startState: undefined,
@@ -162,6 +185,8 @@ export function integrations({
     return api.issues(a)
   }
   async function prepare(f, a, previous) {
+    if (a.conversation && !settings(f, 'GitHub')?.userId)
+      throw Error('Reconnect GitHub to verify the numeric account ID before accepting commands.')
     if (a.updates && !settings(f, a.kind)?.id)
       throw Error('Connect and verify this account in Settings before allowing writes.')
     if (
@@ -386,7 +411,10 @@ export function integrations({
       r.reportedPhase = key
       save(f, r)
       const url = r.pr && r.pr.startsWith('https://github.com/' + f.github + '/pull/') ? r.pr : ''
-      const text = 'Factory run #' + r.number + ' · ' + phase + (url ? ' · ' + url : '')
+      const text =
+        r.issueThread && a.conversation
+          ? '**Tiny Dept. · Run ' + r.number + '** · ' + phase + (url ? ' · ' + url : '')
+          : 'Factory run #' + r.number + ' · ' + phase + (url ? ' · ' + url : '')
       if (state) await api.update(target, text, state)
       if (valid()) await api.update(target, text)
       if (
@@ -412,21 +440,29 @@ export function integrations({
       writing.delete(r)
     }
   }
+  const threads = conversations({ current, save, record, runAction, patchHash, client })
   function tick(f) {
     if (listeners(f).length) {
       if (!sockets.has(f)) void listen(f)
     } else if (sockets.has(f)) closeSocket(f)
     for (const a of f.automations) {
       if (a.connected && a.enabled && a.kind !== 'Slack' && a.next <= Date.now()) void poll(f, a)
+      if (a.enabled && a.updates && a.conversation && polling(a)) threads.tick(f, a)
       if (a.enabled && a.updates)
         for (const r of f.runs)
-          if (r.automationId === a.id && r.originTicket && !(r.updateRetry > Date.now()))
+          if (
+            r.automationId === a.id &&
+            r.originTicket &&
+            (!r.issueThread || !a.conversation || r.pr) &&
+            !(r.updateRetry > Date.now())
+          )
             void send(f, a, r)
     }
   }
   return {
     tick,
-    busy: (f) => f.automations.some((a) => active.has(a)) || f.runs.some((r) => writing.has(r)),
+    busy: (f) =>
+      threads.busy(f) || f.automations.some((a) => active.has(a)) || f.runs.some((r) => writing.has(r)),
     connect,
     options,
     inspect,

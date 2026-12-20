@@ -76,7 +76,7 @@ export function Connection({ kind }) {
   const [token, setToken] = useState('')
   const [appToken, setAppToken] = useState('')
   const [result, setResult] = useState('')
-  const [mode, setMode] = useState(c?.key ? 'token' : 'cli')
+  const [mode, setMode] = useState(c?.app ? 'app' : c?.key ? 'token' : 'cli')
   const github = kind === 'GitHub',
     slack = kind === 'Slack'
   const key = github ? mode === 'token' : kind !== 'Jira'
@@ -85,6 +85,7 @@ export function Connection({ kind }) {
       () =>
         api(f.id + '/integrations/' + kind, {
           action,
+          ...(action === 'connect' && github && mode === 'app' ? { appId: appToken, pem: token } : {}),
           ...(action === 'connect' && key ? { token, appToken } : {}),
         }),
       action === 'test' ? (x) => setResult('Verified · ' + x.name) : close,
@@ -117,13 +118,44 @@ export function Connection({ kind }) {
           {github && (
             <label>
               Authentication
-              <Select label="Authentication" value={mode} onChange={setMode}>
+              <Select
+                label="Authentication"
+                value={mode}
+                onChange={(v) => {
+                  setToken('')
+                  setAppToken('')
+                  setMode(v)
+                }}
+              >
                 <option value="cli">GitHub CLI</option>
                 <option value="token">Fine-grained token</option>
+                <option value="app">GitHub App</option>
               </Select>
             </label>
           )}
-          {key ? (
+          {github && mode === 'app' ? (
+            <>
+              <label>
+                App ID or client ID
+                <input required value={appToken} onChange={(e) => setAppToken(e.target.value)} />
+              </label>
+              <label>
+                Private key (PEM)
+                <textarea
+                  required
+                  autoComplete="off"
+                  spellCheck={false}
+                  rows={3}
+                  value={token}
+                  onChange={(e) => setToken(e.target.value)}
+                />
+              </label>
+              <p>
+                Install your app with Issues read and write access. The key stays in the system
+                credential store. The local GitHub CLI account remains the operator.
+              </p>
+            </>
+          ) : key ? (
             <>
               <label>
                 {github ? 'GitHub token' : slack ? 'Bot token (xoxb)' : 'Linear API key'}
@@ -410,6 +442,8 @@ export function Actions({ a, set, status }) {
               updates,
               ...(!updates
                 ? {
+                    conversation: undefined,
+                    teamCommands: undefined,
                     startState: undefined,
                     reviewState: undefined,
                     notifyChannel: undefined,
@@ -426,9 +460,46 @@ export function Actions({ a, set, status }) {
       )}
       {a.updates && (
         <>
-          <p>
-            After intake approval, post run status and PR links on new requests. Requires write access.
-          </p>
+          {a.kind === 'GitHub' && (
+            <Toggle
+              value={!!a.conversation}
+              set={(conversation) =>
+                set({ ...a, conversation, teamCommands: conversation && a.teamCommands })
+              }
+            >
+              Manage runs from GitHub comments
+            </Toggle>
+          )}
+          {a.conversation ? (
+            <>
+              <p>
+                On new issues, post intake requests, questions, agent replies and review summaries
+                visible to everyone with issue access. Only{' '}
+                {f.integrations.GitHub?.operator || 'the connected operator'} can authorize a draft PR.
+                Merging stays in GitHub.
+              </p>
+              <Toggle value={!!a.teamCommands} set={(teamCommands) => set({ ...a, teamCommands })}>
+                Also accept commands from repository writers
+              </Toggle>
+              <p>
+                {a.teamCommands
+                  ? 'Writers can start work, answer questions and approve stages using your runner.'
+                  : 'Only the connected operator can give commands.'}{' '}
+                <a
+                  href="/docs/integrations#run-a-project-from-github"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="link"
+                >
+                  Command guide
+                </a>
+              </p>
+            </>
+          ) : (
+            <p>
+              After intake approval, post run status and PR links on new requests. Requires write access.
+            </p>
+          )}
           {status &&
             ['startState', 'reviewState', 'mergeState'].map((field, i) => (
               <Choice

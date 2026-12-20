@@ -74,13 +74,44 @@ export function provider(kind, credentials = {}, { run = command, request = post
   if (kind === 'GitHub') {
     const gh = async (...args) =>
       run('gh', ['api', '--hostname', 'github.com', ...args], token ? { GH_TOKEN: token } : {})
+    const path = (t) => 'repos/' + t.repo + '/issues/' + t.number
+    const localUser = async () =>
+      JSON.parse(await run('gh', ['api', '--hostname', 'github.com', 'user'], {}))
     return {
+      localUser,
       async identify(f) {
         if (!/^[\w.-]+\/[\w.-]+$/.test(f.github))
           throw Error('Set a GitHub.com origin for this project.')
-        const login = JSON.parse(await gh('user')).login
+        const { login, id } = credentials.app ? await localUser() : JSON.parse(await gh('user'))
         await gh('repos/' + f.github + '/issues?per_page=1')
-        return { name: login, id: login + '@' + f.github }
+        return {
+          ...(credentials.app || { name: login, id: login + '@' + f.github }),
+          userId: id,
+          operator: login,
+        }
+      },
+      async issue(t) {
+        return JSON.parse(await gh(path(t)))
+      },
+      async comments(repo, since, page) {
+        const query = new URLSearchParams({
+          since: new Date(since).toISOString(),
+          sort: 'created',
+          direction: 'asc',
+          per_page: '100',
+          page: String(page),
+        })
+        return rows(JSON.parse(await gh('repos/' + repo + '/issues/comments?' + query)))
+      },
+      async permission(repo, login) {
+        if (!/^[a-z0-9-]+$/i.test(login)) return null
+        return JSON.parse(await gh('repos/' + repo + '/collaborators/' + login + '/permission'))
+      },
+      async comment(t, text, id) {
+        const args = id
+          ? ['repos/' + t.repo + '/issues/comments/' + id, '--method', 'PATCH']
+          : [path(t) + '/comments']
+        return JSON.parse(await gh(...args, '-f', 'body=' + text))
       },
       async update(target, text) {
         await gh('repos/' + target.repo + '/issues/' + target.number + '/comments', '-f', 'body=' + text)

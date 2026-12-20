@@ -1,3 +1,4 @@
+import { issueDigest } from './github-conversation.js'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { matchingLabels, sameFilter } from './issue-labels.js'
@@ -189,6 +190,7 @@ export function issuePoller({
             run.intake = true
             run.status = 'Waiting'
             attribute?.(f, a, run, { repo: a.scope, number: issue.number })
+            if (run.issueThread) run.issueThread.digest = issueDigest(issue)
             save(f, run)
             received++
           }

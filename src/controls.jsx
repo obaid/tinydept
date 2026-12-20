@@ -300,7 +300,7 @@ function Settings() {
           {access !== 'off' && (
             <p>
               Agents can read this project’s blueprint, run titles and recent stage events. To connect an
-              external MCP client, configure it to run <code>npx --yes tinydept@0.3.3 mcp</code> in this
+              external MCP client, configure it to run <code>npx --yes tinydept@0.4.0 mcp</code> in this
               project while the dashboard is running.{' '}
               <a
                 className="link"
@@ -952,9 +952,11 @@ function Automation({ value }) {
               {f.github ? (
                 <p>
                   Uses{' '}
-                  {f.integrations?.GitHub?.key
-                    ? 'your saved GitHub token'
-                    : 'your local GitHub CLI sign-in'}
+                  {f.integrations?.GitHub?.app
+                    ? 'your GitHub App'
+                    : f.integrations?.GitHub?.key
+                      ? 'your saved GitHub token'
+                      : 'your local GitHub CLI sign-in'}
                   . Matching issues go to Inbox for approval. Pull requests are skipped.
                 </p>
               ) : (
@@ -1140,7 +1142,15 @@ function Automations() {
                           : 'Every ' + a.pollMinutes + ' minutes'}
                   </p>
                   {a.kind === 'GitHub' && <LabelSummary automation={a} />}
-                  {a.updates && <p>Outbound updates enabled</p>}
+                  {a.updates && (
+                    <p>
+                      {a.conversation
+                        ? 'GitHub conversations · ' +
+                          (a.teamCommands ? 'Repository writers' : 'Operator only')
+                        : 'Outbound updates enabled'}
+                    </p>
+                  )}
+                  {a.conversationError && <p className="pollError">{a.conversationError}</p>}
                   {a.enabled && (
                     <p title={a.checked ? new Date(a.checked).toLocaleString() : undefined}>
                       {a.checked
@@ -2278,7 +2288,17 @@ export function Run({ id, full = false }) {
           </p>
         )}
       </div>
-      {r.status === 'Queued' && r.recovery && (
+      {r.paused && (
+        <section className="panel pad">
+          <h3>{r.status === 'Running' ? 'Pausing after this stage' : 'Run paused'}</h3>
+          {operator && (
+            <button className="btn" disabled={busy} onClick={() => action('resume')}>
+              Resume run
+            </button>
+          )}
+        </section>
+      )}
+      {r.status === 'Queued' && !r.paused && r.recovery && (
         <section className="panel pad">
           <h3>
             {r.recovery.reason === 'quota'

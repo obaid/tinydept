@@ -145,7 +145,7 @@ function enqueue(f, input, source = 'Manual', trial) {
   f.runs.unshift(r)
   return r
 }
-const services = integrations({ save, enqueue })
+const services = integrations({ save, enqueue, runAction, patchHash })
 const githubPolls = issuePoller({ enqueue, save, credentials: services.credentials, record, attribute })
 function tick() {
   for (const f of factories) {
@@ -180,7 +180,10 @@ function tick() {
     }
     // Sequence numbers stay ordered even for tasks queued within the same millisecond.
     const ready = f.runs
-      .filter((r) => r.status === 'Queued' && !active(r.id) && !(r.recovery?.retryAt > Date.now()))
+      .filter(
+        (r) =>
+          r.status === 'Queued' && !r.paused && !active(r.id) && !(r.recovery?.retryAt > Date.now()),
+      )
       .sort((a, b) => a.number - b.number)
     for (const r of ready.slice(0, Math.max(slots, 0))) run(f, r, () => save(f, r), db)
   }
@@ -429,6 +432,7 @@ app.get('/api/:fid', (req, res) => {
         review,
         rework,
         discussion,
+        issueThread,
         usage,
         ...r
       }) => {
@@ -535,6 +539,9 @@ app.post('/api/:fid/automations', async (req, res) => {
   if (a.kind === 'Jira' && !a.connected) throw Error('Connect Jira first.')
   if ((a.connected || current?.connected || a.updates) && (!project || !req.actor.owner))
     return res.sendStatus(403)
+  if (a.conversation && (!polling(a) || !a.updates))
+    throw Error('Enable GitHub polling and issue updates before enabling conversations.')
+  if (a.teamCommands && !a.conversation) throw Error('Enable GitHub conversations first.')
   if (a.notifyChannel && (!a.updates || a.kind === 'Slack'))
     throw Error('Enable source updates before sending merge notifications.')
   if (a.updates && !linked(a)) throw Error('Select a connected trigger for updates.')
@@ -573,6 +580,13 @@ app.post('/api/:fid/automations', async (req, res) => {
     secret: current?.secret || randomBytes(32).toString('hex'),
     ...(polling(a) ? pollSettings(f, a, current, project) : { next: Date.now() + a.hours * 3600000 }),
     ...state,
+    // Commands posted while this automation was off cannot authorize future work.
+    listenFrom:
+      a.conversation && a.enabled
+        ? current?.enabled && current.conversation && current.teamCommands === a.teamCommands
+          ? current.listenFrom
+          : Date.now()
+        : undefined,
   }
   // Replacing the entry also invalidates in-flight polls from the previous settings.
   if (current) f.automations = f.automations.map((item) => (item === current ? entry : item))
@@ -691,28 +705,34 @@ function validateEvidence(r, body) {
 }
 const publishing = new Set()
 app.post('/api/:fid/runs/:rid', async (req, res) => {
-  const r = req.r,
-    f = req.f
-  const { action, feedback } = req.body
-  if (req.body.expected != null && req.body.expected !== r.updated)
+  const denied = await runAction(req.f, req.r, req.actor, req.body)
+  if (denied) return res.status(403).json(denied)
+  res.json({ id: req.r.id })
+})
+// A GitHub decision and an Inbox decision take the same path through every gate.
+async function runAction(f, r, actor, body, guard = () => {}) {
+  const { action, feedback } = body
+  if (body.expected != null && body.expected !== r.updated)
     throw Error('Run changed. Reopen it before continuing.')
-  if (r.proposal && r.intake && req.body.expected !== r.updated)
+  if (r.proposal && r.intake && body.expected !== r.updated)
     throw Error('Review the current follow-up before deciding.')
   if (action === 'stop-asking') {
-    if (!r.asking || req.body.expected !== r.updated || req.body.turn !== r.discussion.length)
+    if (!r.asking || body.expected !== r.updated || body.turn !== r.discussion.length)
       throw Error('This follow-up is no longer active.')
     if (active(r.id)) stop(r)
     else {
       finishDiscussion(r, { error: 'Follow-up cancelled.' })
       save(f, r)
     }
-    return res.json({ id: r.id })
+    return
   }
+  if (r.paused && !['resume', 'cancel'].includes(action)) throw Error('Resume this run first.')
   if (r.asking) throw Error('Wait for the agent to reply or stop the follow-up first.')
   if (action === 'ask') {
-    ask(r, req.body, req.actor.name)
+    ask(r, body, actor.name)
+    if (actor.github) r.discussion.at(-1).github = true
     save(f, r)
-    return res.json({ id: r.id })
+    return
   }
   if (publishing.has(r.id) || (active(r.id) && r.status === 'Completed'))
     throw Error('Ship is busy. Refresh in a moment.')
@@ -721,29 +741,33 @@ app.post('/api/:fid/runs/:rid', async (req, res) => {
       action,
     )
   ) {
-    if (!req.actor.owner)
-      return res.status(403).json({ error: 'GitHub actions require the runner owner.' })
+    if (!actor.owner) return { error: 'GitHub actions require the runner owner.' }
     if (r.status !== 'Completed' || r.benchmark) throw Error('Complete the run first.')
     if (action === 'publish' && f.deliveryMode === 'patch')
       throw Error('Enable draft PRs in Settings first.')
-    if (action !== 'publish' && req.body.expected !== r.updated)
+    if (action !== 'publish' && body.expected !== r.updated)
       throw Error('Refresh this PR before continuing.')
     publishing.add(r.id)
     try {
       if (action === 'publish') {
-        validateEvidence(r, req.body)
-        const description = nonempty.max(50000).optional().parse(req.body.description)
-        await publish(f, r, req.actor.name, () => save(f, r), description)
+        validateEvidence(r, body)
+        if (action === 'publish' && body.patch) {
+          const hash = await patchHash(r)
+          guard()
+          if (hash !== body.patch || r.updated !== body.expected) throw Error('Patch changed.')
+        }
+        const description = nonempty.max(50000).optional().parse(body.description)
+        await publish(f, r, actor.name, () => save(f, r), description)
       } else if (action === 'check-production') {
-        await changePr(f, r, 'sync-pr', req.body, req.actor.name)
-        await measure(r, await feedbackPlan(home, f, r), req.actor.name)
-      } else await changePr(f, r, action, req.body, req.actor.name)
+        await changePr(f, r, 'sync-pr', body, actor.name)
+        await measure(r, await feedbackPlan(home, f, r), actor.name)
+      } else await changePr(f, r, action, body, actor.name)
       delete r.shipError
       if (action !== 'sync-pr')
-        r.actions = [...(r.actions || []), { action, by: req.actor.name, step: r.step, at: Date.now() }]
+        r.actions = [...(r.actions || []), { action, by: actor.name, step: r.step, at: Date.now() }]
     } catch (e) {
       r.shipError = e.message
-      event(r, action + ' · ' + e.message, req.actor.name)
+      event(r, action + ' · ' + e.message, actor.name)
       throw e
     } finally {
       r.updated = Math.max(Date.now(), r.updated + 1)
@@ -759,14 +783,24 @@ app.post('/api/:fid/runs/:rid', async (req, res) => {
           .join(' + ')
     if (pending(r).length && ['approve', 'retry'].includes(action))
       throw Error('Answer the agent questions before continuing.')
-    if (action === 'recheck') {
+    if (action === 'pause') {
+      if (
+        r.paused ||
+        !['Running', 'Queued'].includes(r.status) ||
+        (groups(r).at(-1).includes(r.step) && r.status === 'Running')
+      )
+        throw Error('Pause is available before the final stage starts.')
+      r.paused = true
+    } else if (action === 'resume' && r.paused) {
+      delete r.paused
+    } else if (action === 'recheck') {
       if (
         !['Waiting', 'Failed'].includes(r.status) ||
         !r.reviewGate ||
         !r.config.verification ||
         r.intake ||
         r.questions?.length ||
-        r.updated !== req.body.expected ||
+        r.updated !== body.expected ||
         previewBusy(r.id)
       )
         throw Error('Only a current, paused verification can be rechecked.')
@@ -774,12 +808,12 @@ app.post('/api/:fid/runs/:rid', async (req, res) => {
         .max(4000)
         .optional()
         .parse(feedback || undefined)
-      if (req.body.target) correctTarget(r, req.body.target, req.actor)
+      if (body.target) correctTarget(r, body.target, actor)
       r.rework = [note, ...(r.review?.blockers || [])].filter(Boolean).join('\n').slice(0, 7000)
       const failedExtra = r.evidence?.some(
         (e) => e.id === r.supplement && e.tree === r.previewTree && e.error,
       )
-      r.expand = !!r.config.verification.browser && (!req.body.target || !!note || !!failedExtra)
+      r.expand = !!r.config.verification.browser && (!body.target || !!note || !!failedExtra)
       r.status = 'Queued'
       r.error = null
       delete r.checkpoint
@@ -788,21 +822,20 @@ app.post('/api/:fid/runs/:rid', async (req, res) => {
     } else if (action === 'resume' && r.status === 'Queued' && r.recovery?.retryAt > Date.now()) {
       r.recovery.retryAt = Date.now()
     } else if (action === 'visual-check') {
-      if (req.actor.role !== 'admin')
-        return res.status(403).json({ error: 'Only admins can change a stage check.' })
-      if (req.body.expected !== r.updated || !canSchedule(r))
+      if (actor.role !== 'admin') return { error: 'Only admins can change a stage check.' }
+      if (body.expected !== r.updated || !canSchedule(r))
         throw Error('Only incoming or blocked runs that have never started can change visual checks.')
-      const step = z.number().int().nonnegative().parse(req.body.step)
+      const step = z.number().int().nonnegative().parse(body.step)
       if (!groups(r).flat().includes(step)) throw Error('Choose an enabled stage.')
       const agent = r.config.agents[step]
-      const check = visualCheck.strict().parse(req.body.check)
+      const check = visualCheck.strict().parse(body.check)
       agent.visual = check
       actionStep = step
       actionGroup = agent.stage
       ;(r.activity ??= []).push({
         kind: 'visual',
         agent: agent.name,
-        by: req.actor.name,
+        by: actor.name,
         step,
         at: Date.now(),
         text:
@@ -811,19 +844,19 @@ app.post('/api/:fid/runs/:rid', async (req, res) => {
           (check.video ? ' · Screenshot and video' : ' · Screenshot'),
       })
     } else if (['block', 'unblock', 'wait-merge'].includes(action)) {
-      if (req.body.expected !== r.updated) throw Error('Refresh the run before editing blockers.')
-      if (action === 'wait-merge') waitForMerge(f, r, req.body.run, req.actor.name, req.body.reason)
-      else if (action === 'block') addBlockers(f, r, req.body.blockers, req.actor.name)
+      if (body.expected !== r.updated) throw Error('Refresh the run before editing blockers.')
+      if (action === 'wait-merge') waitForMerge(f, r, body.run, actor.name, body.reason)
+      else if (action === 'block') addBlockers(f, r, body.blockers, actor.name)
       else {
         if (!['Blocked', 'Running'].includes(r.status)) throw Error('Run is not blocked.')
-        removeBlocker(r, req.body.run, req.actor.name)
+        removeBlocker(r, body.run, actor.name)
       }
     } else if (action === 'answer') {
-      answer(r, req.body, req.actor.name)
+      answer(r, body, actor.name)
     } else if (action === 'outcome' && r.status === 'Completed' && !r.benchmark) {
       const result = z
         .enum(['Local verification', 'Improved after release', 'No improvement', 'Regression'])
-        .parse(req.body.result)
+        .parse(body.result)
       if (
         result !== 'Local verification' &&
         r.pr &&
@@ -837,14 +870,15 @@ app.post('/api/:fid/runs/:rid', async (req, res) => {
         release: result !== 'Local verification' ? r.release?.commit : undefined,
         step: r.step,
         at: r.updated,
-        by: req.actor.name,
+        by: actor.name,
         result,
         note,
         text: result + ' · ' + note,
       })
       save(f, r)
-      return res.json({ id: r.id })
+      return
     } else if (action === 'cancel' && ['Queued', 'Running', 'Waiting', 'Blocked'].includes(r.status)) {
+      delete r.paused
       if (active(r.id)) stop(r)
       else {
         r.status = 'Cancelled'
@@ -855,15 +889,15 @@ app.post('/api/:fid/runs/:rid', async (req, res) => {
       }
     } else if (action === 'approve' && r.status === 'Waiting') {
       if (!r.intake && (r.reviewGate || beforeShip(r)) && reviewProblem(r)) throw Error(reviewProblem(r))
-      if (beforeShip(r)) validateEvidence(r, req.body)
-      if (r.intake && req.body.shipDraft) throw Error('Approve intake separately from publishing.')
+      if (beforeShip(r)) validateEvidence(r, body)
+      if (r.intake && body.shipDraft) throw Error('Approve intake separately from publishing.')
       if (r.intake && f.runs.filter((item) => ['Queued', 'Blocked'].includes(item.status)).length >= 50)
         throw Error('Queue full')
       if (r.intake) {
         const suggested = issueDependencies(f, r)
-        const links = z.array(z.unknown()).max(12).default([]).parse(req.body.blockers)
-        const skipped = z.array(z.string()).default([]).parse(req.body.skipIssues)
-        if ((links.length || suggested.length) && req.body.expected !== r.updated)
+        const links = z.array(z.unknown()).max(12).default([]).parse(body.blockers)
+        const skipped = z.array(z.string()).default([]).parse(body.skipIssues)
+        if ((links.length || suggested.length) && body.expected !== r.updated)
           throw Error('Refresh the incoming request before setting dependencies.')
         for (const { issue, run } of suggested) {
           if (
@@ -880,34 +914,40 @@ app.post('/api/:fid/runs/:rid', async (req, res) => {
         if (links.length) {
           // Validate the complete set (including cycles) before exposing a schedulable run.
           const queued = { ...r, status: 'Queued', intake: false, activity: [...(r.activity || [])] }
-          addBlockers(f, queued, links, req.actor.name)
+          addBlockers(f, queued, links, actor.name)
           r.blockers = queued.blockers
           r.activity = queued.activity
         }
         for (const { issue } of suggested)
-          if (skipped.includes(issue)) event(r, 'Dismissed issue dependency ' + issue, req.actor.name)
+          if (skipped.includes(issue)) event(r, 'Dismissed issue dependency ' + issue, actor.name)
       }
-      if (req.body.shipDraft === true) {
+      if (body.shipDraft === true) {
         if (
-          !req.actor.owner ||
+          !actor.owner ||
           !f.github ||
           f.deliveryMode === 'patch' ||
           !beforeShip(r) ||
-          req.body.expected !== r.updated
+          body.expected !== r.updated
         )
           throw Error('Only the owner can authorize Ship for this reviewed patch.')
         const stamp = r.updated
         const hash = await patchHash(r)
-        if (r.updated !== stamp || r.status !== 'Waiting')
+        guard()
+        if (
+          r.updated !== stamp ||
+          r.status !== 'Waiting' ||
+          r.asking ||
+          (body.patch && body.patch !== hash)
+        )
           throw Error('Run changed. Review the patch again.')
-        validateEvidence(r, req.body)
-        const description = nonempty.max(50000).optional().parse(req.body.description)
-        r.shipDraft = { by: req.actor.name, hash, description }
-        event(r, 'Authorized draft PR after Ship', req.actor.name, { hash })
+        validateEvidence(r, body)
+        const description = nonempty.max(50000).optional().parse(body.description)
+        r.shipDraft = { by: actor.name, hash, description }
+        event(r, 'Authorized draft PR after Ship', actor.name, { hash })
       }
       r.history.push({
         user: true,
-        author: req.actor.name,
+        author: actor.name,
         step: r.step,
         at: Date.now(),
         approvedGroup: actionGroup,
@@ -941,7 +981,7 @@ app.post('/api/:fid/runs/:rid', async (req, res) => {
       if (feedback?.trim())
         r.history.push({
           user: true,
-          author: req.actor.name,
+          author: actor.name,
           step: r.step,
           at: Date.now(),
           text: nonempty.max(8000).parse(feedback),
@@ -958,12 +998,11 @@ app.post('/api/:fid/runs/:rid', async (req, res) => {
       record(f, automationSource, action === 'cancel' ? 'Intake cancelled' : 'Intake approved', r)
     r.actions = [
       ...(r.actions || []),
-      { action, step: actionStep, group: actionGroup, by: req.actor.name, at: r.updated },
+      { action, step: actionStep, group: actionGroup, by: actor.name, at: r.updated },
     ]
     save(f, r)
   }
-  res.json({ id: r.id })
-})
+}
 app.use('/api', (req, res) => res.status(404).json({ error: 'Unknown API endpoint' }))
 app.use('/api', (err, req, res, next) =>
   res.status(400).json({
