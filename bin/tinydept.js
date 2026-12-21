@@ -95,6 +95,7 @@ async function main() {
       origin: { type: 'string' },
       ssh: { type: 'boolean' },
       foreground: { type: 'boolean' },
+      pair: { type: 'boolean' },
       check: { type: 'boolean' },
       'install-deps': { type: 'boolean' },
       'enable-linger': { type: 'boolean' },
@@ -108,6 +109,10 @@ async function main() {
 
   npx tinydept [init] [--no-open] [--port 4174]
   npx tinydept deploy             Install a private Linux service in this checkout
+  npx tinydept deploy --pair      Install a new service with private browser setup
+  npx tinydept deploy pair        Open a 10-minute pairing window on a running service
+  npx tinydept deploy approve CODE    Approve the browser code supplied by the owner
+  npx tinydept deploy cancel-pair     Cancel pending browser approvals
   npx tinydept deploy --check     Check Docker and systemd without installing
   npx tinydept deploy [--port 4173] [--origin https://factory.example.com | --ssh]
   npx tinydept deploy --foreground    Run with authentication without systemd
@@ -144,7 +149,9 @@ Agent setup: https://tinydept.dev/docs/agent-setup · Plain text: https://tinyde
     throw Error('Unknown command. Try npx tinydept --help.')
   if (
     command !== 'deploy' &&
-    ['origin', 'ssh', 'foreground', 'check', 'install-deps', 'enable-linger'].some((k) => k in opts)
+    ['origin', 'ssh', 'foreground', 'pair', 'check', 'install-deps', 'enable-linger'].some(
+      (k) => k in opts,
+    )
   )
     throw Error('These server options require npx tinydept deploy.')
   if (opts.port && (!/^\d+$/.test(opts.port) || +opts.port < 1 || +opts.port > 65535))

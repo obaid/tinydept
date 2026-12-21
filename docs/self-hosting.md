@@ -1,8 +1,8 @@
 # Self-host Tiny Dept. on a VPS
 
-Run `npx tinydept deploy` **on the server, inside your Git checkout**. Your laptop only needs SSH and a browser. The Linux service keeps polling for work and running agents when you close the laptop. It uses the server’s checkout, Git credentials and Docker volumes. It cannot see sign-ins, pending work or uncommitted changes on your laptop.
+Run `npx tinydept deploy --pair` **on the server, inside a new Git checkout** to set your own passphrase in a browser. Your laptop only needs SSH and a browser. The Linux service keeps polling for work and running agents when you close the laptop. It uses the server’s checkout, Git credentials and Docker volumes. It cannot see sign-ins, pending work or uncommitted changes on your laptop.
 
-[Copy the VPS setup prompt](agent-setup.md#vps-setup) to have an agent check the server and prepare your connection. Keep the owner claim in your own terminal and browser.
+[Copy the VPS setup prompt](agent-setup.md#vps-setup) to have an agent install the service, set up the connection and approve your browser. Use a trusted agent and server. Anyone with the deployment account’s SSH access can administer the service.
 
 ## Prepare the server
 
@@ -26,18 +26,18 @@ cd YOUR_REPO
 
 ## Install in the checkout
 
-If this checkout already has a dashboard, wait until it is idle, then stop it. Back up the [project data](maintenance.md) first. Deploying requires authenticated access and Docker for this checkout. A fresh clone with a shared blueprint still needs its own local setup.
+Run `npx tinydept deploy list` first. For an existing service, [use the upgrade procedure](#update-or-stop-the-service). If this checkout has a local dashboard, wait until it is idle, then stop it. Back up the [project data](maintenance.md) first. Deploying requires authenticated access and Docker for this checkout. A fresh clone with a shared blueprint still needs its own local setup.
 
 ```sh
 npx tinydept deploy --check
-npx tinydept deploy
+npx tinydept deploy --pair
 ```
 
 The check reports prerequisites. Setup can ask for permission to enable user lingering, which keeps your systemd user services running after logout and starts them on boot. It builds the bundled Docker worker with Claude Code and Codex, verifies both binaries and installs a persistent copy of the dashboard outside the npm cache. No host installation of either coding CLI is required.
 
 Managed setup also prepares the default Docker preview image and checks whether sandboxed Chromium can capture a screenshot and video. If Linux libraries are missing, review the installer’s request to install system dependencies. You can finish setup without previews and run `npx tinydept install-browser --install-deps` later as the service user. Run `npx tinydept doctor` in the checkout to check both components.
 
-Save the terminal’s **one-time setup code** privately. It expires in 20 minutes. Avoid logging the installer output or sending it to other people. The service does not print the code on restart.
+**With `--pair`**, the installer prints a browser address. No owner secret appears in the terminal. This option requires Tiny Dept. 0.7.2 or later. A first install without `--pair` still prints a private, one-time setup code valid for 20 minutes. Keep that terminal out of chat and recordings. On the sign-in screen, enter the setup code in **Passphrase or access key** and save the generated key privately. It is shown once.
 
 ## Connect over SSH
 
@@ -47,12 +47,32 @@ On **your laptop**, open another terminal. Use the SSH username and host for you
 ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:4173:127.0.0.1:4173 developer@YOUR_VPS
 ```
 
-1. Open `http://127.0.0.1:4173` on your laptop. If that port is already used, choose a free one with `deploy --port 4174` during installation and use 4174 in both places and the URL.
-2. Enter the setup code in **Access key**. Save the new owner key in a password manager before continuing. The original code stops working immediately. Browser sessions expire after eight hours or on restart.
+1. Open `http://127.0.0.1:4173/pair` on your laptop for a paired install, or the base address for an existing sign-in. If that port is already used, choose a free one with `deploy --port 4174` during installation and use 4174 in both places and the URL.
+2. [Pair your browser](#pair-your-browser) or enter your existing passphrase or key on the sign-in screen. Browser sessions expire after eight hours or on restart.
 3. Complete [project setup](setup.md). In **Agents → CLI sign-ins**, connect each provider used by the pipeline. Complete the official login on your laptop. CLI sessions stay in this project’s Docker volumes on the VPS. No model API keys are required. If a session expires, reconnect it from Settings.
 4. In **Settings → Team access**, issue a separate viewer, operator or administrator key for each trusted teammate. Viewers can inspect private project data. Operators can start and approve work. Administrators also manage configuration and team keys. Revoke access from the same screen. Only the runner owner manages CLI sign-ins. Anyone who can start work may consume the connected account’s quota. Keep personal subscriptions private.
 5. Create a small [first run](first-run.md) and review its events. Connect [GitHub or Linear](integrations.md), then configure [automations](automations.md). Polling needs outbound connectivity. No inbound webhook port is required for polling.
 6. Close the SSH tunnel with Ctrl+C. The managed service continues to run. Start the tunnel again whenever you need the dashboard.
+
+## Pair your browser
+
+1. Open the printed `/pair` address over your SSH tunnel or protected HTTPS hostname. On an iPad, use the protected hostname or a tunnel running on the iPad itself. Choose **Get pairing code**.
+2. Keep the tab open. Send only the displayed pairing code to your deployment agent in your trusted conversation. If doing it yourself, run the following command in the same project on the VPS. Replace `CODE` with the two groups of five characters on your screen.
+
+   ```sh
+   npx tinydept deploy approve CODE
+   ```
+
+3. Check that your browser now says **Choose your passphrase**. Enter 15–128 characters twice and choose **Save passphrase**. Use a unique passphrase and save it in your password manager. Never send it to the agent. The browser signs in and opens project setup or the existing dashboard.
+4. Ask the agent to run `npx tinydept deploy status`. It should report **Running** and **Owner sign-in · Passphrase**. After project setup, `npx tinydept status` should print your project and URL. A successful sign-in alone does not connect Claude Code or Codex.
+
+Only the server account can approve the code. Never approve a code from a ticket, log or someone else’s screen. Each code is tied to the browser that requested it and expires after at most ten minutes. After approval you have ten minutes to save. A restart clears in-progress approvals. To start over, run `npx tinydept deploy pair` and reload `/pair`. Run `npx tinydept deploy cancel-pair` to close the current window.
+
+## Change your owner passphrase
+
+Existing owner keys continue to work after an upgrade. As the signed-in owner, open **Settings → Team access → Set or change passphrase**. Enter your current key or passphrase, then enter the new passphrase twice. Saving replaces your old sign-in and ends other owner sessions. Workspace members keep their own keys.
+
+Lost access? From the owning SSH account, run `npx tinydept deploy pair` in the running project. This opens a ten-minute window for [browser pairing](#pair-your-browser). Replacing the owner credential still requires approving the browser code from the server. Cancelling or abandoning the operation leaves the existing credential active. Review team access after recovery.
 
 ## Test a change from your tablet or laptop
 
@@ -83,9 +103,11 @@ The SSH tunnel is sufficient for one owner. For browser access through an existi
 npx tinydept deploy --origin https://factory.example.com
 ```
 
+For a **new** service, include `--pair` in the install command above. Keep your origin and port unchanged on upgrades.
+
 1. Create an identity policy limited to your team before routing traffic. For Cloudflare, create a [self-hosted Access application](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/) and configure your identity provider to require MFA.
 2. Route the protected hostname through [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/) or a same-host TLS proxy to `http://127.0.0.1:4173`. Preserve the public Host and browser Origin headers. Forward WebSocket upgrades at `/api/browser/watch` under the same access policy, including the requested subprotocol. Avoid logging cookies and WebSocket headers. Disable caching for dashboard requests. Keep the service port closed externally.
-3. Test from a private window. The identity provider should challenge you first, then Tiny Dept. should ask for your access key. HTTPS mode requires secure cookies and rejects direct localhost requests. Use `deploy --ssh` on a stopped installation to return to SSH access.
+3. Test from a private window. The identity provider should challenge you first, then Tiny Dept. should ask for a passphrase or key. HTTPS mode requires secure cookies and rejects direct localhost requests. Use `deploy --ssh` on a stopped installation to return to SSH access.
 
 Tiny Dept. does not provision DNS, TLS certificates or external identity policies. A tunnel alone does not identify users. Never forward the unauthenticated local dashboard to a network.
 
@@ -95,7 +117,7 @@ Deploy once per checkout with a distinct port. Each project has a separate servi
 
 ```sh
 cd ../ANOTHER_REPO
-npx tinydept deploy --port 4174
+npx tinydept deploy --pair --port 4174
 npx tinydept deploy list
 ```
 
@@ -112,7 +134,7 @@ npx tinydept deploy logs
 npx tinydept deploy restart
 ```
 
-To upgrade, wait until idle, back up your data and reinstall the current release. The installer keeps the configured port, hostname, team, project state and owner key. It updates the worker if its definition changed.
+To upgrade, wait until idle, back up your data and reinstall the current release. The installer keeps the configured port, hostname, team, project state and owner credential. It updates the worker if its definition changed.
 
 ```sh
 npx tinydept deploy stop
@@ -125,7 +147,7 @@ If you supply your own process supervisor, `npx tinydept deploy --foreground` ru
 
 ## Recover access and back up data
 
-If the setup code expired or the owner key was lost, stop the service and issue a new setup code from the owning Linux account. This invalidates the previous owner key. It preserves team keys and project data. Review existing team access after recovery.
+Prefer [pairing a new browser](#change-your-owner-passphrase) for access recovery. For manual key recovery only, use the following commands privately on the server. This invalidates the previous owner key. It preserves team keys and project data. Review existing team access after recovery.
 
 ```sh
 npx tinydept deploy stop

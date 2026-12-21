@@ -1,3 +1,4 @@
+import { access, PairOwner } from './OwnerAccess'
 import { Office } from './Office'
 import { ReleaseButton, Updates } from './Releases'
 import Appearance from './Appearance'
@@ -246,26 +247,27 @@ function Login({ done }) {
   const [key, setKey] = useState('')
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [canPair, setPair] = useState(false)
+  useEffect(() => {
+    access('owner/pairing')
+      .then((data) => setPair(data.available || !!data.expires))
+      .catch(() => {})
+  }, [])
   async function signIn(e) {
     e.preventDefault()
     const input = e.currentTarget.elements.key
     if (busy) return
-    const token = key || input.value.trim()
+    const token = key || input.value
     setError('')
     setBusy(true)
     try {
-      const response = await fetch('/api/login', {
-        method: 'POST',
-        headers: { 'X-Foundry': '1', Authorization: 'Bearer ' + token },
-      })
-      const data = await response.json()
-      if (!response.ok) return setError(data.error || 'Check your key and try again.')
+      const data = await access('login', { credential: token })
       if (data.accessKey) {
         input.value = ''
         setKey(data.accessKey)
       } else done()
-    } catch {
-      setError('Could not sign in. Check your connection and try again.')
+    } catch (e) {
+      setError(e.message)
     } finally {
       setBusy(false)
     }
@@ -303,10 +305,18 @@ function Login({ done }) {
         ) : (
           <>
             <label>
-              Access key
+              Passphrase or access key
               <input type="password" autoComplete="current-password" required name="key" />
             </label>
-            <p>First time on this server? Enter the one-time setup code from your SSH terminal.</p>
+            {canPair ? (
+              <a className="btn" href="/pair">
+                Pair this browser
+              </a>
+            ) : (
+              <p>
+                Use your owner passphrase, a team key or a one-time setup code from your SSH terminal.
+              </p>
+            )}
           </>
         )}
         {error && (
@@ -821,7 +831,9 @@ function App() {
 const Guide = React.lazy(() => import('./Guide'))
 const docs = location.pathname === '/docs' || location.pathname.startsWith('/docs/')
 createRoot(document.getElementById('root')).render(
-  docs ? (
+  /^\/pair\/?$/.test(location.pathname) ? (
+    <PairOwner />
+  ) : docs ? (
     <React.Suspense fallback={<p>Loading guide…</p>}>
       <Guide />
     </React.Suspense>

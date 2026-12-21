@@ -56,7 +56,7 @@ function AgentSetup() {
       <p className="setupNote">
         {local
           ? 'You sign in privately. Your agent checks that the dashboard is ready.'
-          : 'Use an existing VPS. Run the final install in your own SSH terminal to keep the owner code private.'}
+          : 'Your agent installs the service. Share only your browser’s pairing code, then set your passphrase privately.'}
       </p>
       <a href={'/docs/agent-setup#' + target + '-setup'}>
         Step-by-step guide <ArrowRight />

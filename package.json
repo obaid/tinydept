@@ -1,7 +1,7 @@
 {
   "name": "tinydept-source",
   "private": true,
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "Run a software factory in your Git project with Claude Code or Codex, isolated worktrees, approvals and a local dashboard.",
   "license": "UNLICENSED",
   "keywords": [
@@ -31,7 +31,7 @@
     "test": "node --test test/*.test.js",
     "test:integrations": "npm run build && node test/integrations-browser.mjs",
     "test:docs": "npm run build && node --test test/docs.test.js && node test/guide.mjs && node test/tutorial.mjs",
-    "test:browser": "npm run build && node test/setup-browser.mjs && node test/update-browser.mjs && node test/browser.mjs && node test/office-browser.mjs && node test/ship-browser.mjs && node test/polling-browser.mjs && node test/guide.mjs && node test/tutorial.mjs",
+    "test:browser": "npm run build && node test/pairing.mjs && node test/setup-browser.mjs && node test/update-browser.mjs && node test/browser.mjs && node test/office-browser.mjs && node test/ship-browser.mjs && node test/polling-browser.mjs && node test/guide.mjs && node test/tutorial.mjs",
     "key": "node server/key.js",
     "test:verification": "node test/verification.integration.mjs",
     "test:live": "node test/live.mjs",

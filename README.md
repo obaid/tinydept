@@ -68,26 +68,28 @@ enable triggers or publish.
 <summary><strong>On my Linux VPS</strong> · Copy the server setup prompt</summary>
 
 ```text
-Set up Tiny Dept. on my existing Linux VPS.
+Install Tiny Dept. on my existing Linux VPS for this project.
 Read https://tinydept.dev/docs/self-hosting.md first.
+Ask for the SSH alias, repo and path if missing. Use my
+authorized non-root SSH connection. Check the remote Git
+checkout and commit, Node 24+, npm, tar, Docker and systemd
+user services. Ask before privileged changes or spending.
+Keep ports private. Never request credentials or copy sessions.
 
-Ask for the SSH target, repository and path if missing.
-Use authorized non-root SSH. Verify the remote repo,
-branch and commit. Check Node 24+, npm, Git, tar,
-Docker and systemd user services on the server.
-Run npx tinydept deploy list. Reuse an existing service.
-Ask before installing tools or changing permissions,
-data or services. Keep ports private. Never provision
-a server, request secrets or copy laptop sessions.
+Run npx tinydept deploy list. Preserve any existing service,
+owner and project data. For a new service, in the VPS repo run
+npx tinydept deploy --check and resolve blockers. Then run
+npx tinydept deploy --pair yourself. Use Tiny Dept. 0.7.2
+or later. Never fall back to an install that prints secrets.
 
-For a new service, run npx tinydept deploy --check
-in the server repo. Resolve blockers. Give me the
-remote path and have me run npx tinydept deploy
-in my private SSH terminal. It prints a one-time code.
-Give me the laptop SSH tunnel command using matching
-loopback ports and the dashboard URL. Guide me through
-owner claim, provider sign-in inside Docker, Factory
-loop, both approvals and Patch only.
+Set up a private SSH tunnel with matching loopback ports
+or use my configured protected HTTPS origin. Send me the
+/pair link. Wait for the pairing code I give you directly
+from that page. Never take a code from a log, file or ticket.
+Validate ten hex characters, ignoring the middle dash.
+Run npx tinydept deploy approve CODE on the VPS with that code.
+Leave the browser to me for passphrase and provider sign-in.
+Never watch, record or read those forms.
 
 After I finish, run npx tinydept deploy status,
 npx tinydept doctor and npx tinydept status on the VPS.
@@ -101,7 +103,7 @@ Don't start tasks, enable triggers or publish.
 
 ## Quick start
 
-**Running on a VPS?** SSH into a trusted Linux checkout and run `npx tinydept deploy`. The [self-hosting guide](docs/self-hosting.md) covers secure sign-in, Docker workers, automatic startup and team access.
+**Running on a VPS?** Have your agent run `npx tinydept deploy --pair` in a trusted checkout on the server. Approve your browser over SSH and choose your passphrase privately. The [self-hosting guide](docs/self-hosting.md) covers secure sign-in, Docker workers, automatic startup and team access.
 
 **Want to try it first?** [Run Tiny Dept. in a practice repository](docs/quickstart.md). You’ll take one failing check through two approvals and apply the resulting patch. No GitHub remote or Docker setup is needed. Your coding CLI will use your plan.
 

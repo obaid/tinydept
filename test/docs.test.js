@@ -68,6 +68,8 @@ test('agent setup prompts match the README and cover the shipped guide', () => {
   const prompts = setupPrompts(read('docs/agent-setup.md'))
   assert.match(prompts.local, /npx tinydept --no-open/)
   assert.match(prompts.vps, /npx tinydept deploy --check/)
+  assert.match(prompts.vps, /npx tinydept deploy --pair/)
+  assert.match(prompts.vps, /npx tinydept deploy approve CODE/)
   for (const prompt of Object.values(prompts)) {
     assert.ok(read('README.md').includes('```text\n' + prompt + '\n```'))
     assert.ok(prompt.includes('npx tinydept status'))

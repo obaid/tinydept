@@ -2839,3 +2839,56 @@ dialog header h2,
 .serverInfo {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .serverInfo b {color:var(--lime)}
 .serverInfo .link {margin-left:auto}
+
+.ownerSetup {
+  height: auto;
+  min-height: 100dvh;
+}
+.ownerSetup .signin {
+  width: min(420px, 91vw);
+  display: grid;
+  gap: 16px;
+}
+.ownerSetup .signin h1 {
+  font-size: 34px;
+}
+.ownerLabel,
+.pairCode {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ownerLabel {
+  font: 12px/1.5 monospace;
+  color: var(--lime);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+.pairCode {
+  justify-content: space-between;
+  padding: 10px 12px;
+  background: var(--field);
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+}
+.pairCode code {
+  user-select: all;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  font-size: clamp(17px, 5vw, 24px);
+  letter-spacing: 0.05em;
+  color: var(--lime);
+  white-space: nowrap;
+}
+.ownerForm {
+  display: grid;
+  gap: 14px;
+}
+.ownerForm input,
+.signin input {
+  font-size: 16px;
+}
+.ownerForm label {
+  min-width: 0;
+}

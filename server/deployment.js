@@ -65,7 +65,8 @@ export async function listenControl(app, paths) {
     const allowed =
       req.method === 'GET'
         ? /^\/api\/(project\/identity|factories|[a-f0-9-]{36}(\/activity)?)$/.test(path)
-        : req.method === 'POST' && /^\/api\/(project\/mcp|[a-f0-9-]{36}\/runs)$/.test(path)
+        : req.method === 'POST' &&
+          /^\/api\/(owner\/authorize|project\/mcp|[a-f0-9-]{36}\/runs)$/.test(path)
     if (!allowed || req.headers.origin) return res.writeHead(403).end()
     localRequests.add(req)
     app(req, res)

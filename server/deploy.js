@@ -72,6 +72,13 @@ function connectInfo({ origin, port }) {
         '@YOUR_VPS',
     )
 }
+function pairingInfo({ origin, port }) {
+  console.log('Owner setup · ' + (origin || 'http://127.0.0.1:' + port) + '/pair')
+  console.log(
+    'Approve only a code received directly from the owner with npx tinydept deploy approve CODE.',
+  )
+  console.log('The owner chooses a private passphrase in the paired browser.')
+}
 function resetOwner(paths) {
   const { token, record } = issueKey('Owner', 'admin')
   savePrivate(paths.accounts, [{ ...record, claimUntil: Date.now() + 20 * 60000 }])
@@ -330,6 +337,7 @@ export async function deploy({ root, pkg, marker, opts, words, choosePort }) {
     action &&
     (opts.check ||
       opts.foreground ||
+      opts.pair ||
       opts.port ||
       opts.origin !== undefined ||
       opts.ssh ||
@@ -365,6 +373,21 @@ export async function deploy({ root, pkg, marker, opts, words, choosePort }) {
     return
   }
   const old = serverConfig(paths, root)
+  if (['pair', 'approve', 'cancel-pair'].includes(action)) {
+    if (!old) throw Error('Install the server with npx tinydept deploy --pair first.')
+    const code = words[1]?.toUpperCase().replace('-', '')
+    if (action === 'approve' ? words.length !== 2 || !/^[A-F0-9]{10}$/.test(code) : words.length !== 1)
+      throw Error('Use deploy pair, deploy approve CODE or deploy cancel-pair.')
+    await controlRequest(paths.socket, 'owner/authorize', { action, code })
+    if (action === 'approve')
+      return console.log('Browser approved for 10 minutes. Enter the passphrase only in that browser.')
+    if (action === 'cancel-pair') return console.log('Browser pairing cancelled.')
+    console.log(
+      'Browser pairing enabled for 10 minutes. The existing owner credential stays active until replaced.',
+    )
+    connectInfo(old)
+    return pairingInfo(old)
+  }
   if (action) {
     if (
       words.length !== 1 ||
@@ -389,6 +412,19 @@ export async function deploy({ root, pkg, marker, opts, words, choosePort }) {
           paths.unit,
       )
       connectInfo(old)
+      if (privateFile(paths.accounts)) {
+        const [owner] = JSON.parse(readFileSync(paths.accounts, 'utf8'))
+        console.log(
+          'Owner sign-in · ' +
+            (owner.unclaimed
+              ? 'Awaiting pairing'
+              : owner.claimUntil
+                ? 'Awaiting setup code'
+                : owner.passphrase
+                  ? 'Passphrase'
+                  : 'Access key'),
+        )
+      }
       return
     }
     if (action === 'reset-owner') {
@@ -408,6 +444,10 @@ export async function deploy({ root, pkg, marker, opts, words, choosePort }) {
     connectInfo(old)
     return
   }
+  if (old && opts.pair)
+    throw Error(
+      'A service already exists. Run npx tinydept deploy status first. Use deploy pair only to replace the owner credential.',
+    )
   if (process.getuid() === 0) throw Error('Use a dedicated non-root login for the Tiny Dept. service.')
   if (opts.origin !== undefined && opts.ssh) throw Error('Choose --origin or --ssh.')
   const origin = checkOrigin(opts.ssh ? '' : (opts.origin ?? old?.origin ?? ''))
@@ -478,7 +518,8 @@ export async function deploy({ root, pkg, marker, opts, words, choosePort }) {
   if (!old) {
     const key = join(paths.dir, 'credentials.key')
     if (!privateFile(key)) writeFileSync(key, randomBytes(32), { mode: 0o600, flag: 'wx' })
-    resetOwner(paths)
+    if (opts.pair) savePrivate(paths.accounts, [{ name: 'Owner', role: 'admin', unclaimed: true }])
+    else resetOwner(paths)
   }
   savePrivate(paths.config, config)
   if (service) {
@@ -488,6 +529,7 @@ export async function deploy({ root, pkg, marker, opts, words, choosePort }) {
     console.log('✓ Server ready · starts automatically after reboot')
   }
   connectInfo(config)
+  if (opts.pair) pairingInfo(config)
   if (!service) {
     configureServer(paths, config)
     return port

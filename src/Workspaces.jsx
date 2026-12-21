@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Plus, Check, Stack, Key, ShieldCheck, ArrowRight, Trash } from '@phosphor-icons/react'
+import { ChangeOwnerAccess } from './OwnerAccess'
 import { api, Modal, useApp, Form, Select, Toggle, Submit } from './common'
 
 export function Workspaces() {
@@ -46,6 +47,7 @@ export function Workspaces() {
           New workspace
         </button>
       )}
+      {root.selfHosted && root.actor.owner && <ChangeOwnerAccess />}
       {current && (
         <section className="panel pad">
           <h3 className="flex">
