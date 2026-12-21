@@ -18,27 +18,29 @@ export function Workspaces() {
   }, [path])
   const current = root.workspaces.find((w) => w.id === f.workspace)
   return (
-    <Modal title="Workspaces">
-      <div className="results">
-        {root.workspaces.map((w) => (
-          <button
-            key={w.id}
-            onClick={() => change(root.list.find((x) => x.workspace === w.id)?.id || '', w.id)}
-          >
-            <Stack />
-            <div className="grow">
-              <b>{w.name}</b>
-              <p className="small">
-                {w.isolated ? 'Docker isolation' : 'Local · Machine sign-ins'} ·{' '}
-                {root.list.filter((x) => x.workspace === w.id).length}{' '}
-                {root.list.filter((x) => x.workspace === w.id).length === 1 ? 'factory' : 'factories'}
-              </p>
-            </div>
-            {w.id === f.workspace ? <Check color="var(--lime)" /> : <ArrowRight />}
-          </button>
-        ))}
-      </div>
-      {root.actor.owner && (
+    <Modal title={root.project ? 'Team access' : 'Workspaces'}>
+      {!root.project && (
+        <div className="results">
+          {root.workspaces.map((w) => (
+            <button
+              key={w.id}
+              onClick={() => change(root.list.find((x) => x.workspace === w.id)?.id || '', w.id)}
+            >
+              <Stack />
+              <div className="grow">
+                <b>{w.name}</b>
+                <p className="small">
+                  {w.isolated ? 'Docker isolation' : 'Local · Machine sign-ins'} ·{' '}
+                  {root.list.filter((x) => x.workspace === w.id).length}{' '}
+                  {root.list.filter((x) => x.workspace === w.id).length === 1 ? 'factory' : 'factories'}
+                </p>
+              </div>
+              {w.id === f.workspace ? <Check color="var(--lime)" /> : <ArrowRight />}
+            </button>
+          ))}
+        </div>
+      )}
+      {!root.project && root.actor.owner && (
         <button className="btn" onClick={() => open('New workspace')}>
           <Plus />
           New workspace

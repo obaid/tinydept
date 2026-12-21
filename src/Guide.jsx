@@ -45,6 +45,7 @@ const sections = [
     [
       ['design', 'Design your factory'],
       ['cli', 'Terminal commands'],
+      ['self-hosting', 'Self-host on a VPS'],
       ['maintenance', 'Project data and backups'],
       ['troubleshooting', 'Troubleshooting'],
     ],
@@ -267,7 +268,7 @@ function Navigation({ close }) {
     </nav>
   )
 }
-export default function Guide({website = false}) {
+export default function Guide({ website = false }) {
   const [open, toggle] = useState(false)
   const [active, setActive] = useState('')
   useEffect(() => {

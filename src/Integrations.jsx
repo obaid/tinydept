@@ -152,8 +152,11 @@ export function Connection({ kind }) {
                 />
               </label>
               <p>
-                Install your app with Issues read and write access. The key stays in the system
-                credential store. The local GitHub CLI account remains the operator.
+                Install your app with Issues read and write access. The key stays in{' '}
+                {root.selfHosted
+                  ? 'the encrypted server credential store'
+                  : 'the system credential store'}
+                . The local GitHub CLI account remains the operator.
               </p>
             </>
           ) : key ? (
@@ -180,7 +183,11 @@ export function Connection({ kind }) {
                   />
                 </label>
               )}
-              <p>Stored in your operating system’s credential store for this project.</p>
+              <p>
+                {root.selfHosted
+                  ? 'Encrypted on this server, outside your repository.'
+                  : 'Stored in your operating system’s credential store for this project.'}
+              </p>
             </>
           ) : (
             <p>
@@ -200,8 +207,14 @@ export function Connection({ kind }) {
       ) : (
         <>
           <p>
-            {c.key ? 'System credential store' : github ? 'GitHub CLI' : 'Atlassian CLI'} · Last
-            connected {ago(c.checked)}
+            {c.key
+              ? root.selfHosted
+                ? 'Encrypted server storage'
+                : 'System credential store'
+              : github
+                ? 'GitHub CLI'
+                : 'Atlassian CLI'}{' '}
+            · Last connected {ago(c.checked)}
           </p>
           {result && <p role="status">{result}</p>}
           <button

@@ -191,6 +191,19 @@ export function Updates() {
               </div>
             </details>
           </>
+        ) : root.selfHosted && root.actor.owner ? (
+          <p>
+            After active work finishes, stop the service on the VPS and run <code>{command} deploy</code>{' '}
+            in this checkout.{' '}
+            <a
+              className="link"
+              href="/docs/self-hosting#update-or-stop-the-service"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Update guide ↗
+            </a>
+          </p>
         ) : (
           <p>Ask the server owner to update Tiny Dept. and restart it after active work finishes.</p>
         ))

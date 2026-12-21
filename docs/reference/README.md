@@ -41,7 +41,7 @@ In **New run → Advanced options**, choose **Review for improvements only** to 
 
 To use the same factory from another session, keep the dashboard running and [connect Claude Code or Codex once per project](../setup.md#connect-claude-code-or-codex-to-this-factory). The guide covers `.mcp.json`, `.codex/config.toml`, project trust and a read-only test.
 
-For a local stdio MCP client, use command `npx` and arguments `["--yes", "tinydept@0.5.0", "mcp"]` in the project directory with the dashboard running. The tools are `factory_list_runs`, `factory_get_run`, `factory_get_logs`, `factory_get_blueprint`, `factory_create_run` and `factory_propose_improvement`. Supply `title`, `task`, `reason` and optionally a project run number in `dependsOn` when requesting a follow-up. See [reviewing follow-ups and choosing access](../review.md#ask-an-agent-to-find-the-next-task).
+For a local stdio MCP client, use command `npx` and arguments `["--yes", "tinydept@0.6.0", "mcp"]` in the project directory with the dashboard running. The tools are `factory_list_runs`, `factory_get_run`, `factory_get_logs`, `factory_get_blueprint`, `factory_create_run` and `factory_propose_improvement`. Supply `title`, `task`, `reason` and optionally a project run number in `dependsOn` when requesting a follow-up. See [reviewing follow-ups and choosing access](../review.md#ask-an-agent-to-find-the-next-task).
 
 ### Naming agents
 
@@ -244,6 +244,8 @@ The dashboard launches the installed CLI. The runner owner starts the flow and t
 - Real runs send task and repository context to the selected provider and consume usage. A sign-in check cannot confirm remaining quota or provider billing. Tiny Dept. estimates based on token rates are independent of actual charges. See [OpenAI authentication](https://developers.openai.com/codex/auth/) and [Anthropic authentication and credential use](https://code.claude.com/docs/en/legal-and-compliance).
 
 ## Operators and deployment
+
+For a managed Linux project, start with [self-hosting](../self-hosting.md). The following manual settings cover standalone installations.
 
 By default the server binds only to loopback with a local administrator. All processes on the host with access to that port can use the local API. Do not forward the default server to a network or run it on a shared machine without authentication.
 

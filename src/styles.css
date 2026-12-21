@@ -2827,3 +2827,15 @@ dialog header h2,
     max-width: 20%;
   }
 }
+.signin .ownerKey {
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  user-select: all;
+  padding: 12px;
+  line-height: 1.6;
+}
+.signin .link {font-size: 13px;align-self: center;}
+.serverInfo {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.serverInfo b {color:var(--lime)}
+.serverInfo .link {margin-left:auto}

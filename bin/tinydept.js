@@ -8,6 +8,7 @@ import { randomUUID } from 'node:crypto'
 import { parseArgs } from 'node:util'
 import { currentVersion, reopenMessage } from '../server/releases.js'
 import { current, initFolder, projectFolder } from '../server/project-folder.js'
+import { deployment, controlRequest, serverConfig } from '../server/deployment.js'
 
 process.umask(0o077)
 const pkg = fileURLToPath(new URL('../', import.meta.url))
@@ -91,6 +92,12 @@ async function main() {
       follow: { type: 'boolean', short: 'f' },
       'no-open': { type: 'boolean' },
       port: { type: 'string' },
+      origin: { type: 'string' },
+      ssh: { type: 'boolean' },
+      foreground: { type: 'boolean' },
+      check: { type: 'boolean' },
+      'install-deps': { type: 'boolean' },
+      'enable-linger': { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
     },
@@ -100,6 +107,11 @@ async function main() {
     return console.log(`Tiny Dept. · Project dashboard
 
   npx tinydept [init] [--no-open] [--port 4174]
+  npx tinydept deploy             Install a private Linux service in this checkout
+  npx tinydept deploy --check     Check Docker and systemd without installing
+  npx tinydept deploy [--port 4173] [--origin https://factory.example.com | --ssh]
+  npx tinydept deploy --foreground    Run with authentication without systemd
+  npx tinydept deploy list | status | logs | stop | start | restart | reset-owner
   npx tinydept doctor
   npx tinydept mcp                Project MCP server over stdio
   npx tinydept status
@@ -124,8 +136,15 @@ Keep the dashboard running for run, status, logs and mcp. Ctrl+C stops the serve
     execFileSync(process.execPath, [cli, 'install', 'chromium', 'ffmpeg'], { stdio: 'inherit' })
     return
   }
-  if (!['init', 'start', 'doctor', 'run', 'status', 'mcp', 'logs', 'worktrees'].includes(command))
+  if (
+    !['deploy', 'init', 'start', 'doctor', 'run', 'status', 'mcp', 'logs', 'worktrees'].includes(command)
+  )
     throw Error('Unknown command. Try npx tinydept --help.')
+  if (
+    command !== 'deploy' &&
+    ['origin', 'ssh', 'foreground', 'check', 'install-deps', 'enable-linger'].some((k) => k in opts)
+  )
+    throw Error('These server options require npx tinydept deploy.')
   if (opts.port && (!/^\d+$/.test(opts.port) || +opts.port < 1 || +opts.port > 65535))
     throw Error('Invalid port.')
   let root = realpathSync(process.cwd())
@@ -153,10 +172,24 @@ Keep the dashboard running for run, status, logs and mcp. Ctrl+C stops the serve
   const marker = join(folder, '.local', 'instance.json')
   process.env.FOUNDRY_PROJECT = root
   process.env.FOUNDRY_HOME = join(root, current, '.local')
+  const paths = deployment(root)
+  const managed = serverConfig(paths, root)
+  let servicePort
+  if (command === 'deploy') {
+    const { deploy } = await import('../server/deploy.js')
+    servicePort = await deploy({ root, pkg, marker, opts, words, choosePort })
+    if (!servicePort) return
+    opts['no-open'] = true
+    opts.port = String(servicePort)
+  }
   if (command === 'doctor') {
+    if (managed) process.env.FOUNDRY_WORKER_IMAGE = managed.image
     const { discover } = await import('../server/project.js')
     const { runnerStatus } = await import('../server/cli.js')
-    const [info, runners] = await Promise.all([discover(root), runnerStatus()])
+    const [info, runners] = await Promise.all([
+      discover(root),
+      runnerStatus(false, managed ? 'default' : undefined),
+    ])
     console.log(
       'Tiny Dept. · ' +
         root +
@@ -179,6 +212,7 @@ Keep the dashboard running for run, status, logs and mcp. Ctrl+C stops the serve
   const action = ['run', 'status', 'mcp', 'logs'].includes(command)
   let address, identity
   const request = async (path, body) => {
+    if (managed) return controlRequest(paths.socket, path, body)
     const res = await fetch(address + '/api/' + path, {
       method: body ? 'POST' : 'GET',
       headers: { 'X-Foundry': '1', 'Content-Type': 'application/json' },
@@ -190,13 +224,32 @@ Keep the dashboard running for run, status, logs and mcp. Ctrl+C stops the serve
     if (!res.ok) throw Error(result.error || 'Request failed.')
     return result
   }
-  if (existsSync(marker)) {
+  if (managed && !servicePort) {
+    identity = await request('project/identity').catch(() => null)
+    if (!identity || identity.root !== root)
+      throw Error(
+        'This is a self-hosted project. Use npx tinydept deploy ' +
+          (managed.service ? 'start' : '--foreground') +
+          '.',
+      )
+    address = managed.origin || 'http://127.0.0.1:' + managed.port
+    opts['no-open'] = true
+  } else if (!servicePort && existsSync(marker)) {
     const saved = JSON.parse(readFileSync(marker, 'utf8'))
     if (Number.isInteger(saved.port) && saved.port > 0 && saved.port < 65536) {
       address = 'http://127.0.0.1:' + saved.port
       try {
         identity = await request('project/identity')
       } catch {}
+      if (!identity && !action) {
+        const response = await fetch(address + '/api/project/identity', {
+          headers: { 'X-Foundry': '1' },
+          redirect: 'error',
+          signal: AbortSignal.timeout(1500),
+        }).catch(() => null)
+        if (response?.status === 401)
+          throw Error('This dashboard requires sign-in. Open ' + address + ' in your browser.')
+      }
       if (!identity || identity.id !== saved.id || identity.root !== root) address = null
     }
   }
@@ -289,7 +342,10 @@ Keep the dashboard running for run, status, logs and mcp. Ctrl+C stops the serve
         '   Account · ' +
         (project.login || 'Signed out'),
     )
-    console.log('Project files · .tinydept/   Stop · Ctrl+C')
+    console.log(
+      'Project files · .tinydept/   Stop · ' +
+        (command === 'deploy' && words[0] === 'serve' ? 'npx tinydept deploy stop' : 'Ctrl+C'),
+    )
     if (!opts['no-open']) show('http://127.0.0.1:' + port + '/')
   })
 }

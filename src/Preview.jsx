@@ -369,6 +369,19 @@ export function Preview({ run, refresh }) {
               Docker
             </p>
           )}
+          {live && root.selfHosted && (
+            <div className="entry">
+              <b>Connect to this preview over SSH</b>
+              <p>
+                Run this on your laptop with your server’s SSH address, then open the preview. Keep this
+                tunnel open while reviewing.
+              </p>
+              <code>
+                ssh -N -L 127.0.0.1:{new URL(session.url).port}:127.0.0.1:{new URL(session.url).port}{' '}
+                USER@YOUR_VPS
+              </code>
+            </div>
+          )}
           {live && <Timings times={session.timings} />}
           <details>
             <summary>

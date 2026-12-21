@@ -12,7 +12,7 @@ Never include live credentials, repository contents, original logs, private scre
 
 ## Operate a local project safely
 
-- Run Tiny Dept. on a machine and repository you trust. The default loopback dashboard gives local access to administrator actions. Keep it off shared networks and public tunnels. For shared access, review [accounts and deployment](docs/reference/README.md#operators-and-deployment).
+- Run Tiny Dept. on a machine and repository you trust. The default loopback dashboard gives local access to administrator actions. Keep it off shared networks and public tunnels. For a VPS, follow the [self-hosting guide](docs/self-hosting.md). Protect the server account, Docker engine, setup codes, team keys and the entire service directory under `~/.local/share/tinydept/servers/`.
 - A worktree separates changes. Local agents still have access under your operating system account. Review project instructions, blueprints, tools, skills and incoming tasks before approving them. A connected MCP tool can act on other systems using its own permissions.
 - Use dedicated, limited credentials. Keep secrets out of prompts, attachments and committed configuration. Selected providers can receive project content. Protect [backups and local history](docs/maintenance.md) as private data.
 - Use [isolated workers](docs/reference/README.md#isolated-workers) when appropriate. Keep external actions gated and review the actual diff before delivery. Treat all projects on one runner as part of the same trust domain.

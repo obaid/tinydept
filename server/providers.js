@@ -3,6 +3,7 @@ import { linearProvider } from './linear.js'
 import { promisify } from 'node:util'
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { serverVault } from './server-vault.js'
 
 const exec = promisify(execFile)
 export const providers = ['GitHub', 'Linear', 'Jira', 'Slack']
@@ -10,6 +11,7 @@ export function vault(f, kind) {
   const id = createHash('sha256')
     .update(JSON.stringify([f.repo, f.id, kind]))
     .digest('hex')
+  if (process.env.TINYDEPT_SERVER_DIR) return serverVault(process.env.TINYDEPT_SERVER_DIR, id)
   async function use(operation) {
     try {
       const { AsyncEntry } = await import('@napi-rs/keyring')

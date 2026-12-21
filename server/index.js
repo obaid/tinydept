@@ -40,6 +40,7 @@ import { runnerStatus, workerProfile } from './cli.js'
 import { z } from 'zod'
 import { correctTarget } from './verification.js'
 import { protect } from './auth.js'
+import { deployment, listenControl, localControl } from './deployment.js'
 import { integrations, linked, record, attribute } from './integrations.js'
 import { eventFor } from './hooks.js'
 import { issuePoller, polling, pollSettings, repositoryLabels } from './issue-polling.js'
@@ -271,7 +272,7 @@ if (project) {
   db.projectTools = (f, r, step) => projectTools(f, enqueue, save, r, step)
   app.post('/api/project/mcp', (req, res) => {
     if (
-      !req.actor.local ||
+      (!req.actor.local && !localControl(req)) ||
       !process.env.FOUNDRY_INSTANCE ||
       req.body.instance !== process.env.FOUNDRY_INSTANCE
     )
@@ -368,6 +369,7 @@ app.get('/api/factories', async (req, res) => {
   const { list, workspaces, workspace } = scoped(req)
   res.json({
     release: { ...releases.state(), update: updateState(req.actor) },
+    selfHosted: !!process.env.TINYDEPT_SERVER_DIR,
     referenceUploads: true,
     runners: workspace ? await runnerStatus(false, workerProfile(workspace)) : {},
     actor: req.actor,
@@ -1046,13 +1048,17 @@ if (process.argv.includes('--dev')) {
   // Keep the hidden ~/.npm/_npx prefix outside Express's dotfile check.
   app.get('/{*path}', (req, res) => res.sendFile('index.html', { root: dist }))
 }
+const control = process.env.TINYDEPT_SERVER_DIR
+  ? await listenControl(app, deployment(projectRoot))
+  : null
 export const server = app.listen(port, '127.0.0.1', () =>
-  console.log('Tiny Dept. running at http://127.0.0.1:' + port),
+  console.log('Tiny Dept. running at ' + (process.env.FOUNDRY_ORIGIN || 'http://127.0.0.1:' + port)),
 )
 let closing = false
 function shutdown(reason) {
   if (closing) return
   closing = true
+  control?.close()
   office.close()
   closePreviews()
   cancelSignIns()

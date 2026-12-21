@@ -32,6 +32,8 @@ npx tinydept
 
 ## Quick start
 
+**Running on a VPS?** SSH into a trusted Linux checkout and run `npx tinydept deploy`. The [self-hosting guide](docs/self-hosting.md) covers secure sign-in, Docker workers, automatic startup and team access.
+
 **Want to try it first?** [Run Tiny Dept. in a practice repository](docs/quickstart.md). You’ll take one failing check through two approvals and apply the resulting patch. No GitHub remote or Docker setup is needed. Your coding CLI will use your plan.
 
 On **macOS or Linux**, use Node.js 24 or newer, npm, Git, and tar. Install **Claude Code** or **Codex**. You can use either one for the whole pipeline or choose a different provider for each stage.

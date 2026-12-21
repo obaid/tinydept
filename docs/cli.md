@@ -4,6 +4,8 @@ Use these commands inside your project. The launcher finds the Git root from a s
 
 ## Before starting a server
 
+Use [self-hosted deployment](self-hosting.md) to run `npx tinydept deploy` on a Linux server and manage it over SSH.
+
 ```sh
 npx tinydept --version
 npx tinydept --help

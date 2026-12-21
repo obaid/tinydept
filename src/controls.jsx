@@ -161,12 +161,20 @@ function Settings() {
       <section className="panel pad" id="settings-general" tabIndex={-1}>
         <div className="between">
           <h2>Factory settings</h2>
-          {!root.project && (
+          {(!root.project || !root.actor.local) && (
             <button type="button" className="btn" onClick={() => open('Workspaces')}>
-              Workspaces <ArrowUpRight />
+              {root.project ? 'Team access' : 'Workspaces'} <ArrowUpRight />
             </button>
           )}
         </div>
+        {root.selfHosted && (
+          <p className="serverInfo">
+            <b>Self-hosted</b> · Sign-in required · Docker workers
+            <a href="/docs/self-hosting" target="_blank" rel="noreferrer" className="link">
+              Server guide ↗
+            </a>
+          </p>
+        )}
         <label>
           Factory name
           <input required maxLength={42} value={name} onChange={(e) => N(e.target.value)} />
@@ -300,7 +308,7 @@ function Settings() {
           {access !== 'off' && (
             <p>
               Agents can read this project’s blueprint, run titles and recent stage events. To connect an
-              external MCP client, configure it to run <code>npx --yes tinydept@0.5.0 mcp</code> in this
+              external MCP client, configure it to run <code>npx --yes tinydept@0.6.0 mcp</code> in this
               project while the dashboard is running.{' '}
               <a
                 className="link"

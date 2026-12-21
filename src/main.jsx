@@ -242,33 +242,84 @@ function Search({ notifications }) {
   )
 }
 function Login({ done }) {
-  const [error, E] = useState(false)
+  const [error, setError] = useState('')
+  const [key, setKey] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [copied, setCopied] = useState(false)
+  async function signIn(e) {
+    e.preventDefault()
+    const input = e.currentTarget.elements.key
+    if (busy) return
+    const token = key || input.value.trim()
+    setError('')
+    setBusy(true)
+    try {
+      const response = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'X-Foundry': '1', Authorization: 'Bearer ' + token },
+      })
+      const data = await response.json()
+      if (!response.ok) return setError(data.error || 'Check your key and try again.')
+      if (data.accessKey) {
+        input.value = ''
+        setKey(data.accessKey)
+      } else done()
+    } catch {
+      setError('Could not sign in. Check your connection and try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
   return (
     <div className="loading">
-      <form
-        className="panel pad signin"
-        onSubmit={async (e) => {
-          e.preventDefault()
-          const token = e.target.elements.key.value.trim()
-          const res = await fetch('/api/login', {
-            method: 'POST',
-            headers: { 'X-Foundry': '1', Authorization: 'Bearer ' + token },
-          }).catch(() => null)
-          if (!res?.ok) return E(true)
-          done()
-        }}
-      >
+      <form className="panel pad signin" onSubmit={signIn}>
         <div className="between">
           <img src="/mark.svg" alt="" />
           <Appearance />
         </div>
-        <h1>Sign in to Tiny Dept.</h1>
-        <label>
-          Access key
-          <input type="password" autoComplete="current-password" required name="key" />
-        </label>
-        {error && <p className="warning">Check your key and connection.</p>}
-        <button className="btn primary">Sign in</button>
+        <h1>{key ? 'Save your owner key' : 'Sign in to Tiny Dept.'}</h1>
+        {key ? (
+          <>
+            <p>
+              Your setup code has been used. Save this key in a password manager before continuing. It
+              will only appear once.
+            </p>
+            <code className="ownerKey">{key}</code>
+            <button
+              type="button"
+              className="btn"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(key)
+                  setCopied(true)
+                } catch {
+                  setError('Select the key above and copy it manually.')
+                }
+              }}
+            >
+              {copied ? 'Copied' : 'Copy owner key'}
+            </button>
+          </>
+        ) : (
+          <>
+            <label>
+              Access key
+              <input type="password" autoComplete="current-password" required name="key" />
+            </label>
+            <p>First time on this server? Enter the one-time setup code from your SSH terminal.</p>
+          </>
+        )}
+        {error && (
+          <p role="alert" className="warning">
+            {error}
+          </p>
+        )}
+        <button className="btn primary" disabled={busy}>
+          {key ? 'I saved my key · Continue' : 'Sign in'}
+        </button>
+        <a href="/docs/self-hosting" className="link" target="_blank" rel="noreferrer">
+          Self-hosting guide ↗
+        </a>
       </form>
     </div>
   )

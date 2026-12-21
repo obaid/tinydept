@@ -1,0 +1,115 @@
+# Self-host Tiny Dept. on a VPS
+
+Run `npx tinydept deploy` **on the server, inside your Git checkout**. Your laptop only needs SSH and a browser. The Linux service keeps polling for work and running agents when you close the laptop. It uses the server’s checkout, Git credentials and Docker volumes. It cannot see sign-ins, pending work or uncommitted changes on your laptop.
+
+## Prepare the server
+
+1. Start with a dedicated Linux VPS with systemd, SSH key access, a non-root account and room for Docker images, Git worktrees, logs and recordings. Start with one active run on smaller machines. A single Docker worker can use up to 3 GB of RAM and two CPUs. Parallel stages need additional capacity.
+2. Restrict SSH to trusted clients in the provider firewall. Leave the dashboard and preview ports closed. Keep your first SSH session open while testing access from a second terminal.
+3. Connect to that account. Install [Node.js 24 with npm](https://nodejs.org/en/download), Git and tar. Keep the Node installation path stable across reboots. For GitHub issues and draft PRs, install [GitHub CLI](https://cli.github.com/) and authorize this account with the minimum required repository permissions. Use a trusted checkout.
+4. Install [Docker Engine](https://docs.docker.com/engine/install/) for the same account. On apt-based servers the installer can offer to install the distribution’s Docker package. The service must be able to run Docker after logout. Prefer [rootless Docker](https://docs.docker.com/engine/security/rootless/) where supported, with the local rootless Docker context selected. Membership in the [docker group grants root-level privileges](https://docs.docker.com/engine/install/linux-postinstall/). Tiny Dept. never grants this automatically. If you change group membership, restart the user manager or reboot when safe before continuing.
+
+For a GitHub repository, replace the sample account, server and repository names.
+
+```sh
+ssh developer@YOUR_VPS
+node --version
+git --version
+docker version
+gh auth login --web
+gh auth setup-git
+gh repo clone YOUR_ORG/YOUR_REPO
+cd YOUR_REPO
+```
+
+## Install in the checkout
+
+If this checkout already has a dashboard, wait until it is idle, then stop it. Back up the [project data](maintenance.md) first. Deploying requires authenticated access and Docker for this checkout. A fresh clone with a shared blueprint still needs its own local setup.
+
+```sh
+npx tinydept deploy --check
+npx tinydept deploy
+```
+
+The check reports prerequisites. Setup can ask for permission to enable user lingering, which keeps your systemd user services running after logout and starts them on boot. It builds the bundled Docker worker with Claude Code and Codex, verifies both binaries and installs a persistent copy of the dashboard outside the npm cache. No host installation of either coding CLI is required.
+
+Save the terminal’s **one-time setup code** privately. It expires in 20 minutes. Avoid logging the installer output or sending it to other people. The service does not print the code on restart.
+
+## Connect over SSH
+
+On **your laptop**, open another terminal. Use the SSH username and host for your server. Keep the same port on both ends so the dashboard can verify the browser origin.
+
+```sh
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:4173:127.0.0.1:4173 developer@YOUR_VPS
+```
+
+1. Open `http://127.0.0.1:4173` on your laptop. If that port is already used, choose a free one with `deploy --port 4174` during installation and use 4174 in both places and the URL.
+2. Enter the setup code in **Access key**. Save the new owner key in a password manager before continuing. The original code stops working immediately. Browser sessions expire after eight hours or on restart.
+3. Complete [project setup](setup.md). In **Agents → CLI sign-ins**, connect each provider used by the pipeline. Complete the official login on your laptop. CLI sessions stay in this project’s Docker volumes on the VPS. No model API keys are required. If a session expires, reconnect it from Settings.
+4. In **Settings → Team access**, issue a separate viewer, operator or administrator key for each trusted teammate. Viewers can inspect private project data. Operators can start and approve work. Administrators also manage configuration and team keys. Revoke access from the same screen. Only the runner owner manages CLI sign-ins. Anyone who can start work may consume the connected account’s quota. Keep personal subscriptions private.
+5. Create a small [first run](first-run.md) and review its events. Connect [GitHub or Linear](integrations.md), then configure [automations](automations.md). Polling needs outbound connectivity. No inbound webhook port is required for polling.
+6. Close the SSH tunnel with Ctrl+C. The managed service continues to run. Start the tunnel again whenever you need the dashboard.
+
+Opening a live app preview requires another SSH forward. Use the temporary port and instructions shown in **Run preview**. Keep the preview on its separate origin. Automated screenshots and video need [browser dependencies](verification.md) installed on the VPS.
+
+## Use a private HTTPS hostname
+
+The SSH tunnel is sufficient for one owner. For browser access through an existing HTTPS proxy or Cloudflare Tunnel, configure the exact public origin at installation. To change a running installation, stop it first. Replace the example domain with yours.
+
+```sh
+npx tinydept deploy --origin https://factory.example.com
+```
+
+1. Create an identity policy limited to your team before routing traffic. For Cloudflare, create a [self-hosted Access application](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/) and configure your identity provider to require MFA.
+2. Route the protected hostname through [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/) or a same-host TLS proxy to `http://127.0.0.1:4173`. Preserve the public Host and browser Origin headers. Disable caching for dashboard requests. Keep the service port closed externally.
+3. Test from a private window. The identity provider should challenge you first, then Tiny Dept. should ask for your access key. HTTPS mode requires secure cookies and rejects direct localhost requests. Use `deploy --ssh` on a stopped installation to return to SSH access.
+
+Tiny Dept. does not provision DNS, TLS certificates or external identity policies. A tunnel alone does not identify users. Never forward the unauthenticated local dashboard to a network.
+
+## Manage multiple projects
+
+Deploy once per checkout with a distinct port. Each project has a separate service, dashboard, access keys, run history, worker profiles and pipeline. Projects under one Linux account share trust, Docker access and host Git credentials. Use separate machines for mutually untrusted projects.
+
+```sh
+cd ../ANOTHER_REPO
+npx tinydept deploy --port 4174
+npx tinydept deploy list
+```
+
+Run the usual [terminal commands](cli.md) or the project MCP server from the checkout on the VPS. They use a private Unix socket owned by the service account. The browser cannot use this socket. Anyone running programs as this Linux user can operate the project. Keep access to the account limited.
+
+## Update or stop the service
+
+Run these commands on the VPS in the same project. Check active work and pending external actions before restarting. Review logs privately. The service journal records sign-ins, rejected logins, sign-outs, owner setup and team key changes. Journal retention depends on the server.
+
+```sh
+npx tinydept deploy status
+npx tinydept status
+npx tinydept deploy logs
+npx tinydept deploy restart
+```
+
+To upgrade, wait until idle, back up your data and reinstall the current release. The installer keeps the configured port, hostname, team, project state and owner key. It updates the worker if its definition changed.
+
+```sh
+npx tinydept deploy stop
+npx tinydept@latest deploy
+```
+
+**Stop** disables automatic startup. Use `npx tinydept deploy start` to re-enable the installed service without upgrading. Plain `npx tinydept` detects a self-hosted installation and cannot silently start an anonymous dashboard.
+
+If you supply your own process supervisor, `npx tinydept deploy --foreground` runs with the same sign-in and Docker requirements. First run it privately in a terminal to claim ownership. Foreground mode ends when the process stops. Your supervisor is responsible for restarts.
+
+## Recover access and back up data
+
+If the setup code expired or the owner key was lost, stop the service and issue a new setup code from the owning Linux account. This invalidates the previous owner key. It preserves team keys and project data. Review existing team access after recovery.
+
+```sh
+npx tinydept deploy stop
+npx tinydept deploy reset-owner
+npx tinydept deploy start
+```
+
+Back up the stopped checkout, private `.tinydept/.local/` directory, relevant worktrees, Git credentials and `~/.local/share/tinydept/servers/`. This last directory contains account digests, service configuration, encrypted integration credentials and their encryption key. Keep the whole backup encrypted and private. Losing the key requires reconnecting integrations. Migrating from a desktop credential store also requires reconnecting those integrations. Docker sign-ins use separate volumes and can be reauthorized.
+
+Restore to the original absolute paths with the same account and restrictive permissions. Redeploy to recreate the systemd unit. Check sign-ins and pending approvals before enabling external triggers. Review [project maintenance](maintenance.md) for checkout and worktree recovery.

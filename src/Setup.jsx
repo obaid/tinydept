@@ -333,22 +333,29 @@ export default function Setup({ launch, setLaunch, offline }) {
                   )}
                   {step === 1 && (
                     <>
-                      <label>
-                        Execution environment
-                        <Select
-                          label="Execution environment"
-                          value={w.isolated ? 'docker' : 'local'}
-                          onChange={(v) =>
-                            perform(
-                              () => api('project/runner', { isolated: v === 'docker' }),
-                              () => {},
-                            )
-                          }
-                        >
-                          <option value="local">Local · use this Mac or PC</option>
-                          <option value="docker">Docker · separate CLI profiles</option>
-                        </Select>
-                      </label>
+                      {root.selfHosted ? (
+                        <p>
+                          Docker workers · Sign in to each provider you want to use on this server. Your
+                          laptop’s sessions stay on your laptop.
+                        </p>
+                      ) : (
+                        <label>
+                          Execution environment
+                          <Select
+                            label="Execution environment"
+                            value={w.isolated ? 'docker' : 'local'}
+                            onChange={(v) =>
+                              perform(
+                                () => api('project/runner', { isolated: v === 'docker' }),
+                                () => {},
+                              )
+                            }
+                          >
+                            <option value="local">Local · use this Mac or PC</option>
+                            <option value="docker">Docker · separate CLI profiles</option>
+                          </Select>
+                        </label>
+                      )}
                       {w.isolated && !p.docker && (
                         <p className="warning">
                           Start Docker and run <code>npx tinydept build-worker</code> before running a

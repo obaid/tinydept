@@ -4,6 +4,8 @@ A software factory is a repeatable way to turn a request into a tested change, r
 
 ## Why use one?
 
+For a factory that runs while your laptop is closed, [set up a Linux server](self-hosting.md).
+
 Imagine a customer reports that refreshing a feedback board loses their place. You could ask an agent to fix it. But who decides whether the selection should survive a refresh, a new session, or a shared link? Who checks the result on a phone? How will you know the deployed fix worked?
 
 A factory gives each question a place in the process. Once you have a good answer to “How do we review changes to this board?”, you can reuse it on the next ticket. Each run keeps its own work, decisions and evidence.

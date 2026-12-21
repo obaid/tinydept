@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { issueKey } from './auth.js'
+import { accessEvent, issueKey } from './auth.js'
 import { connection, nonempty } from './schema.js'
 import { connectMcp, serverFor } from './connections.js'
 import { z } from 'zod'
@@ -84,13 +84,15 @@ export function workspaceRoutes(app, db, home) {
     const name = nonempty.max(64).parse(req.body.name)
     const role = z.enum(['admin', 'operator', 'viewer']).parse(req.body.role)
     const { token, record } = issueKey(name, role, workspace)
-    db.store({ ...record, id: randomUUID(), workspace, type: 'member' })
+    const member = db.store({ ...record, id: randomUUID(), workspace, type: 'member' })
+    accessEvent('member_key_issued', req.actor, member)
     res.json({ token })
   })
   app.delete(base + '/members/:key', (req, res) => {
     const member = get(req, req.params.key, 'member')
     if (member.id === req.actor.member) throw Error('Another administrator must revoke your key.')
     db.remove(member.id)
+    accessEvent('member_key_revoked', req.actor, member)
     res.json({ ok: true })
   })
   app.post(base + '/servers', (req, res) => {

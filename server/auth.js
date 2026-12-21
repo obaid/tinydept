@@ -2,9 +2,16 @@ import { createHash, randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { z } from 'zod'
 import { workspaceId } from './schema.js'
+import { localControl, savePrivate, privateFile } from './deployment.js'
 
 const hash = (token) => createHash('sha256').update(token).digest('hex')
 const roles = ['viewer', 'operator', 'admin']
+// Limit the service journal to event names and account metadata. Never
+// include request bodies, cookies, setup codes, digests or access keys.
+export function accessEvent(event, actor, member) {
+  if (!process.env.TINYDEPT_SERVER_DIR) return
+  console.log(JSON.stringify({ event, account: actor?.name, role: actor?.role, member: member?.id }))
+}
 export function issueKey(name, role, ...workspaces) {
   if (!name || !roles.includes(role))
     throw Error('Expected a name and one of viewer, operator or admin.')
@@ -22,6 +29,11 @@ export function issueKey(name, role, ...workspaces) {
 export function protect(app, port, db) {
   const accounts = process.env.FOUNDRY_ACCOUNTS
   const origin = process.env.FOUNDRY_ORIGIN
+  const managed = !!process.env.TINYDEPT_SERVER_DIR
+  if (managed && (!accounts || !privateFile(accounts))) throw Error('Restore server account settings.')
+  if (db?.resources.has('deployment') && !managed)
+    throw Error('This project is self-hosted. Use tinydept deploy to restore its service.')
+  if (managed && db && !db.resources.has('deployment')) db.store({ id: 'deployment', type: 'policy' })
   if (
     origin &&
     (!accounts ||
@@ -40,6 +52,7 @@ export function protect(app, port, db) {
             role: z.enum(roles),
             workspaces: z.array(workspaceId).nonempty().optional(),
             digest: z.string().regex(/^[a-f0-9]{64}$/),
+            claimUntil: z.number().int().optional(),
           }),
         )
         .nonempty()
@@ -51,6 +64,8 @@ export function protect(app, port, db) {
     throw Error('Restore FOUNDRY_ACCOUNTS for this data directory. Anonymous access is disabled.')
   const allowed = origin ? [origin] : ['http://127.0.0.1:' + port, 'http://localhost:' + port]
   const sessions = new Map()
+  let attempts = 0,
+    windowEnd = 0
   const cookie = origin ? '__Host-foundry' : 'foundry_' + port
   const lifetime = 8 * 3600 * 1000
   const options = { httpOnly: true, secure: !!origin, sameSite: 'strict', path: '/' }
@@ -58,6 +73,7 @@ export function protect(app, port, db) {
     for (const [id, s] of sessions) if (s.until < Date.now()) sessions.delete(id)
   }, 60000).unref()
   app.use((req, res, next) => {
+    if (localControl(req)) return next()
     const expected = (origin ? 'https://' : 'http://') + req.headers.host
     if (!allowed.includes(expected) || (req.headers.origin && req.headers.origin !== expected))
       return res.sendStatus(403)
@@ -67,18 +83,41 @@ export function protect(app, port, db) {
     if (req.method === 'POST' && /^\/hooks\/[a-f0-9-]+$/.test(req.path)) return next()
     res.set('Cache-Control', 'no-store')
     if (req.headers['x-foundry'] !== '1') return res.sendStatus(403)
+    if (localControl(req)) {
+      req.actor = { role: 'operator', name: 'Server CLI', workspaces: ['default'], control: true }
+      return next()
+    }
     const owner = db?.resources.get('owner')
     if (!users && !owner) {
       req.actor = { role: 'admin', name: 'Local operator', local: true, owner: true }
       return next()
     }
     if (req.path === '/login' && req.method === 'POST') {
+      if (managed) {
+        if (Date.now() >= windowEnd) {
+          attempts = 0
+          windowEnd = Date.now() + 60000
+        }
+        if (++attempts > 30) return res.status(429).json({ error: 'Wait a minute and try again.' })
+      }
       const digest = hash(String(req.headers.authorization || '').replace(/^Bearer /, ''))
       const user =
         users?.find((u) => u.digest === digest) ||
         (!users && owner?.digest === digest ? owner : null) ||
         db?.all('member').find((u) => u.digest === digest)
-      if (!user) return res.status(401).json({ error: 'Invalid access key' })
+      if (!user) {
+        accessEvent('login_rejected')
+        return res.status(401).json({ error: 'Invalid access key' })
+      }
+      if (user.claimUntil !== undefined) {
+        if (!managed || user.claimUntil <= Date.now() || users.length !== 1 || user !== users[0])
+          return res.status(401).json({ error: 'Setup code expired.' })
+        const { token, record } = issueKey('Owner', 'admin')
+        savePrivate(accounts, [record])
+        users[0] = record
+        accessEvent('owner_claimed', record)
+        return res.json({ accessKey: token })
+      }
       const id = randomBytes(32).toString('hex')
       sessions.set(id, {
         actor: {
@@ -91,6 +130,7 @@ export function protect(app, port, db) {
         until: Date.now() + lifetime,
       })
       res.cookie(cookie, id, { ...options, maxAge: lifetime })
+      accessEvent('signed_in', user)
       return res.json({ ok: true })
     }
     const id = (req.headers.cookie || '')
@@ -107,6 +147,7 @@ export function protect(app, port, db) {
     req.actor = session.actor
     if (req.path === '/logout' && req.method === 'POST') {
       sessions.delete(id)
+      accessEvent('signed_out', req.actor)
       res.clearCookie(cookie, options)
       return res.json({ ok: true })
     }
