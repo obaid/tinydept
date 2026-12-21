@@ -13,7 +13,7 @@ A successful build can still leave a broken button. For a user-facing change, de
 7. Open the run. Expand each item in **Verification plan** to inspect the proposed check. Spec writes the plan. If the pipeline skips Spec, the lead reviewer prepares it before editing.
 8. At **Review and decide**, check the revision ID, test exit code and console output. Expand each result to see the reviewer’s evidence. Review the actual patch, both reviewers’ reports, residual risks and any video. A reviewer’s assessment can use static inspection. An exit code or a recorded step is a separate, measured result.
 
-Failed tests, failed browser checks and blocking reviews prevent approval on that revision. Tiny Dept. sends specific findings to the editing group within the revision limit and tests the new snapshot. If all that is missing is browser evidence, it can run one supplemental check on the same revision. For a paused review, **Recheck this patch** runs tests and review again without sending the work to an editor. Describe any missing browser interaction in the feedback field first. **Request changes** returns the task to the editor. Neither action approves the work.
+Failed tests, failed browser checks and blocking reviews prevent approval on that revision. Tiny Dept. sends specific findings to the editing group within the revision limit and tests the new snapshot. If reviewers only lack evidence, the editor keeps the same patch. With browser checks enabled and a revision budget, Tiny Dept. can collect one supplemental check before pausing. Otherwise, add review notes or capture the missing evidence with **Visual check**. For a paused review, **Recheck this patch** runs tests and review again without sending the work to an editor. Describe any missing browser interaction in the feedback field first. **Request changes** returns the task to the editor. Neither action approves the work.
 
 When tests pass but a generated `click-css` or `focus-css` action fails, Tiny Dept. pauses for inspection before changing code. If the action targets the wrong element, an administrator can open **Correct generated step** on the paused or failed run. Enter a selector that matches just one control and choose **Correct and recheck**. This updates the action and its exact repeats, including after a reload. Tiny Dept. logs the edit, keeps the original evidence, and repeats the checks on the same patch. The assertions and any team-authored checks stay in place.
 
@@ -44,12 +44,13 @@ In **Settings → Run settings**, set **Required test command** to `ln -s /opt/d
 
 ## Prepare the preview
 
-Start Docker. On the machine running Tiny Dept., prepare the default preview image and browser tools once.
+Start Docker. On the runner, prepare the default preview image and browser tools once. Managed deployments attempt this during setup.
 
 ```sh
-docker pull node:24-bookworm-slim
 npx tinydept install-browser
 ```
+
+On Linux, use `npx tinydept install-browser --install-deps` if the browser needs system libraries. The command checks actual screenshot and video capture.
 
 In **Settings → Run previews**, set the foreground start command and port for new runs. The defaults are `npm start` and `3000`. The app needs to listen on the supplied `PORT`. Previews run offline with a snapshot of the work. If your app needs packages or a build tool, prepare a trusted preview image containing them and set `FOUNDRY_PREVIEW_IMAGE` before launching the runner.
 
@@ -57,7 +58,7 @@ Use synthetic data. A preview has no Docker network or host credentials. A produ
 
 ## Choose how to check
 
-- **Explore it yourself.** In a paused or finished run with a checkout, select **Start preview → Open preview**. Try the original problem and one edge case. Stop the preview when done. It expires after 15 minutes.
+- **Explore it yourself.** In a paused or finished run with a checkout, select **Start preview → Open preview** locally or [**Live preview** on a server](self-hosting.md#test-a-change-from-your-tablet-or-laptop). Try the original problem and one edge case. Stop the preview when done. It expires after 15 minutes.
 - **Capture evidence now.** Select **Visual check**, enter steps, select **Include video with screenshot** if needed, then **Capture evidence**. This uses a fresh copy. Actions in your interactive preview do not carry over.
 - **Make the check repeatable.** In **Agents**, enable **Run a visual check** on the stage that should verify future runs. For an incoming request or a blocked run before its first checkout, an admin can open **Visual verification → Add a check for this run** and **Save check for this run**. Choose Verify to inspect combined changes after implementation.
 

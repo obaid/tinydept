@@ -1296,7 +1296,13 @@ export async function run(f, r, save, db) {
           continue
         }
         if (outcome === 'hold') {
-          record(r, 'revision', 'Outstanding blockers · human review required')
+          record(
+            r,
+            'revision',
+            r.review.evidenceOnly
+              ? 'Missing evidence · recheck this patch after adding proof'
+              : 'Outstanding blockers · human review required',
+          )
           r.status = 'Waiting'
           break
         }

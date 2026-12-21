@@ -232,6 +232,8 @@ export function reviewProblem(r) {
     tests.command !== r.config.verification.command
   )
     return 'Required tests have not passed for this revision.'
+  if (r.review?.tree === r.previewTree && r.review.evidenceOnly)
+    return 'Missing evidence. Add review notes or capture a visual check, then select Recheck this patch.'
   if (!r.review || r.review.tree !== r.previewTree || r.review.blockers.length)
     return 'Resolve the outstanding verification findings before approval.'
   if (currentChecks(r).at(-1)?.error) return 'The latest browser check failed. Rerun it before approval.'

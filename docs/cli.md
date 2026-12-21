@@ -14,7 +14,7 @@ npx tinydept worktrees
 ```
 
 - **Version** (`-v`) reports the launcher. Check the sidebar for the running server version. **Help** (`-h` or `help`) lists commands.
-- **doctor** prints the project path, Git branch or revision, GitHub identity, worker availability and CLI status. It can run before setup. Check the path before sending a task.
+- **doctor** prints the project path, Git branch or revision, GitHub identity, worker availability and CLI status. On a managed server it also checks the preview image, Chromium sandbox and video encoder. It can run before setup. Check the path before sending a task.
 - **worktrees** lists all Git worktrees for the repository, including ones outside Tiny Dept. It needs a Git repository.
 
 ## Start or reopen a dashboard
@@ -55,7 +55,7 @@ Open the printed run URL. Use **New run** in the dashboard instead if you need a
 | --- | --- |
 | `npx tinydept mcp` | An MCP client starts this stdio process while the project dashboard is running. It waits for protocol messages. See [client setup](setup.md#connect-claude-code-or-codex-to-this-factory). |
 | `npx tinydept build-worker` | With Docker running, build the `foundry-worker:1` agent image. Docker agents require their own sign-in. |
-| `npx tinydept install-browser` | Install Chromium and FFmpeg for [visual verification](verification.md). Prepare the separate preview image as well. |
+| `npx tinydept install-browser` | Prepare the default Docker image and check Chromium and FFmpeg for [visual verification](verification.md). Add `--install-deps` to allow installing missing Linux browser libraries. |
 
 After `npm install -g tinydept`, replace `npx tinydept` with `tinydept`. To update a running dashboard, see [Check for updates](setup.md#check-for-updates).
 

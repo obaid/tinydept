@@ -115,3 +115,78 @@
 .runEvidence > .between .link {
   color: var(--lime);
 }
+
+dialog.livePreview[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(1320px, 96vw);
+  max-width: 96vw;
+  height: 94dvh;
+  max-height: 94dvh;
+}
+.livePreview header,
+.liveControls {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.livePreview header {
+  justify-content: space-between;
+  padding: 12px 16px;
+}
+.livePreview .btn[aria-pressed='true'] {
+  color: var(--lime);
+  background: var(--base);
+  border-color: currentColor;
+}
+.liveDisplay {
+  display: flex;
+  flex: 1;
+  min-height: 120px;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: var(--base);
+}
+.liveDisplay img {
+  max-height: 100%;
+  max-width: 100%;
+  touch-action: none;
+  user-select: none;
+  cursor: pointer;
+}
+.liveDisplay img:focus-visible {
+  outline: 2px solid var(--lime);
+}
+.liveTools {
+  padding: 12px 16px;
+  border-top: 1px solid var(--edge);
+}
+.liveTools input {
+  flex: 1 1 230px;
+  min-width: 0;
+  font-size: 16px;
+}
+.liveTools p,
+.liveDisplay p {
+  color: var(--muted);
+  font-size: 13px;
+}
+.liveTools p {
+  margin: 8px 0 0;
+}
+@media (max-width: 630px) {
+  .livePreview header .liveControls {
+    order: 3;
+    width: 100%;
+  }
+  .livePreview .btn {
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+  .liveDisplay {
+    padding: 4px;
+  }
+}

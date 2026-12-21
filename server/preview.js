@@ -7,7 +7,8 @@ import { Duplex } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 
 const exec = promisify(execFile)
-const image = process.env.FOUNDRY_PREVIEW_IMAGE || 'node:24-bookworm-slim'
+export const defaultImage = 'node:24-bookworm-slim'
+const image = process.env.FOUNDRY_PREVIEW_IMAGE || defaultImage
 const sessions = new Set()
 const ttl = 15 * 60 * 1000
 
@@ -141,8 +142,10 @@ export async function launchPreview({ repo, tree, config = {}, signal }) {
     if (!sessions.delete(session)) return
     clearTimeout(timer)
     session.closed = true
+    const cleanup = session.onClose?.()?.catch(() => {})
     server.close()
     server.closeAllConnections()
+    await cleanup
     await exec('docker', ['rm', '-f', name], { timeout: 10000 }).catch(() => {})
     app?.kill()
   }

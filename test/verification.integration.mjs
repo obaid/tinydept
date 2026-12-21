@@ -1,3 +1,7 @@
+import { createHash } from 'node:crypto'
+import { issueKey } from '../server/auth.js'
+import { launchBrowser } from '../server/preview-browser.js'
+import { livePreviews } from '../server/live-preview.js'
 // Disposable CLI responses exercise hard-to-reproduce failures. Tests run in real offline Docker.
 import { spawn, execFileSync } from 'node:child_process'
 import { once } from 'node:events'
@@ -14,7 +18,7 @@ const port = 32000 + Math.floor(Math.random() * 17000)
 const url = 'http://127.0.0.1:' + port + '/api/'
 const git = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' })
 let server
-async function start() {
+async function start(extra = {}) {
   server = spawn(process.execPath, ['server/index.js'], {
     env: {
       ...process.env,
@@ -34,6 +38,7 @@ async function start() {
       FOUNDRY_CODEX: bin,
       GH_CONFIG_DIR: root,
       PATH: root + ':' + process.env.PATH,
+      ...extra,
     },
     stdio: ['ignore', 'pipe', 'inherit'],
   })
@@ -87,6 +92,7 @@ try {
   }
   git('add', '-f', '.')
   git('-c', 'user.name=tests', '-c', 'user.email=tests@example.invalid', 'commit', '-qm', 'baseline')
+  await checkLivePreview()
   initFolder(repo)
   writeFileSync(join(root, 'gh'), '#!/bin/sh\nexit 1\n', { mode: 0o700 })
   writeFileSync(
@@ -219,7 +225,124 @@ reply('Done')
   console.log(
     'PASS selector correction across reload, read-only values, test rerun and shared browser evidence in both reviewers',
   )
+  await checkTablet(fixed.id)
 } finally {
   await stop()
   rmSync(root, { recursive: true, force: true })
+}
+
+async function checkLivePreview() {
+  const previous = process.env.TINYDEPT_SERVER_DIR
+  const tree = git('rev-parse', 'HEAD^{tree}').trim()
+  const snapshot = { repo, tree, config: { command: 'node preview.cjs', port: 3550 } }
+  const run = { id: 'run', base: tree, status: 'Waiting', previewTree: tree }
+  const actor = { role: 'operator' }
+  const live = livePreviews()
+  let id
+  try {
+    delete process.env.TINYDEPT_SERVER_DIR
+    await assert.rejects(live.open(actor, run, snapshot), /signed-in/)
+    process.env.TINYDEPT_SERVER_DIR = root
+    await assert.rejects(live.open({ role: 'viewer' }, run, snapshot), /signed-in/)
+    await assert.rejects(live.open({ ...actor, control: true }, run, snapshot), /signed-in/)
+    const info = await live.open(actor, run, snapshot)
+    id = info.id
+    assert.equal(info.tree, tree)
+    assert.equal(info.url, undefined)
+    assert.ok(live.busy())
+    const request = { id, action: 'frame', events: [] }
+    const frame = (...events) => live.handle(actor, run, { ...request, events })
+    await assert.rejects(live.handle({ ...actor }, run, request), /expired/)
+    await assert.rejects(live.handle(actor, { ...run, id: 'other' }, request), /expired/)
+    await assert.rejects(frame({ type: 'key', key: 'Control+L' }), /Invalid/)
+    await assert.rejects(frame({ type: 'click', x: -1, y: 1 }), /Invalid/)
+    await assert.rejects(frame({ type: 'text', text: 'a'.repeat(513) }), /Invalid/)
+    const initial = await frame()
+    assert.equal(initial.readUInt16BE(0), 0xffd8)
+    assert.equal(await frame(), null)
+    const clicked = await frame({ type: 'click', x: 26 / 1280, y: 60 / 800 })
+    assert(!initial.equals(clicked))
+    const mobile = await frame(
+      { type: 'resize', mobile: true },
+      { type: 'key', key: 'Tab' },
+      { type: 'scroll', x: 0.5, y: 0.5, dx: 0, dy: 100 },
+    )
+    assert(!mobile.equals(clicked))
+    await assert.rejects(live.handle(actor, { ...run, previewTree: 'changed' }, request), /Run changed/)
+    assert(!live.busy())
+    await assert.rejects(frame(), /expired/)
+    id = (await live.open(actor, run, snapshot)).id
+    const reload = live.handle(actor, run, { id, action: 'frame', events: [{ type: 'reload' }] })
+    const stop = live.handle(actor, run, { id, action: 'close' })
+    assert.equal(await reload, null)
+    await stop
+    assert(!live.busy())
+    console.log(
+      'PASS server-only live preview, operator and session isolation, input validation, interaction, resize and stale tree cleanup',
+    )
+  } finally {
+    if (id && live.busy()) await live.handle(actor, run, { action: 'close', id })
+    if (previous === undefined) delete process.env.TINYDEPT_SERVER_DIR
+    else process.env.TINYDEPT_SERVER_DIR = previous
+  }
+}
+
+// Exercise the compiled UI through the real auth and preview routes. Keep the
+// Unix control path short on macOS, including when TMPDIR is a long path.
+async function checkTablet(runId) {
+  await stop()
+  const home = mkdtempSync('/tmp/td-ui-')
+  const dir = join(
+    home,
+    '.local/share/tinydept/servers',
+    createHash('sha256').update(repo).digest('hex').slice(0, 16),
+  )
+  const accounts = join(dir, 'accounts.json')
+  const { token, record } = issueKey('Tester', 'operator')
+  mkdirSync(dir, { mode: 0o700, recursive: true })
+  writeFileSync(accounts, JSON.stringify([record]), { mode: 0o600 })
+  let browser
+  try {
+    await start({ HOME: home, FOUNDRY_ACCOUNTS: accounts, TINYDEPT_SERVER_DIR: dir })
+    browser = await launchBrowser()
+    const page = await browser.newPage({ viewport: { width: 1024, height: 768 }, hasTouch: true })
+    page.setDefaultTimeout(18000)
+    const login = await page.request.post(url + 'login', {
+      headers: { Authorization: 'Bearer ' + token, 'X-Foundry': '1' },
+    })
+    assert(login.ok())
+    await page.goto(new URL('/runs/' + runId, url).href)
+    await page.getByRole('button', { name: 'Live preview', exact: true }).first().tap()
+    const dialog = page.getByRole('dialog', { name: 'Live preview' })
+    const screen = dialog.locator('img')
+    await screen.waitFor()
+    assert.equal(await screen.evaluate((img) => img.naturalWidth), 1280)
+    assert((await screen.boundingBox()).width > 750, 'Use the available landscape width')
+    assert((await dialog.getByLabel('Text to send').boundingBox()).height < 60)
+    await dialog.getByRole('button', { name: 'Phone' }).tap()
+    await page.waitForFunction(() => document.querySelector('.liveDisplay img')?.naturalWidth === 390)
+    await page.setViewportSize({ width: 768, height: 1024 })
+    await screen.tap()
+    await dialog.getByLabel('Text to send').fill('Only a test')
+    await dialog.getByRole('button', { name: 'Send text' }).tap()
+    assert(
+      await dialog.evaluate(
+        (el) => el.scrollWidth <= el.clientWidth && el.querySelector('img').height > 670,
+      ),
+    )
+    const closed = page.waitForResponse(
+      (res) =>
+        res.request().method() === 'POST' &&
+        res.url().endsWith('/preview') &&
+        res.request().postDataJSON().action === 'close',
+    )
+    await dialog.getByRole('button', { name: 'Stop preview' }).tap()
+    assert((await closed).ok())
+    await dialog.waitFor({ state: 'hidden' })
+    console.log('PASS signed-in operator tablet flow, touch, phone viewport, text and explicit shutdown')
+  } finally {
+    await browser?.close()
+    await stop()
+    rmSync(home, { recursive: true, force: true })
+  }
 }

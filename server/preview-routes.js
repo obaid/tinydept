@@ -1,9 +1,11 @@
+import { livePreviews } from './live-preview.js'
 import { join } from 'node:path'
 import { launchPreview } from './preview.js'
 import { capture, attach } from './visual.js'
 import { previewSnapshot, evidenceFolder } from './runner.js'
 
 export function previewRoutes(app, save) {
+  const live = livePreviews()
   const sessions = new Map()
   const pending = new Set()
   const route = '/api/:fid/runs/:rid/preview'
@@ -26,18 +28,31 @@ export function previewRoutes(app, save) {
   app.post(route, async (req, res) => {
     const { r, f } = req
     const { action, expected, check } = req.body
+    if (action === 'frame' || action === 'close') {
+      const data = await live.handle(req.actor, r, req.body)
+      if (action === 'close') return res.json({})
+      return data ? res.type('image/jpeg').send(data) : res.status(204).end()
+    }
     if (pending.has(r.id)) throw Error('A preview operation is already in progress.')
     if (action === 'stop') {
       await sessions.get(r.id)?.close()
       sessions.delete(r.id)
       return res.json({})
     }
-    if (!['start', 'capture'].includes(action)) throw Error('Unknown preview action.')
+    if (!['start', 'capture', 'open'].includes(action)) throw Error('Unknown preview action.')
     const valid = () => expected === r.updated && r.base && !['Queued', 'Running'].includes(r.status)
     if (!valid()) throw Error('Refresh and wait for a stable run snapshot.')
     pending.add(r.id)
     try {
       const snapshot = await previewSnapshot(r)
+      if (action === 'open') {
+        const session = await live.open(req.actor, r, snapshot)
+        if (!valid() || res.destroyed) {
+          await live.handle(req.actor, r, { action: 'close', id: session.id })
+          throw Error('Run changed. Open the preview again.')
+        }
+        return res.json(session)
+      }
       if (action === 'start') {
         const old = sessions.get(r.id)
         if (!old || old.closed || old.tree !== snapshot.tree) {
@@ -68,5 +83,7 @@ export function previewRoutes(app, save) {
     }
   })
   return (id) =>
-    id ? pending.has(id) : pending.size > 0 || [...sessions.values()].some((session) => !session.closed)
+    id
+      ? pending.has(id)
+      : pending.size > 0 || live.busy() || [...sessions.values()].some((session) => !session.closed)
 }

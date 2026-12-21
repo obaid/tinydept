@@ -33,6 +33,8 @@ npx tinydept deploy
 
 The check reports prerequisites. Setup can ask for permission to enable user lingering, which keeps your systemd user services running after logout and starts them on boot. It builds the bundled Docker worker with Claude Code and Codex, verifies both binaries and installs a persistent copy of the dashboard outside the npm cache. No host installation of either coding CLI is required.
 
+Managed setup also prepares the default Docker preview image and checks whether sandboxed Chromium can capture a screenshot and video. If Linux libraries are missing, review the installer’s request to install system dependencies. You can finish setup without previews and run `npx tinydept install-browser --install-deps` later as the service user. Run `npx tinydept doctor` in the checkout to check both components.
+
 Save the terminal’s **one-time setup code** privately. It expires in 20 minutes. Avoid logging the installer output or sending it to other people. The service does not print the code on restart.
 
 ## Connect over SSH
@@ -50,7 +52,12 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:4173:127.0.0.1:4173 developer@YO
 5. Create a small [first run](first-run.md) and review its events. Connect [GitHub or Linear](integrations.md), then configure [automations](automations.md). Polling needs outbound connectivity. No inbound webhook port is required for polling.
 6. Close the SSH tunnel with Ctrl+C. The managed service continues to run. Start the tunnel again whenever you need the dashboard.
 
-Opening a live app preview requires another SSH forward. Use the temporary port and instructions shown in **Run preview**. Keep the preview on its separate origin. Automated screenshots and video need [browser dependencies](verification.md) installed on the VPS.
+## Test a change from your tablet or laptop
+
+1. Open a paused or finished run with a checkout. Under **Run preview**, choose **Live preview**. Operators and admins can use the same dashboard connection over SSH or protected HTTPS. Leave the other ports closed.
+2. Choose **Desktop** or **Phone**. Tap controls or swipe to scroll. To type on a tablet, tap a field in the preview, enter a test value below the image and tap **Send text**. **Tab**, **Enter** and **Backspace** go to the preview.
+3. Choose **Stop preview** when done. A temporary browser on the server sends images to this signed-in session. The copy expires after 15 minutes or 90 seconds without contact. It uses synthetic data and has no access to your dashboard cookies. Avoid entering personal data or credentials.
+4. To attach repeatable evidence, run a separate [visual check](verification.md). Interactions in the live copy are temporary. **Open in a separate browser via SSH** is optional for laptop users who need a native browser tab.
 
 ## Use a private HTTPS hostname
 

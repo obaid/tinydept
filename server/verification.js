@@ -213,7 +213,6 @@ export function evaluate(r) {
   const extra = r.evidence?.find((e) => e.id === r.supplement && e.tree === r.previewTree)
   if (extra?.error) blockers.push('Supplemental check · ' + extra.error)
   const evidenceOnly =
-    v.browser &&
     results.some((x) => x.status === 'unverified') &&
     results.every((x) => x.status !== 'fail') &&
     blockers.length === results.filter((x) => x.status === 'unverified').length
@@ -231,12 +230,13 @@ export function resolveReview(r) {
   // An invented selector must not send the editor into a loop trying to
   // change the application to match a broken check.
   if (failedTarget(r) && r.checks?.at(-1)?.exit === 0) return 'hold'
-  if (decision.evidenceOnly && v.cycles > 0 && r.expandedTree !== r.previewTree) {
+  if (decision.evidenceOnly && v.browser && v.cycles > 0 && r.expandedTree !== r.previewTree) {
     r.rework = decision.blockers.join('\n').slice(0, 7000)
     r.expand = true
     return 'expand'
   }
-  if (decision.evidenceOnly && r.expandedTree === r.previewTree) return 'hold'
+  // Evidence gaps need review, not another round of changes to a passing patch.
+  if (decision.evidenceOnly) return 'hold'
   if ((r.corrections || 0) >= v.cycles || v.writer.some((i) => r.config.agents[i].gate)) return 'hold'
   r.corrections = (r.corrections || 0) + 1
   r.rework = decision.blockers.join('\n').slice(0, 7000)

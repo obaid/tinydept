@@ -227,10 +227,15 @@ export async function startWorker(id, cli, repo, signal, port, write = false) {
     ],
     { stdio: ['pipe', 'pipe', 'ignore'] },
   )
-  const close = async () => {
-    child.stdin.end()
-    await dispose(name)
-    child.kill()
+  // Ending stdin makes the relay exit and triggers Docker's --rm. Let one
+  // removal finish before releasing the login volume or starting a new stage.
+  let closing
+  const close = () => {
+    closing ??= dispose(name).finally(() => {
+      child.stdin.end()
+      child.kill()
+    })
+    return closing
   }
   const git = async (...args) =>
     (

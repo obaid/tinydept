@@ -119,7 +119,7 @@ async function main() {
   npx tinydept logs [run number] [--follow]
   npx tinydept worktrees
   npx tinydept build-worker       Build the Docker agent image
-  npx tinydept install-browser    Install Chromium and FFmpeg for previews
+  npx tinydept install-browser [--install-deps]    Prepare and test preview tools
 
 Start from a trusted folder. Uses .tinydept/factory.yaml and private .tinydept/.local/.
 Starting a stopped legacy project moves .factory to .tinydept and keeps a compatibility link.
@@ -132,8 +132,9 @@ Keep the dashboard running for run, status, logs and mcp. Ctrl+C stops the serve
     return
   }
   if (command === 'install-browser') {
-    const cli = fileURLToPath(new URL('./cli.js', import.meta.resolve('playwright/package.json')))
-    execFileSync(process.execPath, [cli, 'install', 'chromium', 'ffmpeg'], { stdio: 'inherit' })
+    const { preparePreviews } = await import('../server/browser-setup.js')
+    if (!(await preparePreviews({ installDeps: opts['install-deps'] })))
+      throw Error('Preview tools incomplete. Check Docker and run npx tinydept doctor.')
     return
   }
   if (
@@ -205,6 +206,10 @@ Keep the dashboard running for run, status, logs and mcp. Ctrl+C stops the serve
         '\nDocker · ' +
         (info.docker ? 'Worker ready' : 'Worker unavailable'),
     )
+    if (managed) {
+      const { preparePreviews } = await import('../server/browser-setup.js')
+      await preparePreviews({ check: true, managed: true })
+    }
     for (const r of Object.values(runners)) console.log(r.name + ' · ' + r.message)
     checkLegacyLink(checkout)
     return

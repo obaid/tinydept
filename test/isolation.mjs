@@ -100,7 +100,11 @@ test('a network-isolated worker can read only its assigned reference through the
     assert.equal(logs.filter((m) => m.startsWith('Completed')).length, 2)
   } finally {
     bridge?.close()
-    await worker?.close()
+    if (worker) {
+      const cleanup = worker.close()
+      assert.equal(worker.close(), cleanup)
+      await cleanup
+    }
     await docker('volume', 'rm', '-f', volume(id, 'codex'))
     await rm(root, { recursive: true, force: true })
   }

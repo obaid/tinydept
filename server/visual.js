@@ -1,5 +1,4 @@
-import { chromium } from 'playwright'
-import { existsSync } from 'node:fs'
+import { launchBrowser, previewContext } from './preview-browser.js'
 import { mkdir, mkdtemp, rm, rename, writeFile, stat } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
@@ -140,28 +139,10 @@ export async function capture({ repo, tree, config, signal, folder, check, by, s
   try {
     await mkdir(folder, { recursive: true })
     temp = await mkdtemp(join(folder, 'capture-'))
-    browser = await chromium
-      .launch({
-        chromiumSandbox: true,
-        channel: existsSync(chromium.executablePath()) ? 'chromium' : 'chrome',
-        timeout: 20000,
-      })
-      .catch(() => {
-        throw Error('Install Chrome or Playwright Chromium for visual checks.')
-      })
+    browser = await launchBrowser()
     stop.throwIfAborted()
     const viewport = plan.mobile ? { width: 390, height: 844 } : { width: 1360, height: 900 }
-    context = await browser.newContext({
-      viewport,
-      serviceWorkers: 'block',
-      acceptDownloads: false,
-      ...(plan.video ? { recordVideo: { dir: temp, size: viewport } } : {}),
-    })
-    context.setDefaultTimeout(6500)
-    await context.route('**/*', (route) =>
-      new URL(route.request().url()).origin === session.url ? route.continue() : route.abort(),
-    )
-    await context.routeWebSocket('**/*', (socket) => socket.close())
+    context = await previewContext(browser, session.url, viewport, plan.video ? temp : undefined)
     const page = await context.newPage()
     let error, failure
     try {

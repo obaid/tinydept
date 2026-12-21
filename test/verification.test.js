@@ -84,7 +84,7 @@ test('one result per criterion, no duplicate ids, no substitution for human ques
   assert.throws(() => decode('{factoryQuestions:[{"question":"Target?"}]}', r, null, null))
 })
 
-test('a failed test, a blocker or an unverified criterion returns to editing and stops at the retry bound', () => {
+test('a failed test, a blocker or a failed criterion returns to editing and stops at the retry bound', () => {
   for (const fail of [
     (r) => {
       r.checks[0].exit = 1
@@ -93,7 +93,7 @@ test('a failed test, a blocker or an unverified criterion returns to editing and
       r.history[1].verdict.blockers.push('Focus lost')
     },
     (r) => {
-      r.history[0].verdict.results[0].status = 'unverified'
+      r.history[0].verdict.results[0].status = 'fail'
     },
     (r) => {
       r.plan.browser = { steps: 'exact Saved' }
@@ -110,6 +110,34 @@ test('a failed test, a blocker or an unverified criterion returns to editing and
     assert(reviewProblem(r))
     assert.equal(r.corrections, 1)
   }
+})
+test('missing evidence waits for a same-tree recheck without wasting editing cycles', () => {
+  for (const browser of [false, true]) {
+    const r = run()
+    r.config.verification.browser = browser
+    const item = r.history[0].verdict.results[0]
+    item.status = 'unverified'
+    if (browser) {
+      assert.equal(resolveReview(r), 'expand')
+      r.expandedTree = r.previewTree
+    }
+    assert.equal(resolveReview(r), 'hold')
+    assert.equal(r.step, 3)
+    assert.equal(r.corrections, undefined)
+    assert.ok(r.review.evidenceOnly)
+    assert.match(reviewProblem(r), /evidence/i)
+    item.status = 'pass'
+    assert.equal(resolveReview(r), 'pass')
+    assert.equal(reviewProblem(r), '')
+  }
+})
+test('real defects alongside missing evidence still return to the editor', () => {
+  const r = run()
+  r.config.verification.browser = false
+  r.history[0].verdict.results[0].status = 'unverified'
+  r.history[1].verdict.blockers.push('Missing label')
+  assert.equal(resolveReview(r), 'revise')
+  assert.equal(r.corrections, 1)
 })
 test('a manual editing gate is never silently bypassed', () => {
   const r = run()

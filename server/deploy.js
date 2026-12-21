@@ -435,6 +435,25 @@ export async function deploy({ root, pkg, marker, opts, words, choosePort }) {
   await prepareHost(opts)
   if (service) await prepareService(opts)
   const image = prepareWorker(pkg, opts)
+  if (service || opts.check || opts['install-deps']) {
+    const { preparePreviews } = await import('./browser-setup.js')
+    try {
+      const ready = await preparePreviews({
+        check: opts.check,
+        installDeps: opts['install-deps'],
+        confirm,
+        managed: service,
+      })
+      if (!ready && !opts.check)
+        console.warn('Preview tools incomplete. Run npx tinydept install-browser after checking Docker.')
+    } catch (e) {
+      console.warn(
+        'Preview setup incomplete. ' +
+          e.message.split('\n')[0] +
+          ' Run npx tinydept install-browser --install-deps to retry.',
+      )
+    }
+  }
   if (opts.check) return console.log('Preflight complete. No service was installed.')
   if (old?.service && available('systemctl', '--user', 'is-enabled', paths.unit))
     throw Error('Stop the managed service first with npx tinydept deploy stop.')

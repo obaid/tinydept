@@ -1,3 +1,4 @@
+import { LivePreview } from './LivePreview'
 import { canSchedule } from './delivery'
 import React, { useState, useEffect } from 'react'
 import {
@@ -286,6 +287,7 @@ function Evidence({ path, item, stale }) {
 export function Preview({ run, refresh }) {
   const { root, f } = useApp()
   const path = f.id + '/runs/' + run.id + '/preview'
+  const [remote, show] = useState(null)
   const [session, setSession] = useState({})
   const [error, fail] = useState('')
   const [retryAction, retry] = useState('')
@@ -334,6 +336,29 @@ export function Preview({ run, refresh }) {
     }
   }
   const live = session.url && (!run.previewTree || run.previewTree === session.tree)
+  const direct = live ? (
+    <a className="btn primary" target="_blank" rel="noopener noreferrer" href={session.url}>
+      Open preview <ArrowUpRight />
+    </a>
+  ) : (
+    <button type="button" className="btn" disabled={!!busy} onClick={() => act('start')}>
+      <Play />
+      {busy === 'start' ? 'Starting…' : 'Start preview'}
+    </button>
+  )
+  const status = live && (
+    <>
+      <div className="between">
+        <p>
+          Live until {new Date(session.expires).toLocaleTimeString()} · {session.tree.slice(0, 8)}
+        </p>
+        <button type="button" className="link" disabled={!!busy} onClick={() => act('stop')}>
+          <Stop /> Stop
+        </button>
+      </div>
+      <Timings times={session.timings} />
+    </>
+  )
   return (
     <section className="entry runPreview" aria-label="Run preview">
       <div className="between">
@@ -341,48 +366,42 @@ export function Preview({ run, refresh }) {
           <Browser size={18} /> Run preview
         </h3>
         {canStart &&
-          (live ? (
-            <a className="btn primary" target="_blank" rel="noopener noreferrer" href={session.url}>
-              Open preview <ArrowUpRight />
-            </a>
-          ) : (
-            <button type="button" className="btn" disabled={!!busy} onClick={() => act('start')}>
-              <Play />
-              {busy === 'start' ? 'Starting…' : 'Start preview'}
+          (root.selfHosted ? (
+            <button
+              type="button"
+              className="btn primary"
+              disabled={!!busy}
+              onClick={() => show({ path, expected: run.updated })}
+            >
+              <Play /> Live preview
             </button>
+          ) : (
+            direct
           ))}
       </div>
       {canStart && (
         <>
-          {live ? (
-            <div className="between">
-              <p>
-                Live until {new Date(session.expires).toLocaleTimeString()} · {session.tree.slice(0, 8)}
-              </p>
-              <button type="button" className="link" disabled={!!busy} onClick={() => act('stop')}>
-                <Stop /> Stop
-              </button>
-            </div>
+          {remote?.path === path && <LivePreview {...remote} onClose={() => show(null)} />}
+          <p>
+            {run.hasPatch ? 'This run’s changes' : 'Starting revision'} · Isolated for 15 minutes in
+            Docker
+          </p>
+          {root.selfHosted ? (
+            <details>
+              <summary>Open in a separate browser via SSH</summary>
+              <p>Forward the preview port from your laptop, then open the preview on that device.</p>
+              {live && (
+                <pre>
+                  ssh -N -L 127.0.0.1:{new URL(session.url).port}:127.0.0.1:{new URL(session.url).port}{' '}
+                  USER@YOUR_VPS
+                </pre>
+              )}
+              {direct}
+              {status}
+            </details>
           ) : (
-            <p>
-              {run.hasPatch ? 'This run’s changes' : 'Starting revision'} · Isolated for 15 minutes in
-              Docker
-            </p>
+            status
           )}
-          {live && root.selfHosted && (
-            <div className="entry">
-              <b>Connect to this preview over SSH</b>
-              <p>
-                Run this on your laptop with your server’s SSH address, then open the preview. Keep this
-                tunnel open while reviewing.
-              </p>
-              <code>
-                ssh -N -L 127.0.0.1:{new URL(session.url).port}:127.0.0.1:{new URL(session.url).port}{' '}
-                USER@YOUR_VPS
-              </code>
-            </div>
-          )}
-          {live && <Timings times={session.timings} />}
           <details>
             <summary>
               <Camera /> Visual check
@@ -423,7 +442,7 @@ export function Preview({ run, refresh }) {
             .reverse()
             .map((e) => (
               <option key={e.id} value={e.id}>
-                {e.stage} · {new Date(e.at).toLocaleString()}
+                {e.stage} · {e.plan.mobile ? 'Phone' : 'Desktop'} · {new Date(e.at).toLocaleString()}
               </option>
             ))}
         </Select>

@@ -308,7 +308,7 @@ function Settings() {
           {access !== 'off' && (
             <p>
               Agents can read this project’s blueprint, run titles and recent stage events. To connect an
-              external MCP client, configure it to run <code>npx --yes tinydept@0.6.0 mcp</code> in this
+              external MCP client, configure it to run <code>npx --yes tinydept@0.6.1 mcp</code> in this
               project while the dashboard is running.{' '}
               <a
                 className="link"
@@ -2109,7 +2109,11 @@ export function Run({ id, full = false }) {
             <textarea
               rows={3}
               placeholder={
-                waiting ? 'Describe requested changes…' : 'Additional instructions (optional)…'
+                waiting && r.review?.evidenceOnly
+                  ? 'What did you verify on this patch?'
+                  : waiting
+                    ? 'Describe requested changes…'
+                    : 'Additional instructions (optional)…'
               }
               value={feedback}
               onChange={(e) => F(e.target.value)}
