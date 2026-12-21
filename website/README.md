@@ -10,6 +10,12 @@ If you replace the film, update the duration in `main.jsx` and `test.mjs`. Choos
 ffmpeg -i launch/Tiny-Dept-Launch.mp4 -vf "select='eq(n,414)+eq(n,564)+eq(n,681)+eq(n,881)',scale=176:99:flags=lanczos,tile=1x4" -frames:v 1 -c:v libwebp -quality 89 website/film-frames.webp
 ```
 
+## Maintain the agent guides
+
+Edit the two setup prompts in [the agent setup chapter](../docs/agent-setup.md) and mirror the fenced examples in the [project README](../README.md#set-up-with-your-agent). The documentation test checks that they match. The landing page and plain-text downloads read the chapter directly.
+
+Register new chapters in [the shared navigation](../src/guideContent.js). The build generates a Markdown alternative for each page, the topic index at `/llms.txt`, the complete guide at `/llms-full.txt`, and the two prompts at `/prompts/local.txt` and `/prompts/vps.txt`. The dashboard uses bundled Markdown so users can copy instructions from their installed version offline.
+
 ## Build and test from the repository root
 
 Use Node.js 24, npm, Git and a local Chrome installation or Playwright Chromium.

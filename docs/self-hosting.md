@@ -2,6 +2,8 @@
 
 Run `npx tinydept deploy` **on the server, inside your Git checkout**. Your laptop only needs SSH and a browser. The Linux service keeps polling for work and running agents when you close the laptop. It uses the server’s checkout, Git credentials and Docker volumes. It cannot see sign-ins, pending work or uncommitted changes on your laptop.
 
+[Copy the VPS setup prompt](agent-setup.md#vps-setup) to have an agent check the server and prepare your connection. Keep the owner claim in your own terminal and browser.
+
 ## Prepare the server
 
 1. Start with a dedicated Linux VPS with systemd, SSH key access, a non-root account and room for Docker images, Git worktrees, logs and recordings. Start with one active run on smaller machines. A single Docker worker can use up to 3 GB of RAM and two CPUs. Parallel stages need additional capacity.

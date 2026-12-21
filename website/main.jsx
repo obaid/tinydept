@@ -7,6 +7,9 @@ import {
   Check,
   Copy,
   GameController,
+  Robot,
+  Desktop,
+  HardDrives,
   Moon,
   Sun,
   Play,
@@ -17,8 +20,50 @@ import {
   Pause,
 } from '@phosphor-icons/react'
 import AgentAvatar from '../src/AgentAvatar'
+import agentSetup from '../docs/agent-setup.md?raw'
+import { setupPrompts } from '../src/guideContent.js'
+import CopyText from '../src/CopyText'
 import { office } from './office.js'
 import './site.css'
+
+const prompts = setupPrompts(agentSetup)
+
+function AgentSetup() {
+  const [target, setTarget] = useState('local')
+  const local = target === 'local'
+  return (
+    <>
+      <small>SETUP &nbsp; / &nbsp; V{__VERSION__}</small>
+      <h2>Set up with your agent</h2>
+      <p>
+        Open your project in Claude Code or Codex. Choose where Tiny Dept. will run, then paste the
+        prompt into chat.
+      </p>
+      <div className="setupTargets" role="group" aria-label="Where to run Tiny Dept.">
+        <button aria-pressed={local} onClick={() => setTarget('local')}>
+          <Desktop /> This computer
+        </button>
+        <button aria-pressed={!local} onClick={() => setTarget('vps')}>
+          <HardDrives /> Linux VPS
+        </button>
+      </div>
+      <div className="setupSnippet" key={target}>
+        <pre tabIndex={0} aria-label="Setup prompt">
+          {prompts[target]}
+        </pre>
+        <CopyText text={prompts[target]} label={local ? 'Copy local prompt' : 'Copy VPS prompt'} />
+      </div>
+      <p className="setupNote">
+        {local
+          ? 'You sign in privately. Your agent checks that the dashboard is ready.'
+          : 'Use an existing VPS. Run the final install in your own SSH terminal to keep the owner code private.'}
+      </p>
+      <a href={'/docs/agent-setup#' + target + '-setup'}>
+        Step-by-step guide <ArrowRight />
+      </a>
+    </>
+  )
+}
 
 const team = [
   [
@@ -480,6 +525,9 @@ function App() {
                   {copied ? <Check /> : <Copy />}
                 </button>
               </div>
+              <button className="agentSetupLink" onClick={() => show('agent')} aria-haspopup="dialog">
+                <Robot weight="bold" /> Set up with your agent <ArrowRight weight="bold" />
+              </button>
             </div>
           ) : (
             <Demo {...{ stage, go, night, setNight, revision, revise, autoMode, mode }} />
@@ -557,15 +605,21 @@ function App() {
       </footer>
       <dialog
         ref={dialog}
-        className={modal === 'film' || modal === 'capture' ? 'media' : ''}
+        className={
+          modal === 'film' || modal === 'capture' ? 'media' : modal === 'agent' ? 'setupDialog' : ''
+        }
         aria-label={
           typeof modal === 'number'
             ? team[modal][0]
             : modal === 'film'
               ? 'How Tiny Dept. works'
-              : 'Tiny Dept.'
+              : modal === 'agent'
+                ? 'Set up with your agent'
+                : 'Tiny Dept.'
         }
-        onClose={() => show(null)}
+        onClose={(e) => {
+          if (e.target === e.currentTarget) show(null)
+        }}
         onClick={(e) => {
           if (e.target === e.currentTarget) dialog.current.close()
         }}
@@ -579,6 +633,8 @@ function App() {
               <video controls autoPlay playsInline src="/launch.mp4" aria-label="How Tiny Dept. works" />
             ) : modal === 'capture' ? (
               <img src={'/images/' + tabs[tab][3] + '.webp'} alt={tabs[tab][4]} />
+            ) : modal === 'agent' ? (
+              <AgentSetup />
             ) : modal === 'install' ? (
               <>
                 <small>SETUP &nbsp; / &nbsp; V{__VERSION__}</small>
@@ -588,6 +644,9 @@ function App() {
                   or Codex.
                 </p>
                 <code>{__CLI__}</code>
+                <a href="/docs/agent-setup">
+                  Set up with your agent <ArrowRight />
+                </a>
                 <a href="/docs/setup">
                   Setup guide <ArrowRight />
                 </a>

@@ -164,6 +164,30 @@
   min-width: 0;
   max-width: 750px;
 }
+.guideMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.guideMeta button,
+.guide .guidePrompt button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  padding: 7px 10px;
+  background: var(--card);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  font-size: 13px;
+}
+.guide .guidePrompt button,
+.guideMeta button:hover {
+  border-color: var(--lime);
+  color: var(--lime);
+}
 .guideKicker {
   color: var(--lime);
 }
@@ -244,6 +268,10 @@
 }
 .guide .md .guideExample pre {
   padding: 16px;
+}
+.guide .md .guidePrompt pre {
+  max-height: 16rem;
+  overflow: auto;
 }
 .guideLoop {
   border-radius: 12px;
@@ -390,6 +418,7 @@
   .guideBar,
   .guideOnPage,
   .guidePager,
+  .guideMeta button,
   .guideExample button {
     display: none;
   }

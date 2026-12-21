@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import test from 'node:test'
+import { sections, portableMarkdown, setupPrompts } from '../src/guideContent.js'
 
 const files = ['.', 'compat', 'docs', 'docs/reference', 'launch', 'website'].flatMap((dir) =>
   readdirSync(dir)
@@ -61,4 +62,31 @@ test('guide examples have valid shell syntax, JSON and npm script names', () => 
       }
     }
   }
+})
+
+test('agent setup prompts match the README and cover the shipped guide', () => {
+  const prompts = setupPrompts(read('docs/agent-setup.md'))
+  assert.match(prompts.local, /npx tinydept --no-open/)
+  assert.match(prompts.vps, /npx tinydept deploy --check/)
+  for (const prompt of Object.values(prompts)) {
+    assert.ok(read('README.md').includes('```text\n' + prompt + '\n```'))
+    assert.ok(prompt.includes('npx tinydept status'))
+  }
+  const chapters = sections.flatMap(([, items]) => items.map(([name]) => name + '.md'))
+  assert.deepEqual(
+    chapters.sort(),
+    readdirSync('docs')
+      .filter((f) => f.endsWith('.md'))
+      .sort(),
+  )
+})
+
+test('copying Markdown preserves terminal examples and resolves guide links', () => {
+  const example = '```sh\necho "[link](sample.md)"\n```'
+  const source = '[Setup](setup.md#walk-through-setup) [Here](#local-setup)\n' + example
+  assert.equal(
+    portableMarkdown(source, 'docs/agent-setup.md'),
+    '[Setup](https://tinydept.dev/docs/setup.md#walk-through-setup) [Here](https://tinydept.dev/docs/agent-setup.md#local-setup)\n' +
+      example,
+  )
 })

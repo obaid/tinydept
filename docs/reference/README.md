@@ -6,6 +6,8 @@
 
 A single-host software factory for trusted Git projects. The control panel, queue, scheduler and CLI runner share one Node process. No Warp account is required. New installations start with an empty Personal workspace. Existing projects and run histories are retained on upgrade.
 
+**Working with a coding agent?** Start with the [local or VPS setup prompt](../agent-setup.md) and the [plain-text topic index](https://tinydept.dev/llms.txt).
+
 ## Start from your own project
 
 Use Node 24 or newer with npm, Git and tar on macOS or Linux. Run the following commands in a project you trust. Git and a signed-in Claude Code or Codex CLI are required for local agent runs. GitHub CLI is optional for local patches.
@@ -41,7 +43,7 @@ In **New run → Advanced options**, choose **Review for improvements only** to 
 
 To use the same factory from another session, keep the dashboard running and [connect Claude Code or Codex once per project](../setup.md#connect-claude-code-or-codex-to-this-factory). The guide covers `.mcp.json`, `.codex/config.toml`, project trust and a read-only test.
 
-For a local stdio MCP client, use command `npx` and arguments `["--yes", "tinydept@0.7.0", "mcp"]` in the project directory with the dashboard running. The tools are `factory_list_runs`, `factory_get_run`, `factory_get_logs`, `factory_get_blueprint`, `factory_create_run` and `factory_propose_improvement`. Supply `title`, `task`, `reason` and optionally a project run number in `dependsOn` when requesting a follow-up. See [reviewing follow-ups and choosing access](../review.md#ask-an-agent-to-find-the-next-task).
+For a local stdio MCP client, use command `npx` and arguments `["--yes", "tinydept@0.7.1", "mcp"]` in the project directory with the dashboard running. The tools are `factory_list_runs`, `factory_get_run`, `factory_get_logs`, `factory_get_blueprint`, `factory_create_run` and `factory_propose_improvement`. Supply `title`, `task`, `reason` and optionally a project run number in `dependsOn` when requesting a follow-up. See [reviewing follow-ups and choosing access](../review.md#ask-an-agent-to-find-the-next-task).
 
 ### Naming agents
 

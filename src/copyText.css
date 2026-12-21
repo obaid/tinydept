@@ -1,0 +1,25 @@
+.copyFallback {
+  width: min(490px, 90vw);
+  padding: 18px;
+  color: var(--ink);
+  background: var(--paper, var(--card));
+  border: 1px solid var(--edge, var(--ink));
+  border-radius: 10px;
+  font-size: 15px;
+}
+.copyFallback::backdrop {
+  background: #101830aa;
+}
+.copyFallback textarea {
+  display: block;
+  margin: 14px 0;
+  width: 100%;
+  height: min(40vh, 300px);
+  font: 14px/1.5 monospace;
+  padding: 10px;
+}
+.copyFallback button {
+  padding: 8px 12px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+}

@@ -988,3 +988,95 @@ dialog a {
     font-size: 13px;
   }
 }
+
+.agentSetupLink {
+  margin-top: 20px;
+  padding: 6px 8px;
+  font-size: 15px;
+  font-weight: 650;
+  text-underline-offset: 4px;
+}
+.agentSetupLink:hover {
+  text-decoration: underline;
+}
+.setupDialog {
+  width: 550px;
+}
+.setupDialog article {
+  padding: clamp(16px, 4vw, 28px);
+  gap: 14px;
+}
+.setupDialog h2 {
+  font-size: clamp(37px, 8vw, 54px);
+  line-height: 0.92;
+}
+.setupDialog p {
+  margin: 0;
+  font-size: 15px;
+}
+.setupTargets {
+  display: flex;
+  padding: 4px;
+  align-self: stretch;
+  background: #efe7d3;
+  border: 2px solid var(--ink);
+  border-radius: 9px;
+}
+.setupTargets button,
+.setupSnippet > button {
+  flex: 1;
+  min-height: 42px;
+  font-size: 15px;
+  font-weight: 650;
+  border-radius: 5px;
+}
+.setupTargets button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.setupSnippet {
+  align-self: stretch;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 13px;
+  border-radius: 9px;
+  display: grid;
+  gap: 14px;
+}
+.setupSnippet pre {
+  margin: 0;
+  padding: 4px;
+  font:
+    13px/1.55 Mono,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: clamp(110px, 25dvh, 260px);
+  overflow: auto;
+  scrollbar-color: var(--mint) var(--ink);
+  color-scheme: dark;
+}
+.setupSnippet > button {
+  color: var(--ink);
+  background: var(--mint);
+}
+.setupSnippet > button:hover {
+  background: #d9ffc3;
+}
+.setupDialog .setupNote {
+  font-size: 14px;
+}
+.setupDialog a {
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 420px) {
+  .setupTargets button {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .setupTargets svg {
+    display: none;
+  }
+}

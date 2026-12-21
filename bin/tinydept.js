@@ -124,7 +124,8 @@ async function main() {
 Start from a trusted folder. Uses .tinydept/factory.yaml and private .tinydept/.local/.
 Starting a stopped legacy project moves .factory to .tinydept and keeps a compatibility link.
 Linked worktrees use the main checkout's existing factory and run history.
-Keep the dashboard running for run, status, logs and mcp. Ctrl+C stops the server.`)
+Keep the dashboard running for run, status, logs and mcp. Ctrl+C stops the server.
+Agent setup: https://tinydept.dev/docs/agent-setup · Plain text: https://tinydept.dev/llms.txt`)
   if (command === 'build-worker') {
     execFileSync('docker', ['build', '-t', 'foundry-worker:1', join(pkg, 'worker')], {
       stdio: 'inherit',

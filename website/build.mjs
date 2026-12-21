@@ -1,4 +1,5 @@
 import { build } from 'vite'
+import { buildGuide } from './guide-build.mjs'
 import react from '@vitejs/plugin-react'
 import { cp, readdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
@@ -14,9 +15,7 @@ await build({
   build: { rolldownOptions: { input: [resolve('index.html'), resolve('docs.html')] } },
 })
 const copy = (from, to) => cp(from, 'dist/' + to, { recursive: true })
-for (const file of await readdir('../docs'))
-  if (file.endsWith('.md') && file !== 'README.md')
-    await copy('dist/docs.html', 'docs/' + file.slice(0, -3) + '.html')
+await buildGuide(version)
 for (const file of ['favicon.svg', 'mark.svg']) await copy('../public/' + file, file)
 for (const file of (await readdir('../launch/assets')).filter((x) => x.endsWith('LICENSE.txt')))
   await copy('../launch/assets/' + file, file)

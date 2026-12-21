@@ -1,4 +1,5 @@
 import { chromium } from 'playwright'
+import { portableMarkdown, setupPrompts } from '../src/guideContent.js'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { existsSync, mkdtempSync, rmSync, readdirSync, readFileSync } from 'node:fs'
@@ -115,6 +116,21 @@ try {
       )
     }
   }
+  await page.goto(base + '/docs')
+  await page.getByRole('link', { name: 'VPS prompt' }).click()
+  await page.waitForURL(base + '/docs/agent-setup#vps-setup')
+  const source = readFileSync('docs/agent-setup.md', 'utf8')
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText())
+  for (const [target, text] of Object.entries(setupPrompts(source))) {
+    await page
+      .locator('section')
+      .filter({ has: page.locator('#' + target + '-setup') })
+      .getByRole('button', { name: 'Copy prompt' })
+      .click()
+    assert.equal(await clipboard(), text)
+  }
+  await page.getByRole('button', { name: 'Copy Markdown' }).click()
+  assert.equal(await clipboard(), portableMarkdown(source, 'docs/agent-setup.md'))
   await page.goto(base + '/docs/cli')
   await page.locator('article').getByRole('link', { name: 'Check for updates' }).click()
   await page.waitForURL(base + '/docs/setup#check-for-updates')

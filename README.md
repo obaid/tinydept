@@ -14,7 +14,7 @@
   &nbsp;&nbsp;·&nbsp;&nbsp;
   <img src="https://tinydept.dev/images/codex.svg" width="22" height="22" alt="" align="absmiddle"> &nbsp;Codex
   &nbsp;&nbsp;·&nbsp;&nbsp;
-  <a href="#quick-start">Quick start</a> &nbsp;·&nbsp; <a href="docs/README.md">User guide</a> &nbsp;·&nbsp; <a href="docs/reference/README.md">Operator reference</a>
+  <a href="#set-up-with-your-agent">Set up with your agent</a> &nbsp;·&nbsp; <a href="#quick-start">Quick start</a> &nbsp;·&nbsp; <a href="docs/README.md">User guide</a> &nbsp;·&nbsp; <a href="docs/reference/README.md">Operator reference</a>
 </p>
 
 ```sh
@@ -29,6 +29,75 @@ npx tinydept
 </picture>
 
 *In this test project, Lens and Echo review two runs in parallel. Select a desk to see what the agent is doing on each run.*
+
+## Set up with your agent
+
+Open your project in Claude Code, Codex or another coding agent. Copy one prompt into chat. Keep sign-in and access keys in your own browser or private terminal.
+
+<details>
+<summary><strong>On my computer</strong> · Copy the local setup prompt</summary>
+
+```text
+Set up Tiny Dept. locally for this Git project.
+Use https://tinydept.dev/docs/setup.md for guidance.
+
+Check the trusted repo, branch, commit and local edits.
+Check macOS or Linux, Node 24+, npm, Git and tar.
+Find Claude Code or Codex. Run npx tinydept doctor.
+Confirm the target path, especially in a worktree.
+Ask before installing tools, initializing Git, migrating
+.factory or changing any existing settings.
+
+Run npx tinydept --no-open in a persistent terminal.
+Reuse a running dashboard. Give me its loopback URL.
+For new setup, guide me through Local, CLI sign-in,
+Factory loop, both approvals and Patch only.
+Flag missing Docker test requirements.
+I'll sign in privately. Never ask for secrets.
+
+After I finish, run npx tinydept status and
+npx tinydept doctor in the same project.
+Report the URL, branch, provider readiness, blockers
+and how to reopen it. Don't commit, start tasks,
+enable triggers or publish.
+```
+
+</details>
+
+<details>
+<summary><strong>On my Linux VPS</strong> · Copy the server setup prompt</summary>
+
+```text
+Set up Tiny Dept. on my existing Linux VPS.
+Read https://tinydept.dev/docs/self-hosting.md first.
+
+Ask for the SSH target, repository and path if missing.
+Use authorized non-root SSH. Verify the remote repo,
+branch and commit. Check Node 24+, npm, Git, tar,
+Docker and systemd user services on the server.
+Run npx tinydept deploy list. Reuse an existing service.
+Ask before installing tools or changing permissions,
+data or services. Keep ports private. Never provision
+a server, request secrets or copy laptop sessions.
+
+For a new service, run npx tinydept deploy --check
+in the server repo. Resolve blockers. Give me the
+remote path and have me run npx tinydept deploy
+in my private SSH terminal. It prints a one-time code.
+Give me the laptop SSH tunnel command using matching
+loopback ports and the dashboard URL. Guide me through
+owner claim, provider sign-in inside Docker, Factory
+loop, both approvals and Patch only.
+
+After I finish, run npx tinydept deploy status,
+npx tinydept doctor and npx tinydept status on the VPS.
+Report readiness, blockers and how to reconnect.
+Don't start tasks, enable triggers or publish.
+```
+
+</details>
+
+[Setup prompts and success checks](https://tinydept.dev/docs/agent-setup) · [Agent index](https://tinydept.dev/llms.txt) · [Full guide in plain text](https://tinydept.dev/llms-full.txt)
 
 ## Quick start
 

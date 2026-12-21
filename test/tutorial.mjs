@@ -71,6 +71,8 @@ try {
   assert.equal(start, 'npx tinydept doctor\nnpx tinydept')
   assert.ok(run('doctor').includes(repo))
   const url = await launch()
+  assert.throws(() => run('status'), /Finish setup/)
+  assert.ok(run('--no-open').includes(url), 'Launch should reuse the existing project')
   browser = await chromium.launch({
     channel:
       process.env.CHROME_CHANNEL || (existsSync(chromium.executablePath()) ? undefined : 'chrome'),
@@ -89,6 +91,9 @@ try {
   await next()
   await page.getByText('Patch only', { exact: true }).waitFor()
   await click('Start factory')
+  await page.getByRole('button', { name: 'New run', exact: true }).waitFor()
+  assert.match(run('status'), /No runs yet/)
+  assert.ok(run('doctor').includes(repo))
   await click('New run')
   const dialog = page.locator('dialog')
   await dialog.locator('textarea').fill(task)

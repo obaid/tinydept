@@ -5,6 +5,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright'
 import express from 'express'
+import { portableMarkdown, setupPrompts } from '../src/guideContent.js'
 
 process.chdir(import.meta.dirname)
 const archive = '/v0.3.0.tgz'
@@ -23,6 +24,33 @@ try {
     assert.equal(r.status, 200, url)
     return r
   }
+  const read = (file) => readFileSync('../' + file, 'utf8')
+  const checkText = async (url, type) => {
+    const response = await get(url)
+    assert.ok(response.headers.get('content-type')?.startsWith(type), url + ' content type')
+    return response.text()
+  }
+  const index = await checkText('/llms.txt', 'text/plain')
+  assert.ok(index.startsWith('# Tiny Dept. ' + JSON.parse(read('package.json')).version))
+  const full = await checkText('/llms-full.txt', 'text/plain')
+  const prompts = setupPrompts(read('docs/agent-setup.md'))
+  for (const [target, prompt] of Object.entries(prompts)) {
+    const path = '/prompts/' + target + '.txt'
+    assert.ok(index.includes('https://tinydept.dev' + path))
+    assert.equal(await checkText(path, 'text/plain'), prompt + '\n')
+  }
+  const chapters = readdirSync('../docs').filter((name) => name.endsWith('.md'))
+  for (const path of [
+    'README.md',
+    'docs/reference/README.md',
+    ...chapters.map((name) => 'docs/' + name),
+  ]) {
+    assert.ok(index.includes('https://tinydept.dev/' + path), path)
+    const raw = await checkText('/' + path, 'text/markdown')
+    assert.ok(raw === portableMarkdown(read(path), path), path + ' is out of date')
+    if (path !== 'README.md') assert.ok(full.includes(raw.trim()), path + ' missing from full guide')
+  }
+  console.log('Markdown, index, full guide and both agent prompts passed')
   const bytes = Buffer.from(await (await get(archive)).arrayBuffer())
   assert.deepEqual(bytes, readFileSync('dist' + archive))
   const hash = createHash('sha256').update(bytes).digest('hex')
@@ -82,6 +110,40 @@ try {
     await page.getByText('+1 morale').waitFor()
     await click('Copy npx tinydept')
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'npx tinydept')
+    await click('Set up with your agent')
+    const dialog = page.getByRole('dialog', { name: 'Set up with your agent' })
+    for (const target of ['local', 'vps']) {
+      if (target === 'vps') await click('Linux VPS')
+      const label = target === 'vps' ? 'Copy VPS prompt' : 'Copy local prompt'
+      assert.equal(await dialog.locator('pre').textContent(), prompts[target])
+      await click(label)
+      assert.equal(await page.evaluate(() => navigator.clipboard.readText()), prompts[target])
+      assert.equal(
+        await dialog.getByRole('link').getAttribute('href'),
+        '/docs/agent-setup#' + target + '-setup',
+      )
+      assert.ok(
+        await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth),
+        'Prompt overflow at ' + width,
+      )
+    }
+    if (width === 390) {
+      await click('This computer')
+      await page.evaluate(() =>
+        Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }),
+      )
+      await click('Copy local prompt')
+      const manual = page.getByRole('dialog', { name: 'Copy manually' })
+      const selected = await manual
+        .locator('textarea')
+        .evaluate((el) => el.value.slice(el.selectionStart, el.selectionEnd))
+      assert.equal(selected, prompts.local)
+      await click('Done')
+      await page.evaluate(() => delete navigator.clipboard)
+      await dialog.waitFor()
+    }
+    await page.keyboard.press('Escape')
+    await dialog.waitFor({ state: 'detached' })
     await click('Try demo')
     await click('Follow system')
     await click('Revise')
@@ -112,9 +174,13 @@ try {
       width,
     )
     if (width !== 320)
-      for (const name of readdirSync('../docs').filter((n) => n.endsWith('.md'))) {
+      for (const name of chapters) {
         const path = name === 'README.md' ? '' : '/' + name.slice(0, -3)
         await page.goto(site + '/docs' + path)
+        assert.equal(
+          await page.locator('link[rel="alternate"][type="text/markdown"]').getAttribute('href'),
+          'https://tinydept.dev/docs/' + name,
+        )
         assert.equal(
           await page.locator('article h1').innerText(),
           readFileSync('../docs/' + name, 'utf8')

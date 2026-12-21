@@ -2,6 +2,8 @@
 
 Start in a Git project you trust. Your first milestone is a dashboard that points at the right repository and shows a connected coding account. You can get there without opening a pull request.
 
+Prefer a guided install? [Copy the local setup prompt](agent-setup.md#local-setup) for Claude Code, Codex or another terminal agent.
+
 ## Prepare your machine
 
 Use macOS or Linux with Git, tar, Node.js 24 and npm. For local runs, install Claude Code or Codex. For GitHub delivery, sign in with the GitHub CLI and check that you can push to the intended repository. Local coding can run without Docker. Isolated agents, mandatory test commands and previews require Docker. For a first run without Docker, [try the practice project](quickstart.md).
@@ -76,14 +78,14 @@ Already working in another terminal? You can ask Claude Code or Codex to check w
 
 Finish setup with `npx tinydept` and keep that terminal running. Use the same release for the dashboard and the MCP command. In **Settings → Project MCP server**, keep **Suggest** for Inbox approvals or choose **Observe** for read-only access. Tiny Dept.'s own stage agents get their tools automatically. For other sessions, configure each client once from the repository root. Initializing a factory leaves your client configuration alone.
 
-**Already connected?** If your client still runs `@obaidahmed/foundry` or `dev-factory`, edit the existing `factory` entry in `.mcp.json` or `.codex/config.toml`. Keep the command as `npx` and set its arguments to `["--yes", "tinydept@0.7.0", "mcp"]`. Restart the client and check the tools below. A version pin keeps using that release until you change it.
+**Already connected?** If your client still runs `@obaidahmed/foundry` or `dev-factory`, edit the existing `factory` entry in `.mcp.json` or `.codex/config.toml`. Keep the command as `npx` and set its arguments to `["--yes", "tinydept@0.7.1", "mcp"]`. Restart the client and check the tools below. A version pin keeps using that release until you change it.
 
 ### Claude Code
 
 From the project root, run this once to add the server to the project's `.mcp.json` file.
 
 ```sh
-claude mcp add --transport stdio --scope project factory -- npx --yes tinydept@0.7.0 mcp
+claude mcp add --transport stdio --scope project factory -- npx --yes tinydept@0.7.1 mcp
 claude mcp get factory
 ```
 
@@ -96,7 +98,7 @@ Add the following table to `.codex/config.toml` under the repository root. Creat
 ```toml
 [mcp_servers.factory]
 command = "npx"
-args = ["--yes", "tinydept@0.7.0", "mcp"]
+args = ["--yes", "tinydept@0.7.1", "mcp"]
 ```
 
 Start Codex in this repository. Project configuration applies only to trusted projects. Review the repository and the command before trusting them. Run `codex mcp get factory` from the same folder to check the entry.
@@ -117,7 +119,7 @@ Look in **Inbox → Approvals** for a proposal from **External MCP client**. Rev
 
 - If the dashboard restarts, reconnect the server or restart the client. If the tools are missing, check that the dashboard is running, access is enabled and your session loaded the project configuration. Run `npx tinydept status` from the same directory to verify the target.
 - Linked worktrees can reach the main checkout's factory when the client configuration is available there. Run the client inside the worktree so the launcher can find the project. A separate clone needs its own running dashboard.
-- The examples pin the MCP launcher to 0.7.0. Update the pin deliberately when upgrading. Share reviewed `.mcp.json` and `.codex/config.toml` entries if the team wants the same setup. Keep secrets and `.tinydept/.local/` private. Each teammate connects to their own local history.
+- The examples pin the MCP launcher to 0.7.1. Update the pin deliberately when upgrading. Share reviewed `.mcp.json` and `.codex/config.toml` entries if the team wants the same setup. Keep secrets and `.tinydept/.local/` private. Each teammate connects to their own local history.
 
 See [reviewing follow-ups](review.md) for approval rules and limits.
 

@@ -2,55 +2,16 @@ import Appearance from './Appearance'
 import React, { useState, useEffect, useRef } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import {
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpRight,
-  Check,
-  Copy,
-  List,
-  MagnifyingGlass,
-  X,
-} from '@phosphor-icons/react'
+import { ArrowLeft, ArrowRight, ArrowUpRight, List, MagnifyingGlass, X } from '@phosphor-icons/react'
 import { Machine, shades } from './Machines'
+import { sections, portableMarkdown } from './guideContent'
+import CopyText from './CopyText'
 import './markdown.css'
 import './guide.css'
 
 // Use the same chapters on disk and in the dashboard. This renderer only
 // receives the bundled guide. Agent reports use the separate Markdown renderer.
 const sources = import.meta.glob('../docs/*.md', { query: '?raw', import: 'default', eager: true })
-const sections = [
-  [
-    'Getting started',
-    [
-      ['README', 'What is a factory?'],
-      ['quickstart', 'Try a practice run'],
-      ['setup', 'Set up a project'],
-      ['first-run', 'Your first run'],
-    ],
-  ],
-  [
-    'Running a factory',
-    [
-      ['integrations', 'Integrations'],
-      ['automations', 'Automations'],
-      ['review', 'Review in the Inbox'],
-      ['verification', 'Browser verification'],
-      ['dependencies', 'Dependent tickets'],
-      ['shipping', 'Ship and follow up'],
-    ],
-  ],
-  [
-    'Configuration and help',
-    [
-      ['design', 'Design your factory'],
-      ['cli', 'Terminal commands'],
-      ['self-hosting', 'Self-host on a VPS'],
-      ['maintenance', 'Project data and backups'],
-      ['troubleshooting', 'Troubleshooting'],
-    ],
-  ],
-]
 const anchor = (text) =>
   text
     .toLowerCase()
@@ -83,33 +44,24 @@ const index = Math.max(
   chapters.findIndex((c) => c.url === path),
 )
 const chapter = chapters[index]
+const markdown = portableMarkdown(
+  sources['../docs/' + chapter.file + '.md'],
+  'docs/' + chapter.file + '.md',
+)
 function CodeBlock({ children }) {
-  const [status, setStatus] = useState('')
-  const ref = useRef(null)
-  useEffect(() => {
-    if (status) {
-      const timer = setTimeout(() => setStatus(''), 2200)
-      return () => clearTimeout(timer)
-    }
-  }, [status])
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(ref.current.textContent.trimEnd())
-      setStatus('Copied')
-    } catch {
-      setStatus('Select text to copy')
-    }
-  }
+  const prompt = chapter.file === 'agent-setup' && children.props.className === 'language-text'
   return (
-    <div className="guideExample">
+    <div className={'guideExample' + (prompt ? ' guidePrompt' : '')}>
       <div>
-        <span>{children.props.className === 'language-sh' ? 'Terminal' : 'Example'}</span>
-        <button type="button" onClick={copy} aria-live="polite">
-          {status === 'Copied' ? <Check /> : <Copy />}
-          {status || 'Copy'}
-        </button>
+        <span>
+          {prompt ? 'Agent prompt' : children.props.className === 'language-sh' ? 'Terminal' : 'Example'}
+        </span>
+        <CopyText
+          text={String(children.props.children).trimEnd()}
+          label={prompt ? 'Copy prompt' : 'Copy'}
+        />
       </div>
-      <pre ref={ref}>{children}</pre>
+      <pre>{children}</pre>
     </div>
   )
 }
@@ -318,8 +270,11 @@ export default function Guide({ website = false }) {
       <div className={'guideGrid' + (open ? ' guideOpen' : '')}>
         <Navigation close={() => toggle(false)} />
         <article aria-label={chapter.title}>
-          <div className="guideKicker">
-            {chapter.group} <span>/</span> {String(index + 1).padStart(2, '0')}
+          <div className="guideMeta">
+            <div className="guideKicker">
+              {chapter.group} <span>/</span> {String(index + 1).padStart(2, '0')}
+            </div>
+            <CopyText text={markdown} label="Copy Markdown" />
           </div>
           <h1>{chapter.title}</h1>
           <div className="guideLead">

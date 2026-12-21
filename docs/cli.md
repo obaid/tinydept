@@ -2,6 +2,8 @@
 
 Use these commands inside your project. The launcher finds the Git root from a subfolder. A linked worktree reuses its main checkout’s existing factory. Use [project setup](setup.md) for sign-in, account choices and project configuration.
 
+[Give your agent a setup prompt](agent-setup.md) or use the [plain-text topic index](https://tinydept.dev/llms.txt) to find a command or procedure.
+
 ## Before starting a server
 
 Use [self-hosted deployment](self-hosting.md) to run `npx tinydept deploy` on a Linux server and manage it over SSH.
