@@ -1,3 +1,4 @@
+import { BrowserReview } from './Watch'
 import { VerificationReport, Findings, ChangeReview } from './Review'
 import Usage from './Usage'
 import {
@@ -308,7 +309,7 @@ function Settings() {
           {access !== 'off' && (
             <p>
               Agents can read this project’s blueprint, run titles and recent stage events. To connect an
-              external MCP client, configure it to run <code>npx --yes tinydept@0.6.1 mcp</code> in this
+              external MCP client, configure it to run <code>npx --yes tinydept@0.7.0 mcp</code> in this
               project while the dashboard is running.{' '}
               <a
                 className="link"
@@ -1959,6 +1960,8 @@ export function Run({ id, full = false }) {
             old?.updated === data.updated &&
             old?.status === 'Waiting' &&
             old.asking === data.asking &&
+            old.browserReviews?.at(-1)?.id === data.browserReviews?.at(-1)?.id &&
+            old.browserError?.session === data.browserError?.session &&
             old.evidence?.at(-1)?.id === data.evidence?.at(-1)?.id &&
             old.discussion?.length === data.discussion?.length
               ? old
@@ -2242,6 +2245,7 @@ export function Run({ id, full = false }) {
             <span>Blocked for {duration({ elapsed: r.blockedMs || 0, started: r.blockedAt })}</span>
           ) : null}
         </div>
+        <BrowserReview key={r.id} run={r} full={full} refresh={refresh} />
         {r.proposal && (
           <div className="entry">
             <div className="between wrap">

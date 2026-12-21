@@ -72,6 +72,20 @@ export function protect(app, port, db) {
   setInterval(() => {
     for (const [id, s] of sessions) if (s.until < Date.now()) sessions.delete(id)
   }, 60000).unref()
+  function sessionFor(req) {
+    const id = (req.headers.cookie || '')
+      .split('; ')
+      .find((s) => s.startsWith(cookie + '='))
+      ?.slice(cookie.length + 1)
+    const session = sessions.get(id)
+    if (
+      !session ||
+      session.until < Date.now() ||
+      (session.actor.member && !db.resources.has(session.actor.member))
+    )
+      return null
+    return { id, actor: session.actor }
+  }
   app.use((req, res, next) => {
     if (localControl(req)) return next()
     const expected = (origin ? 'https://' : 'http://') + req.headers.host
@@ -133,20 +147,11 @@ export function protect(app, port, db) {
       accessEvent('signed_in', user)
       return res.json({ ok: true })
     }
-    const id = (req.headers.cookie || '')
-      .split('; ')
-      .find((s) => s.startsWith(cookie + '='))
-      ?.slice(cookie.length + 1)
-    const session = sessions.get(id)
-    if (
-      !session ||
-      session.until < Date.now() ||
-      (session.actor.member && !db.resources.has(session.actor.member))
-    )
-      return res.status(401).json({ error: 'Sign in to Tiny Dept.' })
+    const session = sessionFor(req)
+    if (!session) return res.status(401).json({ error: 'Sign in to Tiny Dept.' })
     req.actor = session.actor
     if (req.path === '/logout' && req.method === 'POST') {
-      sessions.delete(id)
+      sessions.delete(session.id)
       accessEvent('signed_out', req.actor)
       res.clearCookie(cookie, options)
       return res.json({ ok: true })
@@ -164,4 +169,16 @@ export function protect(app, port, db) {
       return res.status(403).json({ error: 'Your role cannot perform this action.' })
     next()
   })
+  // Upgrade requests do not go through Express. Require the same origin and
+  // the exact live login that issued the single-use socket ticket.
+  return (req, actor) => {
+    const expected = (origin ? 'https://' : 'http://') + req.headers.host
+    return (
+      managed &&
+      allowed.includes(expected) &&
+      req.headers.origin === expected &&
+      actor.role !== 'viewer' &&
+      sessionFor(req)?.actor === actor
+    )
+  }
 }

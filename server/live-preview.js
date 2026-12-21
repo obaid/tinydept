@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { launchPreview } from './preview.js'
-import { launchBrowser, previewContext } from './preview-browser.js'
+import { launchBrowser, previewContext, editableAreas } from './preview-browser.js'
 
 const coord = z.number().min(0).max(1)
 const point = { x: coord, y: coord }
@@ -15,6 +15,7 @@ const inputs = z
       z.object({
         type: z.literal('key'),
         key: z.enum([
+          'Escape',
           'Backspace',
           'Delete',
           'Tab',
@@ -96,7 +97,7 @@ export function livePreviews() {
       throw Error('The app did not open. Check the preview command and the response at /.')
     }
   }
-  async function handle(actor, r, { action, id, events }) {
+  async function handle(actor, r, { action, id, events }, fields) {
     allowed(actor)
     const state = active.get(id)
     if (!state || state.actor !== actor || state.run !== r.id)
@@ -124,6 +125,7 @@ export function livePreviews() {
       state.reset()
       for (const event of batch.data) await interact(page, event)
       const jpeg = await page.screenshot({ type: 'jpeg', quality: 80, timeout: 8000 })
+      if (fields) fields(await editableAreas(page))
       if (!current()) throw Error()
       // Most reviews spend time reading a still page. Skip resending the same
       // image while idle, especially on metered mobile connections.

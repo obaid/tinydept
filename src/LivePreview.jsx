@@ -1,3 +1,4 @@
+import RemoteKeyboard from './RemoteKeyboard'
 import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowClockwise, Monitor, DeviceMobile, Stop } from '@phosphor-icons/react'
@@ -16,7 +17,8 @@ export function LivePreview({ path, expected, onClose }) {
   const dialog = useRef(),
     image = useRef(),
     send = useRef(),
-    touch = useRef()
+    touch = useRef(),
+    areas = useRef([])
   const [error, fail] = useState('')
   const [mobile, resize] = useState(false)
   const [ready, setReady] = useState(false)
@@ -58,6 +60,7 @@ export function LivePreview({ path, expected, onClose }) {
           signal: abort.signal,
           redirect: 'error',
         })
+        areas.current = JSON.parse(response.headers.get('X-Preview-Fields') || '[]')
         if (response.status !== 204) {
           if (!response.ok || response.headers.get('content-type') !== 'image/jpeg')
             throw Error(
@@ -230,25 +233,8 @@ export function LivePreview({ path, expected, onClose }) {
       </div>
       {ready && !error && (
         <div className="liveTools">
-          <form
-            className="liveControls"
-            onSubmit={(e) => {
-              e.preventDefault()
-              const field = e.currentTarget.elements.entry
-              if (field.value) send.current({ type: 'text', text: field.value })
-              field.value = ''
-            }}
-          >
-            <input
-              name="entry"
-              aria-label="Text to send"
-              autoComplete="off"
-              maxLength={512}
-              placeholder="Tap a field above, then type here"
-            />
-            <button className="btn" type="submit">
-              Send text
-            </button>
+          <div className="liveControls">
+            <RemoteKeyboard screen={image} areas={areas} send={(event) => send.current(event)} />
             {['Tab', 'Enter', 'Backspace'].map((key) => (
               <button
                 key={key}
@@ -259,8 +245,11 @@ export function LivePreview({ path, expected, onClose }) {
                 {key}
               </button>
             ))}
-          </form>
-          <p>Use test data only. This copy closes at {expires}. Capture evidence separately.</p>
+          </div>
+          <p>
+            Tap a field to type. Use test data only. This copy closes at {expires}. Capture evidence
+            separately.
+          </p>
         </div>
       )}
     </dialog>,

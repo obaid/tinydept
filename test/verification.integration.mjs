@@ -82,7 +82,7 @@ try {
     join(repo, 'preview.cjs'),
     `
     require('http').createServer((q,s)=>s.writeHead(200,{'Content-Type':'text/html'}).end(
-      '<p>Background</p><button id="open" onclick="dlg.showModal()">Open</button><dialog id="dlg"><textarea readonly></textarea><button onclick="dlg.close()">Close</button></dialog><script>document.querySelector("textarea").value="Inside only"</script>'
+      '<p>Background</p><button id="open" onclick="dlg.showModal()">Open</button><input id="entry" style="position:absolute;top:90px;left:10px;height:40px;width:220px"><dialog id="dlg"><textarea readonly></textarea><button onclick="dlg.close()">Close</button></dialog><script>document.querySelector("textarea").value="Inside only"</script>'
     )).listen(+process.env.PORT,'127.0.0.1')
   `,
   )
@@ -107,6 +107,8 @@ function reply(result,failed=false){
 send({type:'result',subtype:'success',is_error:failed,result:typeof result==='string'?result:JSON.stringify(result),usage:{input_tokens:1,output_tokens:1}})
 process.exit(0)
 }
+if(p.includes('Plan a live browser walkthrough'))reply({path:'/',mobile:false,steps:'exact Background\\nvisible #open\\nvisible #dlg[open]\\nclick Close\\nvalue #entry = Café\\nexact Background\\nfit'})
+if(p.includes('Report the result of your live browser walkthrough'))reply('Confirmed the dialog opened and closed.')
 const task=p.match(/^Task: (.+)$/m)?.[1]
 if(p.startsWith('Formatting repair')){
  if(p.includes('What focus target'))reply({factoryQuestions:[{question:'What focus target?'}]})
@@ -225,7 +227,7 @@ reply('Done')
   console.log(
     'PASS selector correction across reload, read-only values, test rerun and shared browser evidence in both reviewers',
   )
-  await checkTablet(fixed.id)
+  await checkTablet(fixed.id, id)
 } finally {
   await stop()
   rmSync(root, { recursive: true, force: true })
@@ -289,7 +291,7 @@ async function checkLivePreview() {
 
 // Exercise the compiled UI through the real auth and preview routes. Keep the
 // Unix control path short on macOS, including when TMPDIR is a long path.
-async function checkTablet(runId) {
+async function checkTablet(runId, id) {
   await stop()
   const home = mkdtempSync('/tmp/td-ui-')
   const dir = join(
@@ -301,9 +303,23 @@ async function checkTablet(runId) {
   const { token, record } = issueKey('Tester', 'operator')
   mkdirSync(dir, { mode: 0o700, recursive: true })
   writeFileSync(accounts, JSON.stringify([record]), { mode: 0o600 })
+  const image = 'tinydept-watch-test:' + port
+  const fixture = join(home, 'fixture')
+  mkdirSync(fixture)
+  writeFileSync(join(fixture, 'claude'), readFileSync(bin))
+  writeFileSync(
+    join(fixture, 'Dockerfile'),
+    'FROM foundry-worker:1\nCOPY --chmod=755 claude /opt/test/claude\nENV PATH="/opt/test:${PATH}"\n',
+  )
   let browser
   try {
-    await start({ HOME: home, FOUNDRY_ACCOUNTS: accounts, TINYDEPT_SERVER_DIR: dir })
+    execFileSync('docker', ['build', '-q', '-t', image, fixture])
+    await start({
+      HOME: home,
+      FOUNDRY_ACCOUNTS: accounts,
+      TINYDEPT_SERVER_DIR: dir,
+      FOUNDRY_WORKER_IMAGE: image,
+    })
     browser = await launchBrowser()
     const page = await browser.newPage({ viewport: { width: 1024, height: 768 }, hasTouch: true })
     page.setDefaultTimeout(18000)
@@ -318,13 +334,18 @@ async function checkTablet(runId) {
     await screen.waitFor()
     assert.equal(await screen.evaluate((img) => img.naturalWidth), 1280)
     assert((await screen.boundingBox()).width > 750, 'Use the available landscape width')
-    assert((await dialog.getByLabel('Text to send').boundingBox()).height < 60)
+    assert.equal(await dialog.getByText('Send text').count(), 0)
     await dialog.getByRole('button', { name: 'Phone' }).tap()
     await page.waitForFunction(() => document.querySelector('.liveDisplay img')?.naturalWidth === 390)
     await page.setViewportSize({ width: 768, height: 1024 })
-    await screen.tap()
-    await dialog.getByLabel('Text to send').fill('Only a test')
-    await dialog.getByRole('button', { name: 'Send text' }).tap()
+    await wait(400)
+    const picture = await screen.boundingBox()
+    await page.touchscreen.tap(
+      picture.x + (picture.width * 90) / 390,
+      picture.y + (picture.height * 110) / 844,
+    )
+    await page.waitForFunction(() => document.activeElement.classList.contains('remoteTyping'))
+    await page.keyboard.insertText('Only a test')
     assert(
       await dialog.evaluate(
         (el) => el.scrollWidth <= el.clientWidth && el.querySelector('img').height > 670,
@@ -339,10 +360,87 @@ async function checkTablet(runId) {
     await dialog.getByRole('button', { name: 'Stop preview' }).tap()
     assert((await closed).ok())
     await dialog.waitFor({ state: 'hidden' })
+    await checkSession(page, browser, runId, id, token)
     console.log('PASS signed-in operator tablet flow, touch, phone viewport, text and explicit shutdown')
   } finally {
     await browser?.close()
     await stop()
+    try {
+      execFileSync('docker', ['image', 'rm', image])
+    } catch {}
     rmSync(home, { recursive: true, force: true })
   }
+}
+
+async function checkSession(page, browser, runId, id, token) {
+  const read = async () =>
+    (await page.request.get(url + id + '/runs/' + runId, { headers: { 'X-Foundry': '1' } })).json()
+  const before = await read()
+  const roomUrl = url + id + '/runs/' + runId + '/preview'
+  const button = (el, name) => el.getByRole('button', { name, exact: true })
+  page.on('pageerror', (e) => console.error(e.message))
+  page.on('console', (e) => {
+    if (e.type() === 'error') console.error(e.text().slice(0, 150))
+  })
+  await button(page, 'Walkthrough with Lens').tap()
+  await page.getByLabel('What should Lens check?').fill('Walk through a dialog interaction.')
+  await button(page, 'Start session').tap()
+  const live = page.getByRole('dialog', { name: 'Live walkthrough' })
+  await live.waitFor()
+  const room = (await read()).browserSessions[0].id
+  const observer = await browser.newPage({ viewport: { width: 1060, height: 740 } })
+  const login = await observer.request.post(url + 'login', {
+    headers: { Authorization: 'Bearer ' + token, 'X-Foundry': '1' },
+  })
+  assert(login.ok())
+  await observer.goto(new URL('/runs/' + runId + '?watch=' + room, url).href)
+  const canvas = live.locator('canvas')
+  try {
+    await observer.locator('.watchFeed canvas').waitFor({ timeout: 32000 })
+    await canvas.waitFor()
+    await button(live, 'Start Lens').tap()
+    await live.getByText('Lens · Paused for you').waitFor()
+    await button(live, 'Take control').tap()
+    await live.getByText('Lens · You have control').waitFor()
+    await observer.getByText('Lens · Tester has control').waitFor()
+    assert.equal(await button(observer, 'Take control').count(), 0)
+    assert(await live.evaluate((el) => el.scrollWidth <= el.clientWidth))
+    await page.setViewportSize({ width: 768, height: 1024 })
+    await wait(450)
+    const box = await canvas.boundingBox()
+    console.log('Portrait canvas', box)
+    assert(box.width > 690)
+    const spoof = await observer.request.post(roomUrl, {
+      headers: { 'X-Foundry': '1' },
+      data: { room, action: 'return', peer: 'missing' },
+    })
+    assert(!spoof.ok())
+    // Rapid taps within 50px must still hit distinct controls.
+    await page.touchscreen.tap(box.x + (box.width * 90) / 1360, box.y + (box.height * 110) / 900)
+    await page.waitForFunction(() => document.activeElement.classList.contains('remoteTyping'))
+    await page.keyboard.type('Cafo')
+    await page.keyboard.press('Backspace')
+    await page.keyboard.insertText('é')
+    await wait(600)
+    await page.touchscreen.tap(box.x + (box.width * 30) / 1360, box.y + (box.height * 60) / 900)
+    await wait(850)
+    await button(live, 'Add note').tap()
+    await live.getByLabel('Note for review').fill('Tested by operator')
+    await button(live, 'Hand back to Lens').tap()
+    await live.getByText('Walkthrough complete').waitFor({ timeout: 35000 })
+    const after = await read()
+    assert.equal(after.status, before.status)
+    assert.deepEqual(after.evidence, before.evidence)
+    const review = after.browserReviews.at(-1)
+    assert.equal(review.error, undefined)
+    assert.equal(review.assisted, true)
+    assert.deepEqual(review.notes, ['Tested by operator'])
+    assert.match(review.report, /Confirmed/)
+    assert.equal(after.browserSessions.length, 0)
+    console.log('PASS live noVNC tap, second signed-in observer, note, handback and separate recording')
+  } catch (e) {
+    console.log('Live walkthrough:', (await live.innerText().catch(() => '')).slice(0, 500))
+    throw e
+  }
+  await observer.close()
 }

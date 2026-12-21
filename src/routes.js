@@ -19,6 +19,8 @@ export function readRoute(pages, url = new URL(location.href)) {
     if (value) filters[key] = value
   }
   const preview = url.searchParams.get('preview')
+  const watch = url.searchParams.get('watch')
+  if (page === 'Runs' && uuid.test(id) && uuid.test(watch)) filters.watch = watch
   return {
     page,
     filters,
@@ -36,6 +38,7 @@ export function routePath({ page, run, filters, modal }, factory, workspace) {
   if (factory) params.set('factory', factory)
   if (workspace) params.set('workspace', workspace)
   for (const key of fields[page] || []) if (filters?.[key]) params.set(key, filters[key])
+  if (run && uuid.test(filters?.watch)) params.set('watch', filters.watch)
   if (modal?.type === 'Run') params.set('preview', modal.value)
   return '/' + page.toLowerCase() + (run ? '/' + run : '') + (params.size ? '?' + params : '')
 }

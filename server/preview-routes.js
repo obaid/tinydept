@@ -2,9 +2,10 @@ import { livePreviews } from './live-preview.js'
 import { join } from 'node:path'
 import { launchPreview } from './preview.js'
 import { capture, attach } from './visual.js'
-import { previewSnapshot, evidenceFolder } from './runner.js'
+import { roomInfo, roomAction, roomsFor } from './browser-room.js'
+import { previewSnapshot, evidenceFolder, active, startBrowserReview } from './runner.js'
 
-export function previewRoutes(app, save) {
+export function previewRoutes(app, save, db) {
   const live = livePreviews()
   const sessions = new Map()
   const pending = new Set()
@@ -14,13 +15,31 @@ export function previewRoutes(app, save) {
     if (s?.closed) sessions.delete(r.id)
     return s && !s.closed ? { url: s.url, expires: s.expires, tree: s.tree, timings: s.timings } : {}
   }
-  app.get(route, (req, res) => res.json(req.actor.role === 'viewer' ? {} : status(req.r)))
+  function canWatch(actor) {
+    return (
+      !!process.env.TINYDEPT_SERVER_DIR && !actor.control && ['admin', 'operator'].includes(actor.role)
+    )
+  }
+  app.get(route, (req, res) => {
+    if (req.query.sessions) {
+      if (!canWatch(req.actor)) return res.sendStatus(403)
+      const { r } = req
+      return res.json({
+        sessions: roomsFor(r),
+        latest: r.browserReviews?.at(-1)?.id,
+        error: r.browserError,
+      })
+    }
+    res.json(req.actor.role === 'viewer' ? {} : status(req.r))
+  })
   app.get(route + '/:file', (req, res) => {
     const { file } = req.params
     const match = /^([a-f0-9-]{36})\.(png|webm)$/.exec(file)
     if (
       !match ||
-      !req.r.evidence?.some((e) => e.id === match[1] && (match[2] === 'png' || e.plan.video))
+      ![...(req.r.evidence || []), ...(canWatch(req.actor) ? req.r.browserReviews || [] : [])].some(
+        (e) => e.id === match[1] && (match[2] === 'png' || e.plan.video),
+      )
     )
       return res.sendStatus(404)
     res.sendFile(join(evidenceFolder(req.r), file), { dotfiles: 'allow' })
@@ -28,8 +47,26 @@ export function previewRoutes(app, save) {
   app.post(route, async (req, res) => {
     const { r, f } = req
     const { action, expected, check } = req.body
+    if (req.body.room) {
+      if (!canWatch(req.actor)) return res.sendStatus(403)
+      if (action === 'watch-status') {
+        const session = await roomInfo(r, req.actor, req.body.room, req.body.peer)
+        return res.json({
+          session,
+          ...(!session
+            ? {
+                review: r.browserReviews?.find((x) => x.session === req.body.room),
+                error: r.browserError?.session === req.body.room ? r.browserError.message : undefined,
+              }
+            : {}),
+        })
+      }
+      return res.json(roomAction(r, req.actor, req.body))
+    }
     if (action === 'frame' || action === 'close') {
-      const data = await live.handle(req.actor, r, req.body)
+      const data = await live.handle(req.actor, r, req.body, (areas) =>
+        res.set('X-Preview-Fields', JSON.stringify(areas)),
+      )
       if (action === 'close') return res.json({})
       return data ? res.type('image/jpeg').send(data) : res.status(204).end()
     }
@@ -39,9 +76,29 @@ export function previewRoutes(app, save) {
       sessions.delete(r.id)
       return res.json({})
     }
-    if (!['start', 'capture', 'open'].includes(action)) throw Error('Unknown preview action.')
+    if (!['start', 'capture', 'open', 'walkthrough'].includes(action))
+      throw Error('Unknown preview action.')
     const valid = () => expected === r.updated && r.base && !['Queued', 'Running'].includes(r.status)
     if (!valid()) throw Error('Refresh and wait for a stable run snapshot.')
+    if (action === 'walkthrough') {
+      if (!canWatch(req.actor)) return res.sendStatus(403)
+      if (
+        active(r.id) ||
+        r.asking ||
+        r.shipping ||
+        r.benchmark ||
+        !['Waiting', 'Completed', 'Failed'].includes(r.status)
+      )
+        throw Error('Wait for the run to settle before a live walkthrough.')
+      if (f.runs.filter((x) => active(x.id)).length >= f.config.maxConcurrentRuns)
+        throw Error('All run slots are busy.')
+      if (typeof req.body.goal !== 'string' || !req.body.goal.trim() || req.body.goal.length > 1200)
+        throw Error('Describe the check in 1–1200 characters.')
+      const { room, done } = startBrowserReview(r, () => save(f, r), db, req.body, req.actor)
+      pending.add(r.id)
+      done.finally(() => pending.delete(r.id))
+      return res.json(room.status())
+    }
     pending.add(r.id)
     try {
       const snapshot = await previewSnapshot(r)

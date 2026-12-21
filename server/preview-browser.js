@@ -42,3 +42,61 @@ export async function previewContext(browser, origin, viewport, recordVideo) {
   await context.routeWebSocket('**/*', (socket) => socket.close())
   return context
 }
+
+// Mobile browsers only summon the on-screen keyboard during a local touch
+// gesture. Share bounded hit boxes ahead of time, never field contents.
+export async function editableAreas(page) {
+  const areas = await page
+    .evaluate(() => {
+      const result = []
+      const root = document.querySelector('dialog:modal') || document
+      for (const el of root.querySelectorAll('input,textarea,[contenteditable]')) {
+        if (
+          !el.isContentEditable &&
+          (el.readOnly ||
+            el.disabled ||
+            !['textarea', 'text', 'password', 'email', 'tel', 'search', 'number', 'url'].includes(
+              el.type,
+            ))
+        )
+          continue
+        const { left, top, right, bottom } = el.getBoundingClientRect()
+        if (
+          right <= 0 ||
+          bottom <= 0 ||
+          left >= innerWidth ||
+          top >= innerHeight ||
+          right <= left ||
+          bottom <= top
+        )
+          continue
+        if (
+          !el.contains(
+            document.elementFromPoint(
+              (Math.max(0, left) + Math.min(right, innerWidth)) / 2,
+              (Math.max(0, top) + Math.min(bottom, innerHeight)) / 2,
+            ),
+          )
+        )
+          continue
+        result.push(
+          [left / innerWidth, top / innerHeight, right / innerWidth, bottom / innerHeight].map((n) =>
+            Math.round(1000 * Math.max(0, Math.min(n, 1))),
+          ),
+        )
+        if (result.length >= 48) break
+      }
+      return result
+    })
+    .catch(() => [])
+  return Array.isArray(areas)
+    ? areas
+        .slice(0, 48)
+        .filter(
+          (a) =>
+            Array.isArray(a) &&
+            a.length === 4 &&
+            a.every((n) => Number.isInteger(n) && n >= 0 && n <= 1000),
+        )
+    : []
+}

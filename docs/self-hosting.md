@@ -55,9 +55,23 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:4173:127.0.0.1:4173 developer@YO
 ## Test a change from your tablet or laptop
 
 1. Open a paused or finished run with a checkout. Under **Run preview**, choose **Live preview**. Operators and admins can use the same dashboard connection over SSH or protected HTTPS. Leave the other ports closed.
-2. Choose **Desktop** or **Phone**. Tap controls or swipe to scroll. To type on a tablet, tap a field in the preview, enter a test value below the image and tap **Send text**. **Tab**, **Enter** and **Backspace** go to the preview.
+2. Choose **Desktop** or **Phone**. Tap controls or swipe to scroll. To type on a tablet, tap a field and type directly. If the on-screen keyboard is hidden, tap the keyboard icon. **Tab**, **Enter** and **Backspace** go to the preview.
 3. Choose **Stop preview** when done. A temporary browser on the server sends images to this signed-in session. The copy expires after 15 minutes or 90 seconds without contact. It uses synthetic data and has no access to your dashboard cookies. Avoid entering personal data or credentials.
 4. To attach repeatable evidence, run a separate [visual check](verification.md). Interactions in the live copy are temporary. **Open in a separate browser via SSH** is optional for laptop users who need a native browser tab.
+
+## Watch an agent and take control
+
+Use **Walkthrough with Lens** when you want a guided check of the same run. The button uses the name of your enabled, read-only **Verify** agent. **Live preview** opens a separate copy for exploring on your own.
+
+1. Sign in as an operator or admin for the project. In **Runs**, open a completed run or one waiting for review. Check that the app has a [working preview command](verification.md).
+2. Choose **Walkthrough with Lens**. Describe one task with a visible result. For example, ask Lens to search for an item, clear the filters and check that the list returns. Keep the pause after two steps enabled and choose **Start session**. Planning and reporting use your configured provider.
+3. Use **Copy link** to open the same walkthrough on your iPad. Sign in there too. The URL identifies the session and grants no permissions. For an ordinary pipeline check already in progress, choose **Watch** beside the agent’s name while the check runs.
+4. Choose **Start Lens** within five minutes. After the second step, choose **Take control** or **Continue**. If nobody takes over during the five-minute pause, the agent continues. During playback, a takeover waits for the current step to finish.
+5. Tap the app to interact. Tap a field and type directly. Use the keyboard icon if your device hides the keyboard. Use disposable data only. The screen, requested check, handoff events and any review notes are saved with the run.
+6. Leave the app ready for the next step. Choose **Add note** to include a comment in the report. Tap **Hand back to Lens**. The agent continues the remaining steps in the same browser. A disconnect or a three-minute control timeout also returns control. A session has a twelve-minute overall limit.
+7. Open **Walkthroughs** on the run to see recent results and play the recording. Up to six sessions are retained per run. Guided sessions never approve a run. When someone takes control during a pipeline check, Tiny Dept. repeats it in a fresh, agent-only browser for approval evidence.
+
+The shared browser is confined to a preview of the run. There is no server desktop, shared clipboard or public VNC port. Only signed-in operators and admins with project access can watch or control it. Only one connected tab can send input at a time. Use individual accounts. Sign out to revoke your session. Closing just the walkthrough window leaves other watchers connected.
 
 ## Use a private HTTPS hostname
 
@@ -68,7 +82,7 @@ npx tinydept deploy --origin https://factory.example.com
 ```
 
 1. Create an identity policy limited to your team before routing traffic. For Cloudflare, create a [self-hosted Access application](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/) and configure your identity provider to require MFA.
-2. Route the protected hostname through [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/) or a same-host TLS proxy to `http://127.0.0.1:4173`. Preserve the public Host and browser Origin headers. Disable caching for dashboard requests. Keep the service port closed externally.
+2. Route the protected hostname through [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/) or a same-host TLS proxy to `http://127.0.0.1:4173`. Preserve the public Host and browser Origin headers. Forward WebSocket upgrades at `/api/browser/watch` under the same access policy, including the requested subprotocol. Avoid logging cookies and WebSocket headers. Disable caching for dashboard requests. Keep the service port closed externally.
 3. Test from a private window. The identity provider should challenge you first, then Tiny Dept. should ask for your access key. HTTPS mode requires secure cookies and rejects direct localhost requests. Use `deploy --ssh` on a stopped installation to return to SSH access.
 
 Tiny Dept. does not provision DNS, TLS certificates or external identity policies. A tunnel alone does not identify users. Never forward the unauthenticated local dashboard to a network.

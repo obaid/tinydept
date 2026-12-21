@@ -53,6 +53,7 @@ jobs:
           await browser.close()
           JS
           docker pull node:24-bookworm-slim
+          npm run worker:build
           npm run test:verification
       - if: matrix.suite == 'isolated'
         run: |

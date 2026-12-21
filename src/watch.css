@@ -1,0 +1,226 @@
+.watchEntry {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.watchEntry details[open] {
+  width: 100%;
+}
+.watchEntry summary {
+  cursor: pointer;
+  color: var(--lime);
+  font-size: 14px;
+  padding: 6px 0;
+}
+.watchReplay {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+dialog.watchDialog[open] {
+  padding: 0;
+  width: min(540px, 95vw);
+  max-width: 100vw;
+  max-height: 94dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+}
+dialog.wideWatch[open] {
+  width: min(96vw, 1400px);
+  height: 95dvh;
+  max-height: 96dvh;
+}
+.watchTop,
+.watchInfo,
+.watchActions,
+.watchKeys,
+.watchSafety {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.watchTop {
+  background: var(--chassis);
+  justify-content: space-between;
+  padding: 9px 18px;
+  border-bottom: 1px solid var(--edge);
+}
+.watchTop strong {
+  font:
+    22px 'Jersey 10',
+    monospace;
+  color: var(--heading);
+  letter-spacing: 0.02em;
+}
+.watchTop .icon {
+  width: 36px;
+  height: 36px;
+}
+.watchForm {
+  display: grid;
+  gap: 16px;
+  overflow: auto;
+  padding: 22px;
+}
+.watchForm label {
+  display: grid;
+  gap: 8px;
+}
+.watchForm textarea {
+  width: 100%;
+}
+.watchForm p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 0;
+}
+.watchInfo {
+  padding: 10px 18px;
+}
+.watchInfo > div {
+  flex: 1;
+  min-width: 0;
+}
+.watchInfo .small:not(button) {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.watchGlass {
+  background: #0c1512;
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  border-block: 1px solid var(--edge);
+}
+.watchFeed,
+.watchBlank {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.watchFeed:not(.driving) {
+  pointer-events: none;
+}
+.watchFeed.driving {
+  box-shadow: inset 0 0 0 3px #99f4aa;
+  touch-action: none;
+}
+.watchFeed canvas {
+  display: block;
+  max-width: none;
+  outline: none;
+}
+.watchBlank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-family: monospace;
+  color: #b6fcc2;
+  background: #0c1512;
+}
+.watchBlank svg {
+  animation: watchSpin 1.25s linear infinite;
+}
+@keyframes watchSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .watchBlank svg {
+    animation: none;
+  }
+}
+.watchControls {
+  display: grid;
+  gap: 10px;
+  padding: 12px 18px;
+  max-height: 45dvh;
+  overflow: auto;
+}
+.watchControls .btn {
+  min-height: 43px;
+  white-space: nowrap;
+}
+.watchActions > div,
+.watchActions input {
+  flex: 1;
+  min-width: 0;
+}
+.watchTime {
+  font: 14px monospace;
+  color: var(--lime);
+}
+.watchSafety {
+  color: var(--muted);
+  font-size: 12px;
+  gap: 6px;
+}
+.watchSafety button {
+  margin-left: auto;
+}
+@media (max-width: 910px) {
+  dialog.wideWatch[open] {
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+  .watchKeys,
+  .watchActions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .watchControls {
+    padding: 10px;
+  }
+  .watchControls .btn {
+    padding-inline: 10px;
+  }
+  .watchDialog input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 580px) {
+  .watchActions > div,
+  .watchActions input {
+    flex-basis: 100%;
+  }
+  .watchInfo {
+    padding: 8px;
+  }
+
+  .watchControls .btn {
+    font-size: 13px;
+  }
+}
+@media (max-height: 575px) {
+  .watchTop,
+  .watchInfo,
+  .watchControls {
+    padding: 4px 9px;
+  }
+  .watchTop strong {
+    font-size: 18px;
+  }
+  .watchControls {
+    gap: 5px;
+  }
+}
+
+.watchReplay img,
+.watchReplay video {
+  max-height: 45dvh;
+  width: 100%;
+  object-fit: contain;
+}

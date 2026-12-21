@@ -100,6 +100,10 @@ exact 2 votes remaining
 
 The last three checks matter. An interface can briefly show a vote without saving it. If the board reorders after voting, explicitly reopen the same request by a stable identifier before checking persistence.
 
+## Watch a browser check
+
+On a [self-hosted server](self-hosting.md), open the run while a visual check is running and choose **Watch**. Use **Take control** to try an interaction, then **Hand back** to resume. Any assisted check repeats in a fresh browser before its result can count toward a gate. To ask for an extra check after the stage ends, choose **Walkthrough with Lens** on the run. These recordings stay separate from approval evidence.
+
 ## Read the evidence
 
 Open **Visual evidence** if several captures exist. Confirm the agent, stage and timestamp. Select **Play video** and **Show all steps**. If the snapshot belongs to earlier work, capture again before deciding.

@@ -1,3 +1,5 @@
+import { installBrowserSockets } from './browser-rfb.js'
+import { hasReview, roomsFor } from './browser-room.js'
 import { officeFeed } from './office.js'
 import { dashboardUpdates } from './updates.js'
 import { releases } from './releases.js'
@@ -73,7 +75,7 @@ const office = officeFeed()
 const db = storage(home, office.changed)
 const { factories, save } = db
 app.disable('x-powered-by')
-protect(app, port, db)
+const authorizeBrowser = protect(app, port, db)
 const requireItem = (item) => {
   if (!item) throw Error('Item unavailable')
   return item
@@ -195,7 +197,7 @@ app.use((req, res, next) => {
   if (!process.argv.includes('--dev'))
     res.set(
       'Content-Security-Policy',
-      "default-src 'self'; img-src 'self' blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
+      `default-src 'self'; connect-src 'self' ${process.env.FOUNDRY_ORIGIN?.replace('https:', 'wss:') || 'ws://127.0.0.1:' + port + ' ws://localhost:' + port}; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'`,
     )
   next()
 })
@@ -297,7 +299,7 @@ app.param('rid', (req, res, next, id) => {
   req.r = requireItem(req.f.runs.find((r) => r.id === id))
   next()
 })
-const previewBusy = previewRoutes(app, save)
+const previewBusy = previewRoutes(app, save, db)
 function scoped(req) {
   const workspaces = workspaceList(db, req.actor)
   const list = factories.filter((f) => visible(req.actor, f.workspace))
@@ -708,6 +710,8 @@ app.get('/api/:fid/runs/:rid', async (req, res) => {
   const available = r.pr && (await feedbackPlan(home, req.f, r).catch(() => null))
   res.json({
     ...r,
+    browserSessions: req.actor.role === 'viewer' ? [] : roomsFor(r),
+    browserReviews: req.actor.role === 'viewer' ? undefined : r.browserReviews,
     costPartial: partialCost(r),
     questions: pending(r),
     ...(available ? { hasProductionChecks: true } : {}),
@@ -731,6 +735,7 @@ app.post('/api/:fid/runs/:rid', async (req, res) => {
 })
 // Ticket decisions and Inbox decisions take the same path through every gate.
 async function runAction(f, r, actor, body, guard = () => {}) {
+  if (hasReview(r)) throw Error('End the live walkthrough before changing this run.')
   const { action, feedback } = body
   const origin = actor.source
     ? { source: actor.source, userId: actor.userId, commentId: actor.commentId, url: actor.url }
@@ -1054,6 +1059,7 @@ const control = process.env.TINYDEPT_SERVER_DIR
 export const server = app.listen(port, '127.0.0.1', () =>
   console.log('Tiny Dept. running at ' + (process.env.FOUNDRY_ORIGIN || 'http://127.0.0.1:' + port)),
 )
+installBrowserSockets(server, authorizeBrowser)
 let closing = false
 function shutdown(reason) {
   if (closing) return

@@ -35,7 +35,7 @@ async function expectText(page, value, exact) {
   }
 }
 
-async function exercise(page, url, plan) {
+async function exercise(page, url, plan, room) {
   const target = new URL(plan.path, url)
   if (target.origin !== url) throw Error('Use a path in the preview.')
   const response = await page.goto(target.href, { timeout: 25000, waitUntil: 'domcontentloaded' })
@@ -45,7 +45,10 @@ async function exercise(page, url, plan) {
   // Only the browser sees expanded values. Keep the saved plan, agent prompt and errors templated.
   const email = 'check-' + randomUUID().slice(0, 8) + '@example.invalid'
   const password = randomUUID()
-  for (const [i, line] of plan.steps.split('\n').filter(Boolean).entries()) {
+  const lines = plan.steps.split('\n').filter(Boolean)
+  for (let i = 0; i < lines.length; i++) {
+    await room?.checkpoint(i, lines)
+    const line = lines[i]
     const [verb, ...args] = line.trim().split(' ')
     const value = args.join(' ').replaceAll('{{testEmail}}', email)
     try {
@@ -111,8 +114,9 @@ async function exercise(page, url, plan) {
             : ''
       throw Error('Step ' + (i + 1) + ' failed · ' + line.slice(0, 120) + reason)
     }
-    if (plan.video) await page.waitForTimeout(600)
+    if (plan.video && !room) await page.waitForTimeout(600)
   }
+  await room?.checkpoint(lines.length, lines)
   await page.waitForTimeout(plan.video ? 1200 : 350)
   if (
     !(await page
@@ -126,10 +130,10 @@ async function exercise(page, url, plan) {
 
 // Every check gets clean application state and a clean browser context.
 // Only the local preview origin may load, including redirects and pop-ups.
-export async function capture({ repo, tree, config, signal, folder, check, by, stage }) {
+export async function capture({ repo, tree, config, signal, folder, check, by, stage, room }) {
   const plan = visualCheck.parse(check)
   const id = randomUUID()
-  const timeout = AbortSignal.timeout(90000)
+  const timeout = room?.signal || AbortSignal.timeout(90000)
   const stop = signal ? AbortSignal.any([timeout, signal]) : timeout
   const session = await launchPreview({ repo, tree, config, signal: stop })
   const started = Date.now()
@@ -142,12 +146,24 @@ export async function capture({ repo, tree, config, signal, folder, check, by, s
     browser = await launchBrowser()
     stop.throwIfAborted()
     const viewport = plan.mobile ? { width: 390, height: 844 } : { width: 1360, height: 900 }
-    context = await previewContext(browser, session.url, viewport, plan.video ? temp : undefined)
+    context = await previewContext(
+      browser,
+      session.url,
+      viewport,
+      plan.video && !room ? temp : undefined,
+    )
     const page = await context.newPage()
     let error, failure
+    const recording = plan.video && room ? join(temp, 'session.webm') : undefined
+    if (room) {
+      context.on('page', (other) => other.close().catch(() => {}))
+      await room.open(page, viewport, recording)
+    }
     try {
-      await exercise(page, session.url, plan)
+      await exercise(page, session.url, plan, room)
     } catch (e) {
+      // No actions occurred if the operator never started a guided session.
+      if (room?.guided && room.phase === 'ready') throw e
       failure =
         e.message.includes('Command timed out') || e.name === 'TimeoutError'
           ? 'timeout'
@@ -158,10 +174,14 @@ export async function capture({ repo, tree, config, signal, folder, check, by, s
     }
     stop.throwIfAborted()
     const image = await page.screenshot({ animations: 'disabled', timeout: 7000 })
+    if (room) {
+      room.closeScreen()
+      await page.screencast.stop()
+    }
     const video = page.video()
     await context.close()
     if (plan.video) {
-      const file = await video?.path()
+      const file = recording || (await video?.path())
       if (!file || !(await stat(file)).size)
         throw Error('The browser did not produce a video. Retry the check.')
       await rename(file, join(folder, id + '.webm'))

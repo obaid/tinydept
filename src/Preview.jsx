@@ -232,7 +232,7 @@ function VerificationSteps({ item }) {
     </section>
   )
 }
-function Evidence({ path, item, stale }) {
+export function Evidence({ path, item, stale }) {
   const { displayName } = useApp()
   const [video, set] = useState(false)
   return (
