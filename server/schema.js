@@ -13,7 +13,7 @@ const instructions = [
   'Write a concise pull request description with summary, verification evidence, known limitations and rollout considerations.',
 ]
 export const cli = z.enum(['codex', 'claude'])
-const model = z
+export const model = z
   .string()
   .trim()
   .max(90)

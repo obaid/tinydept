@@ -3,7 +3,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { homedir } from 'node:os'
 const exec = promisify(execFile)
-const restricted = ['--restricted', '--safe-mode', '--strict-mcp-config']
+export const restricted = ['--restricted', '--safe-mode', '--strict-mcp-config']
 export const names = { codex: 'Codex', claude: 'Claude Code' }
 export function binary(cli) {
   if (cli === 'codex') return process.env.FOUNDRY_CODEX || 'codex'

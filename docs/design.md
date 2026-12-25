@@ -14,6 +14,19 @@ In **Blueprint**, choose **Add agent** or open an existing stage. **Agents** let
 
 Expand **Profile** under an agent to check its instructions, tools, skills and recent reports. Open a report to see the run it came from.
 
+## Choose a model for one stage
+
+For example, you can give the planning stage a specific Codex model while keeping Claude Code for implementation.
+
+1. Open **Blueprint → Spec** or select the planning agent under **Agents**.
+2. Set **Coding CLI** to **Codex**. Changing providers resets this stage’s model.
+3. Open **Model** and choose a listed model, leave **CLI default** selected, or select **Custom model ID** and enter the exact ID that your CLI accepts.
+4. Select **Save changes**. New runs use the saved choice. Queued and active runs keep their original settings.
+
+Tiny Dept. asks the runner’s CLI for choices without sending a task. Isolated Codex workers show the catalog bundled with the worker. If discovery fails, the picker labels common suggestions. Your plan and workspace determine which models you can actually use. A Claude Code alias such as `sonnet` can change versions over time. Choose a versioned ID to pin a model.
+
+The same picker is available for a judge under **Scorers** and for the primary agent in **New benchmark**.
+
 ## Give each agent a clear handoff
 
 Specify the input, the decision, what the next agent needs and when to stop. A read-only reviewer could use this brief.

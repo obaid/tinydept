@@ -15,6 +15,14 @@ if (args.includes('auth')){
  process.exit(0)
 }
 const prompt=fs.readFileSync(0,'utf8')
+if (flag('--input-format')==='stream-json') {
+ const req=JSON.parse(prompt)
+ if(req.type!=='control_request'||req.request.subtype!=='initialize'||flag('--tools')!==''||!args.includes('--no-session-persistence'))process.exit(32)
+ send({type:'control_response',response:{subtype:'success',request_id:req.request_id,response:{
+   email:'private@example.test',models:[{value:'default'},{value:'sonnet',displayName:'Sonnet'},{value:'claude-specific',displayName:'Specific version'}]
+ }}})
+ process.exit(0)
+}
 if(prompt.includes('Task: reference fixture')){
   const {checkReferences}=await import('./read-reference.mjs')
   await checkReferences(JSON.parse(flag('--mcp-config')).mcpServers.foundry.url,prompt)

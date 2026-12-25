@@ -55,13 +55,22 @@ export function dockerLogin(id, cli, name) {
 export function loginCommand(id, cli) {
   return ['docker', ...dockerLogin(id, cli)].join(' ')
 }
+export function dockerProbeArgs(id, cli, args, interactive = false) {
+  return [
+    'run',
+    ...(interactive ? ['-i'] : []),
+    '--log-driver=none',
+    ...hardening,
+    '--network=none',
+    ...profile(id, cli),
+    image,
+    cli,
+    ...args,
+  ]
+}
 export async function dockerProbe(id, cli, args) {
   try {
-    return await exec(
-      'docker',
-      ['run', ...hardening, '--network=none', ...profile(id, cli), image, cli, ...args],
-      { timeout: 15000, maxBuffer: 65536 },
-    )
+    return await exec('docker', dockerProbeArgs(id, cli, args), { timeout: 15000, maxBuffer: 65536 })
   } catch (e) {
     if (e.code === 1 && /Not logged in|"loggedIn":\s*false/i.test(e.stdout + ' ' + e.stderr)) return e
     throw Error('Docker worker unavailable. Start Docker and run npx tinydept build-worker.')

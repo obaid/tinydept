@@ -181,7 +181,14 @@ test('scoped access, member revocation, MCP approval, immutable stage history an
       users.workspaces.map((x) => x.id),
       [w.id],
     )
-    for (const suffix of ['', '/activity', '/runs/unknown', '/runs/no/patch'])
+    for (const suffix of [
+      '',
+      '/activity',
+      '/runs/unknown',
+      '/runs/no/patch',
+      '/models/codex',
+      '/models/claude',
+    ])
       await member(secret + suffix, null, 'GET', 404)
     await member(secret + '/runs', { prompt: 'test' }, 'POST', 404)
     await member('factories', { template: 'standard', name: 'Other', repo }, 'POST', 403)

@@ -5,6 +5,13 @@ import fs from 'node:fs'
 if(process.argv.includes('--version'))process.exit(0)
 if(process.env.OPENAI_API_KEY||process.env.ANTHROPIC_API_KEY||process.env.CODEX_API_KEY)process.exit(11)
 if(process.argv.includes('login')){console.error('Logged in using ChatGPT');process.exit(0)}
+if(process.argv.slice(2,4).join(' ')==='debug models'){
+  console.log(JSON.stringify({models:[
+    {slug:'codex-planner',display_name:'Codex Planner',visibility:'list',base_instructions:'private'},
+    {slug:'hidden-test',visibility:'hide'}
+  ]}))
+  process.exit(0)
+}
 const prompt=fs.readFileSync(0,'utf8')
 if(prompt.includes('Task: reference fixture')){
   const {checkReferences}=await import('./read-reference.mjs')

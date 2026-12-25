@@ -31,6 +31,7 @@ import {
 } from './delivery.js'
 import { StartingLoop, Loops, Outcome } from './Loops'
 import { Signins } from './Signins'
+import ModelPicker from './ModelPicker'
 import { group, clarifies, together } from './groups'
 import React, { useState, useEffect } from 'react'
 import { parse, stringify } from 'yaml'
@@ -95,6 +96,27 @@ function CliSelect({ value, set, label = 'Coding CLI', blueprint }) {
         ))}
       </Select>
     </label>
+  )
+}
+
+function ProviderFields({ cli = 'codex', model, set, subject }) {
+  const { f } = useApp()
+  return (
+    <div className="columns modelFields">
+      <CliSelect
+        label={subject ? subject + ' CLI' : 'Coding CLI'}
+        value={cli}
+        set={(next) => set(next, '')}
+      />
+      <ModelPicker
+        key={f.id + ':' + cli}
+        factory={f.id}
+        cli={cli}
+        label={subject ? subject + ' model' : 'Model'}
+        value={model}
+        onChange={(next) => set(cli, next)}
+      />
+    </div>
   )
 }
 
@@ -309,7 +331,7 @@ function Settings() {
           {access !== 'off' && (
             <p>
               Agents can read this project’s blueprint, run titles and recent stage events. To connect an
-              external MCP client, configure it to run <code>npx --yes tinydept@0.7.2 mcp</code> in this
+              external MCP client, configure it to run <code>npx --yes tinydept@0.7.3 mcp</code> in this
               project while the dashboard is running.{' '}
               <a
                 className="link"
@@ -778,17 +800,7 @@ function EditAgent({ i, preset }) {
             Names and avatars appear in Inbox, runs and activity. Existing runs keep their original
             names.
           </p>
-          <div className="columns">
-            <CliSelect value={a.cli} set={(cli) => S({ ...a, cli, model: '' })} />
-            <label>
-              Model
-              <input
-                value={a.model}
-                placeholder="CLI default"
-                onChange={(e) => S({ ...a, model: e.target.value })}
-              />
-            </label>
-          </div>
+          <ProviderFields cli={a.cli} model={a.model} set={(cli, model) => S({ ...a, cli, model })} />
           <label>
             Instructions
             <textarea
@@ -1282,28 +1294,23 @@ function Scorer({ i }) {
             onChange={(e) => S({ ...s, rubric: e.target.value })}
           />
         </label>
-        <CliSelect value={s.cli} label="Judge CLI" set={(cli) => S({ ...s, cli, model: '' })} />
-        <div className="columns">
-          <label>
-            Pass threshold (%)
-            <input
-              type="number"
-              min={1}
-              max={100}
-              required
-              value={s.threshold}
-              onChange={(e) => S({ ...s, threshold: +e.target.value })}
-            />
-          </label>
-          <label>
-            Judge model
-            <input
-              value={s.model}
-              onChange={(e) => S({ ...s, model: e.target.value })}
-              placeholder="CLI default"
-            />
-          </label>
-        </div>
+        <ProviderFields
+          subject="Judge"
+          cli={s.cli}
+          model={s.model}
+          set={(cli, model) => S({ ...s, cli, model })}
+        />
+        <label>
+          Pass threshold (%)
+          <input
+            type="number"
+            min={1}
+            max={100}
+            required
+            value={s.threshold}
+            onChange={(e) => S({ ...s, threshold: +e.target.value })}
+          />
+        </label>
         <Toggle value={s.enabled} set={(enabled) => S({ ...s, enabled })}>
           Score after the final stage
         </Toggle>
@@ -1424,18 +1431,15 @@ function Benchmark() {
               ))}
             </Select>
           </label>
-          <CliSelect
-            value={cli}
-            label="Primary agent CLI"
-            set={(v) => {
+          <ProviderFields
+            cli={cli}
+            model={model}
+            subject="Primary agent"
+            set={(v, next) => {
               C(v)
-              M('')
+              M(next)
             }}
           />
-          <label>
-            Primary agent model
-            <input placeholder="CLI default" value={model} onChange={(e) => M(e.target.value)} />
-          </label>
           <p>
             Replay this task with the current blueprint and scorers in a separate checkout at the
             original revision. Benchmark runs skip approvals and cannot publish. Model usage may incur

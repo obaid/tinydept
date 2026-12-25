@@ -1195,6 +1195,28 @@ footer {
   grid-template-columns: 1fr 1fr;
   gap: 14px;
 }
+.modelFields .customModel,
+.modelFields .modelHint {
+  grid-column: 1 / -1;
+}
+.modelFields .modelHint {
+  margin-top: -5px;
+  color: var(--soft);
+  line-height: 1.55;
+}
+.modelFields .modelHint code {
+  padding: 1px 5px;
+  font-size: 12px;
+  margin-right: 8px;
+  overflow-wrap: anywhere;
+}
+.modelFields select {
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.customModel input {
+  font-family: Mono, monospace;
+}
 .stats {
   display: flex;
   gap: 14px;

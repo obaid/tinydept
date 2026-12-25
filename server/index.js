@@ -39,6 +39,7 @@ import { storage } from './storage.js'
 import { workspaceRoutes, visible, workspaceList } from './workspaces.js'
 import { serverFor } from './connections.js'
 import { runnerStatus, workerProfile } from './cli.js'
+import { modelCatalog } from './models.js'
 import { z } from 'zod'
 import { correctTarget } from './verification.js'
 import { protect } from './auth.js'
@@ -413,6 +414,11 @@ app.post('/api/factories', async (req, res) => {
   res.json({ id: f.id })
 })
 app.get('/api/:fid/office', office.read)
+app.get('/api/:fid/models/:provider', async (req, res) => {
+  const provider = cli.parse(req.params.provider)
+  const profile = workerProfile(requireItem(db.resources.get(req.f.workspace)))
+  res.set('Cache-Control', 'no-store').json(await modelCatalog(provider, profile))
+})
 app.get('/api/:fid', (req, res) => {
   const f = req.f
   if (f.revision && req.query.revision === f.revision) return res.json({ unchanged: true })
