@@ -7,8 +7,12 @@ The primary **See how it works** button opens the 36-second video. Its four prev
 If you replace the film, update the duration in `main.jsx` and `test.mjs`. Choose four representative frames and regenerate the preview from the repository root with FFmpeg.
 
 ```sh
-ffmpeg -i launch/Tiny-Dept-Launch.mp4 -vf "select='eq(n,414)+eq(n,564)+eq(n,681)+eq(n,881)',scale=176:99:flags=lanczos,tile=1x4" -frames:v 1 -c:v libwebp -quality 89 website/film-frames.webp
+ffmpeg -i launch/Tiny-Dept-Launch.mp4 -vf "select='eq(n,178)+eq(n,310)+eq(n,440)+eq(n,901)',scale=176:99:flags=lanczos,tile=1x4" -frames:v 1 -c:v libwebp -quality 89 website/film-frames.webp
 ```
+
+## Share previews
+
+Run `npm run cards --prefix website` after changing the artwork in `social.mjs`. Check both generated PNGs at phone size and commit them. The build injects canonical URLs, Open Graph and X metadata into the initial HTML of every chapter and the homepage. The original /office.png URL resolves to the new preview. The website tests compare the film and card bytes with the build and visit every page with JavaScript disabled.
 
 ## Maintain the agent guides
 

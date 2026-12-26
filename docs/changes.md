@@ -1,0 +1,19 @@
+# What changed in Tiny Dept.
+
+Tiny Dept. is in public beta. Check the sidebar for the running version. To try the latest release, finish active runs, back up [local project data](maintenance.md) and use the dashboard update action when available. Otherwise stop the existing process and run `npx tinydept@latest` in the project.
+
+## 0.8.0
+
+- Start two projects at the same time. The first local dashboard can use port 4173 and the next gets a free port. Each terminal prints its own URL. An explicit port stays fixed.
+- See the new [36-second film](https://tinydept.dev/launch.mp4) or try the simulated office on [tinydept.dev](https://tinydept.dev). The demo leaves your repository untouched.
+- Read the [Relay trial](relay.md), including the keyboard bug that needed human review. The same guide is bundled in the dashboard and available to agents.
+- Find [beta feedback and private security reporting](feedback.md) in the guide. Shared links now include a preview card and the chapter title.
+
+## Earlier releases
+
+- **0.7.3** added a model picker and custom model IDs for individual stages. [Design a pipeline](design.md).
+- **0.7.2** added private passphrase setup in the browser. **0.7.1** added [copyable setup prompts](agent-setup.md).
+- **0.7.0** introduced [live browser walkthroughs](verification.md). Watch Lens, take control, then hand the browser back.
+- **0.6.0** introduced [self-hosting](self-hosting.md) on Linux.
+- **0.5.0** brought [Linear conversations](integrations.md#run-a-project-from-linear) to the issue workflow introduced for [GitHub](integrations.md#run-a-project-from-github) in **0.4.0**.
+- **0.3.x** introduced Tiny Dept., the live office and the move to `.tinydept/`. See [project files](setup.md#what-to-commit) before moving or sharing an older project.

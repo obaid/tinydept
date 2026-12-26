@@ -4,6 +4,8 @@ A software factory is a repeatable way to turn a request into a tested change, r
 
 Want your agent to do the setup? Copy the [local prompt](agent-setup.md#local-setup) or the [VPS prompt](agent-setup.md#vps-setup) into your project chat.
 
+New to the public beta? [Try a practice run](quickstart.md), [read the Relay field test](relay.md) or [send feedback](feedback.md).
+
 ## Why use one?
 
 For a factory that runs while your laptop is closed, [set up a Linux server](self-hosting.md).

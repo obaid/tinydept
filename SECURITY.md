@@ -5,7 +5,7 @@ If you suspect unauthorized access, exposure of credentials, an approval bypass 
 ## Contact the maintainers
 
 1. Open the [Tiny Dept. security tab](https://github.com/obaid/tinydept/security) and choose **Report a vulnerability** if available. Follow [GitHub’s private reporting steps](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/report-privately).
-2. If the button is unavailable, contact a maintainer privately. If you have no private contact, open an issue asking only for a private reporting channel. Leave out the affected component, impact, reproduction steps and all other details.
+2. You can always contact the maintainer directly at [obaidahmed@gmail.com](mailto:obaidahmed@gmail.com?subject=Tiny%20Dept.%20private%20security%20report). Use the subject “Tiny Dept. private security report”. Keep details out of public issues.
 3. In the private report, include the Tiny Dept. version, operating system, execution mode, expected permissions, observed impact and a minimal reproduction with synthetic data. Indicate whether the problem also occurs on the latest release if you can check safely.
 
 Never include live credentials, repository contents, original logs, private screenshots or a copy of `.tinydept/.local/` or `.factory/.local/`. Do not publish a proof of concept, issue or pull request containing vulnerability details while the report is being assessed.

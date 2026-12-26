@@ -25,6 +25,10 @@ test('documentation files, links, section anchors and README assets resolve', ()
       const message = file + ' → ' + url
       const asset = url.match(/^https:\/\/tinydept\.dev\/(images\/.+)$/)
       if (asset) assert.ok(statSync('docs/' + asset[1]).size > 0, message)
+      if (/^mailto:/.test(url)) {
+        assert.equal(new URL(url).pathname, 'obaidahmed@gmail.com', message)
+        continue
+      }
       if (/^https?:/.test(url)) {
         const link = new URL(url)
         assert.ok(link.protocol === 'https:' || link.hostname === '127.0.0.1', message)
@@ -84,6 +88,8 @@ test('agent setup prompts match the README and cover the shipped guide', () => {
 })
 
 test('copying Markdown preserves terminal examples and resolves guide links', () => {
+  const contact = '[Contact](mailto:obaidahmed@gmail.com) [Dashboard](http://127.0.0.1:4173)'
+  assert.equal(portableMarkdown(contact, 'docs/feedback.md'), contact)
   const example = '```sh\necho "[link](sample.md)"\n```'
   const source = '[Setup](setup.md#walk-through-setup) [Here](#local-setup)\n' + example
   assert.equal(

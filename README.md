@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <strong>Your own engineering department, running on your laptop.</strong>
+  <strong>Tiny Dept. · Public beta</strong>
 </p>
 
 <p align="center">
@@ -14,14 +14,18 @@
   &nbsp;&nbsp;·&nbsp;&nbsp;
   <img src="https://tinydept.dev/images/codex.svg" width="22" height="22" alt="" align="absmiddle"> &nbsp;Codex
   &nbsp;&nbsp;·&nbsp;&nbsp;
-  <a href="#set-up-with-your-agent">Set up with your agent</a> &nbsp;·&nbsp; <a href="#quick-start">Quick start</a> &nbsp;·&nbsp; <a href="docs/README.md">User guide</a> &nbsp;·&nbsp; <a href="docs/reference/README.md">Operator reference</a>
+  <a href="#set-up-with-your-agent">Set up with your agent</a> &nbsp;·&nbsp; <a href="#quick-start">Quick start</a> &nbsp;·&nbsp; <a href="https://tinydept.dev/docs">User guide</a> &nbsp;·&nbsp; <a href="https://tinydept.dev/docs/reference/README.md">Operator reference</a>
 </p>
 
 ```sh
 npx tinydept
 ```
 
-[**Tiny Dept.**](https://tinydept.dev) opens a dashboard for the Git project you’re in. Define how your team turns a ticket into a patch, then reuse that process on every run. Each run gets its own Git worktree, conversation, and record of what the agents checked.
+[**Tiny Dept.**](https://tinydept.dev) turns GitHub issues into draft pull requests with Claude Code or Codex. Run it in a trusted Git project. Each task gets a separate worktree. Watch the agents work, answer their questions and review the patch before anything ships.
+
+**First time?** Use macOS or Linux with Node.js 24+, Git, npm, tar and one signed-in coding CLI. Try [one local task with two approvals](https://tinydept.dev/docs/quickstart) without connecting GitHub. Agent calls use your plan.
+
+[Watch the 36-second film](https://tinydept.dev/launch.mp4) · [Try the interactive office](https://tinydept.dev) · [Release notes](https://tinydept.dev/docs/changes) · [Send feedback](https://tinydept.dev/docs/feedback)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://tinydept.dev/images/overview-dark.webp">
@@ -29,6 +33,10 @@ npx tinydept
 </picture>
 
 *In this test project, Lens and Echo review two runs in parallel. Select a desk to see what the agent is doing on each run.*
+
+## How did it do on a real project?
+
+In a supervised trial on Relay, **10 GitHub issues became 10 draft PRs**. We ran up to three tasks at once. The combined changes passed 98 tests. A manual check still caught a keyboard bug after two agents passed the change. [Read the field test and what we missed](https://tinydept.dev/docs/relay).
 
 ## Set up with your agent
 
@@ -103,21 +111,21 @@ Don't start tasks, enable triggers or publish.
 
 ## Quick start
 
-**Running on a VPS?** Have your agent run `npx tinydept deploy --pair` in a trusted checkout on the server. Approve your browser over SSH and choose your passphrase privately. The [self-hosting guide](docs/self-hosting.md) covers secure sign-in, Docker workers, automatic startup and team access.
+**Running on a VPS?** Have your agent run `npx tinydept deploy --pair` in a trusted checkout on the server. Approve your browser over SSH and choose your passphrase privately. The [self-hosting guide](https://tinydept.dev/docs/self-hosting) covers secure sign-in, Docker workers, automatic startup and team access.
 
-**Want to try it first?** [Run Tiny Dept. in a practice repository](docs/quickstart.md). You’ll take one failing check through two approvals and apply the resulting patch. No GitHub remote or Docker setup is needed. Your coding CLI will use your plan.
+**Want to try it first?** [Run Tiny Dept. in a practice repository](https://tinydept.dev/docs/quickstart). You’ll take one failing check through two approvals and apply the resulting patch. No GitHub remote or Docker setup is needed. Your coding CLI will use your plan.
 
 On **macOS or Linux**, use Node.js 24 or newer, npm, Git, and tar. Install **Claude Code** or **Codex**. You can use either one for the whole pipeline or choose a different provider for each stage.
 
 1. Open a terminal in a repository you trust. Commit the changes you want agents to see.
 2. Run `npx tinydept`. Check the project and branch in the browser. Keep the terminal open while the factory runs.
 3. Choose **Local**, check **CLI sign-ins**, and select **Factory loop**.
-4. In **Capabilities**, a detected npm test script can enable [required Docker tests](docs/verification.md#require-tests-on-every-patch). Prepare the test image or turn this off and run the checks yourself.
+4. In **Capabilities**, a detected npm test script can enable [required Docker tests](https://tinydept.dev/docs/verification#require-tests-on-every-patch). Prepare the test image or turn this off and run the checks yourself.
 5. In **Permissions**, keep the approval steps. Turn off **Allow owner-approved draft pull requests** for a local patch. Select **Start factory**, then **New run**. Describe a small change and how to check it. Attach a screenshot or brief if useful.
 
 In the dashboard, use **Appearance** in the top bar to choose **Light**, **Dark**, or **System**. The examples here show the same project in both themes.
 
-Tiny Dept. uses your CLI sign-in. The dashboard and run history stay on your machine. Your chosen model provider receives the task and relevant project context, and its usage limits apply. Local agents share your host permissions. Keep the default dashboard on a trusted machine and off public networks. [Docker workers](docs/reference/README.md#isolated-workers) and [browser previews](docs/verification.md) require Docker.
+Tiny Dept. uses your CLI sign-in. The dashboard and run history stay on your machine. Your chosen model provider receives the task and relevant project context, and its usage limits apply. Local agents share your host permissions. Keep the default dashboard on a trusted machine and off public networks. [Docker workers](https://tinydept.dev/docs/reference/README.md#isolated-workers) and [browser previews](https://tinydept.dev/docs/verification) require Docker.
 
 <p align="center">
   <img src="https://tinydept.dev/images/setup.webp" width="590" alt="Tiny Dept. setup showing eight pipeline templates and the Factory loop, with approval after Spec and after the parallel checks.">
@@ -125,7 +133,7 @@ Tiny Dept. uses your CLI sign-in. The dashboard and run history stay on your mac
 
 Open **Documentation** in the dashboard to search the guide for your installed version.
 
-[Walk through setup](docs/setup.md) · [Build your own pipeline](docs/setup.md#design-a-custom-pipeline) · [Troubleshoot sign-in](docs/troubleshooting.md)
+[Walk through setup](https://tinydept.dev/docs/setup) · [Build your own pipeline](https://tinydept.dev/docs/setup#design-a-custom-pipeline) · [Troubleshoot sign-in](https://tinydept.dev/docs/troubleshooting)
 
 ## Follow one bug through the factory
 
@@ -146,35 +154,35 @@ Imagine a feedback board that forgets which request you were reading. Give the f
 | --- | --- |
 | **Spec** · Quill | A plan for restoring the selection on this device, including the deleted-request case. Approve the scope or ask for changes. |
 | **Implement** · Patch | The code and regression tests in the run’s worktree. Follow commands and tool calls in **Activity**. |
-| **Verify** · Lens and **Accessibility** · Echo | Two parallel reviews covering refresh behavior and keyboard focus. [Configure a browser check](docs/verification.md) to collect screenshots or video before approval. |
-| **Ship** · Comet | A change summary, rollout steps, and a rollback plan. [Apply the local patch](docs/shipping.md#apply-a-local-patch) or explicitly authorize a [draft GitHub PR](docs/shipping.md). |
+| **Verify** · Lens and **Accessibility** · Echo | Two parallel reviews covering refresh behavior and keyboard focus. [Configure a browser check](https://tinydept.dev/docs/verification) to collect screenshots or video before approval. |
+| **Ship** · Comet | A change summary, rollout steps, and a rollback plan. [Apply the local patch](https://tinydept.dev/docs/shipping#apply-a-local-patch) or explicitly authorize a [draft GitHub PR](https://tinydept.dev/docs/shipping). |
 
-**See who’s working.** Open **Overview → Team office** and select a teammate. If Lens is reviewing two runs, select a run number to see its commands and checks. **Open run** takes you straight to the reports and decisions. [Follow live activity](docs/review.md#watch-the-team-work).
+**See who’s working.** Open **Overview → Team office** and select a teammate. If Lens is reviewing two runs, select a run number to see its commands and checks. **Open run** takes you straight to the reports and decisions. [Follow live activity](https://tinydept.dev/docs/review#watch-the-team-work).
 
-**Make checks mandatory.** In **Settings → Run settings**, [require verified changes](docs/verification.md#require-tests-on-every-patch). Tiny Dept. plans the checks, runs the team’s tests in offline Docker, and returns blocking findings to the editor within your revision limit. Review the evidence on the exact patch before authorizing a PR. [Learn how recovery works](docs/review.md#recover-interrupted-work).
+**Make checks mandatory.** In **Settings → Run settings**, [require verified changes](https://tinydept.dev/docs/verification#require-tests-on-every-patch). Tiny Dept. plans the checks, runs the team’s tests in offline Docker, and returns blocking findings to the editor within your revision limit. Review the evidence on the exact patch before authorizing a PR. [Learn how recovery works](https://tinydept.dev/docs/review#recover-interrupted-work).
 
-After release, try the same refresh on the deployed board. If the right request opens but keyboard focus disappears, record the result and [ask for a follow-up](docs/review.md#ask-an-agent-to-find-the-next-task).
+After release, try the same refresh on the deployed board. If the right request opens but keyboard focus disappears, record the result and [ask for a follow-up](https://tinydept.dev/docs/review#ask-an-agent-to-find-the-next-task).
 
 ## Make the process yours
 
-- **Change who does what.** In **Blueprint**, add or reorder stages, run independent reviews together, and choose where to pause. Give each agent a name, model, permissions, [skills and MCP tools](docs/design.md#choose-instructions-skills-or-tools). See the [starter YAML](server/factory-loop.yaml).
-- **Keep independent tickets moving.** Two runs can work at once by default. If voting needs sign-in code, set **When the PR merges** on the voting run. Tiny Dept. [verifies the merge](docs/dependencies.md) before starting it from the updated branch.
-- **[Run a project from GitHub](docs/integrations.md#run-a-project-from-github).** Ask Scout a follow-up, answer questions, request changes and authorize a draft PR from the original issue.
-- **Work from the ticket.** [Use Linear](docs/integrations.md#run-a-project-from-linear) or [GitHub issues](docs/integrations.md#run-a-project-from-github) to answer questions, request changes and authorize a draft PR without reopening the dashboard.
-- **Bring work into the Inbox.** [Watch GitHub issues labeled `factory`](docs/automations.md#choose-github-labels), accept signed webhooks, or run a schedule. Tiny Dept. also supports [GitHub, Linear, Jira Cloud, and Slack connections](docs/integrations.md) in Settings.
-- **Work from your editor.** Connect [Claude Code or Codex to the project’s MCP server](docs/setup.md#connect-claude-code-or-codex-to-this-factory) to inspect runs, read logs, and propose the next task for approval.
+- **Change who does what.** In **Blueprint**, add or reorder stages, run independent reviews together, and choose where to pause. Give each agent a name, model, permissions, [skills and MCP tools](https://tinydept.dev/docs/design#choose-instructions-skills-or-tools). See the [starter YAML](server/factory-loop.yaml).
+- **Keep independent tickets moving.** Two runs can work at once by default. If voting needs sign-in code, set **When the PR merges** on the voting run. Tiny Dept. [verifies the merge](https://tinydept.dev/docs/dependencies) before starting it from the updated branch.
+- **[Run a project from GitHub](https://tinydept.dev/docs/integrations#run-a-project-from-github).** Ask Scout a follow-up, answer questions, request changes and authorize a draft PR from the original issue.
+- **Work from the ticket.** [Use Linear](https://tinydept.dev/docs/integrations#run-a-project-from-linear) or [GitHub issues](https://tinydept.dev/docs/integrations#run-a-project-from-github) to answer questions, request changes and authorize a draft PR without reopening the dashboard.
+- **Bring work into the Inbox.** [Watch GitHub issues labeled `factory`](https://tinydept.dev/docs/automations#choose-github-labels), accept signed webhooks, or run a schedule. Tiny Dept. also supports [GitHub, Linear, Jira Cloud, and Slack connections](https://tinydept.dev/docs/integrations) in Settings.
+- **Work from your editor.** Connect [Claude Code or Codex to the project’s MCP server](https://tinydept.dev/docs/setup#connect-claude-code-or-codex-to-this-factory) to inspect runs, read logs, and propose the next task for approval.
 
 ## Upgrading from Foundry or dev-factory
 
 **Only `tinydept` receives new releases.** The deprecated `@obaidahmed/foundry` and `dev-factory` packages remain available at 0.3.3 for existing installations.
 
-Let active work finish, stop the dashboard with Ctrl+C and run `npx tinydept@latest` in the same checkout. Tiny Dept. [moves `.factory/` to `.tinydept/`](docs/setup.md#upgrade-an-existing-project), preserves your runs and settings, and leaves a compatibility link for older tools. Replace the old launcher in scripts and [update your MCP command](docs/setup.md#connect-claude-code-or-codex-to-this-factory). Keep the existing MCP server name.
+Let active work finish, stop the dashboard with Ctrl+C and run `npx tinydept@latest` in the same checkout. Tiny Dept. [moves `.factory/` to `.tinydept/`](https://tinydept.dev/docs/setup#upgrade-an-existing-project), preserves your runs and settings, and leaves a compatibility link for older tools. Replace the old launcher in scripts and [update your MCP command](https://tinydept.dev/docs/setup#connect-claude-code-or-codex-to-this-factory). Keep the existing MCP server name.
 
-If an old `dev-factory` link causes `tinydept: command not found`, run `npx tinydept@latest` and follow the [launcher troubleshooting steps](docs/troubleshooting.md#npx-cannot-find-tinydept). The same command enables registry updates after you stop the early 0.3.0 direct download.
+If an old `dev-factory` link causes `tinydept: command not found`, run `npx tinydept@latest` and follow the [launcher troubleshooting steps](https://tinydept.dev/docs/troubleshooting#npx-cannot-find-tinydept). The same command enables registry updates after you stop the early 0.3.0 direct download.
 
 ## Use the terminal
 
-Run `npx tinydept --help` to list commands or read the [terminal guide](docs/cli.md) for flags, examples and expected results.
+Run `npx tinydept --help` to list commands or read the [terminal guide](https://tinydept.dev/docs/cli) for flags, examples and expected results.
 
 For a shorter command, install globally with `npm install -g tinydept` and run `tinydept` in your project. Use `npx tinydept` without a global install.
 
@@ -187,11 +195,11 @@ npx tinydept logs 1 --follow
 npx tinydept worktrees
 ```
 
-Run `npx tinydept` again to reopen the project, even from a linked worktree. You can share a reviewed `.tinydept/factory.yaml` with your team. **Keep `.tinydept/.local/` private.** It holds local history, jobs, and connection state. [See what to commit](docs/setup.md#what-to-commit).
+Run `npx tinydept` again to reopen the project, even from a linked worktree. You can share a reviewed `.tinydept/factory.yaml` with your team. **Keep `.tinydept/.local/` private.** It holds local history, jobs, and connection state. [See what to commit](https://tinydept.dev/docs/setup#what-to-commit).
 
 ## Run from source
 
-[Contribute a fix](CONTRIBUTING.md) · [Report a security issue privately](SECURITY.md) · [Manage project data and backups](docs/maintenance.md)
+[Report a bug](https://tinydept.dev/docs/feedback) · [Report a security issue privately](https://tinydept.dev/docs/feedback#report-a-security-issue-privately) · [Manage project data and backups](https://tinydept.dev/docs/maintenance)
 
 To run a development checkout, start in the Tiny Dept. source directory. Replace the project path with a repository you trust.
 
@@ -203,6 +211,6 @@ cd /path/to/your/project
 node "$factory"
 ```
 
-For a standalone team server, use `npm start` from the built Tiny Dept. checkout. See the [operator reference](docs/reference/README.md) for workspace access, isolation, backups, and [test commands](docs/reference/README.md#verification).
+For a standalone team server, use `npm start` from the built Tiny Dept. checkout. See the [operator reference](https://tinydept.dev/docs/reference/README.md) for workspace access, isolation, backups, and [test commands](https://tinydept.dev/docs/reference/README.md#verification).
 
-[Your first run](docs/first-run.md) · [Review a patch](docs/review.md#review-the-patch) · [Track usage](docs/review.md#read-a-runs-usage) · [Release and follow up](docs/shipping.md)
+[Your first run](https://tinydept.dev/docs/first-run) · [Review a patch](https://tinydept.dev/docs/review#review-the-patch) · [Track usage](https://tinydept.dev/docs/review#read-a-run-s-usage) · [Release and follow up](https://tinydept.dev/docs/shipping)

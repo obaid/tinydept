@@ -1,3 +1,4 @@
+import { metadata } from './metadata.mjs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { portableMarkdown, sections, setupPrompts } from '../src/guideContent.js'
@@ -49,7 +50,12 @@ export async function buildGuide(version) {
         for (const [key, prompt] of Object.entries(setupPrompts(text)))
           await put('prompts/' + key + '.txt', prompt + '\n')
       }
-      const html = shell
+      const page = file === 'README' ? '/docs' : '/docs/' + file
+      const description =
+        file === 'relay'
+          ? 'A supervised test on Relay produced ten drafts from ten GitHub issues. See what the agents checked and the keyboard bug they missed.'
+          : 'Tiny Dept. field guide. ' + topics.slice(0, 3).join(' · ')
+      const html = metadata(shell, page, name + ' · Tiny Dept.', description)
         .replace('</head>', '<link rel="alternate" type="text/markdown" href="' + url + '"></head>')
         .replace(
           '</body>',

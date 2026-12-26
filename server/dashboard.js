@@ -9,6 +9,7 @@ const { server, project } = await import(pathToFileURL(join(process.argv[2], 'se
 if (!server.listening) await once(server, 'listening')
 process.send({
   type: 'ready',
+  port: server.address().port,
   project: { branch: project.branch, head: project.head, github: project.github, login: project.login },
 })
 process.channel?.unref()

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security concern privately
+    url: https://tinydept.dev/docs/feedback#report-a-security-issue-privately
+    about: Keep sensitive details out of public issues.
+  - name: Send feedback
+    url: https://tinydept.dev/docs/feedback
+    about: Share a suggestion or a confusing setup step directly with the maintainer.

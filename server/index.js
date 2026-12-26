@@ -1,3 +1,4 @@
+import { localListener } from './local-listener.js'
 import { installBrowserSockets } from './browser-rfb.js'
 import { hasReview, roomsFor } from './browser-room.js'
 import { officeFeed } from './office.js'
@@ -60,7 +61,14 @@ import {
   builtins,
 } from './schema.js'
 import { run, discuss, home, move, stop, active, inspect, patch, publish, patchHash } from './runner.js'
-const port = Number(process.env.PORT || 4173)
+const local =
+  process.env.FOUNDRY_SUPERVISED === '1' &&
+  process.env.PORT === 'auto' &&
+  !process.env.TINYDEPT_SERVER_DIR
+    ? await localListener()
+    : null
+const port = local?.port ?? Number(process.env.PORT || 4173)
+if (local) process.env.PORT = String(port)
 const app = express()
 app.use((req, res, next) => {
   res.set('X-Frame-Options', 'DENY')
@@ -1062,9 +1070,10 @@ if (process.argv.includes('--dev')) {
 const control = process.env.TINYDEPT_SERVER_DIR
   ? await listenControl(app, deployment(projectRoot))
   : null
-export const server = app.listen(port, '127.0.0.1', () =>
-  console.log('Tiny Dept. running at ' + (process.env.FOUNDRY_ORIGIN || 'http://127.0.0.1:' + port)),
-)
+const announce = () =>
+  console.log('Tiny Dept. running at ' + (process.env.FOUNDRY_ORIGIN || 'http://127.0.0.1:' + port))
+export const server = local ? local.serve(app) : app.listen(port, '127.0.0.1', announce)
+if (local) announce()
 installBrowserSockets(server, authorizeBrowser)
 let closing = false
 function shutdown(reason) {

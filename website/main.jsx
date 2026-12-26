@@ -486,7 +486,7 @@ function App() {
           {stage === -1 ? (
             <div className="intro">
               <a className="eyebrow" href="https://www.npmjs.com/package/tinydept">
-                <i /> V{__VERSION__} &nbsp;·&nbsp; VIEW ON NPM ↗
+                <i /> V{__VERSION__} · PUBLIC BETA · NPM ↗
               </a>
               <h1>
                 <span className="spark" aria-hidden="true" />
@@ -496,7 +496,7 @@ function App() {
               <p>
                 Your own engineering department.
                 <br />
-                From GitHub issue to pull request with Claude Code or Codex.
+                From GitHub issue to draft PR with Claude Code or Codex.
               </p>
               <div className="actions">
                 <button
@@ -537,7 +537,7 @@ function App() {
         <div className="ticker">
           <span>
             <i />
-            {stage < 0 ? '6 agents online' : 'Demo in progress'}
+            {stage < 0 ? '6 demo agents' : 'Demo in progress'}
           </span>
           <span className="hint">
             <span className="swipe">Swipe to explore · </span>Meet the team at their desks
@@ -591,6 +591,54 @@ function App() {
           </button>
         </div>
       </section>
+      <section className="fieldTest" aria-labelledby="field-heading">
+        <div className="report">
+          <div className="reportCopy">
+            <small>RELAY / FIELD TEST · V0.2.7</small>
+            <h2 id="field-heading">
+              10 GitHub issues.
+              <br />
+              10 draft PRs.
+            </h2>
+            <p>
+              We supervised up to three runs at once. The combined changes passed 98 tests. A manual
+              check caught a keyboard bug that two agents missed.
+            </p>
+            <a href="/docs/relay">
+              Read the field test <ArrowRight weight="bold" />
+            </a>
+          </div>
+          <div className="receipt">
+            <div className="receiptTop">
+              <AgentAvatar name="Lens" size={46} />
+              Review log <span>RELAY / 07</span>
+            </div>
+            <ol>
+              <li>
+                <b>01</b>
+                <div>
+                  <strong>Lens and Echo passed the change.</strong>The triage queue worked in their
+                  checks.
+                </div>
+              </li>
+              <li>
+                <b>02</b>
+                <div>
+                  <strong>The operator tried the last item.</strong>Next became disabled. Keyboard focus
+                  disappeared.
+                </div>
+              </li>
+              <li>
+                <b>03</b>
+                <div>
+                  <strong>Patch revised the code.</strong>Focus moved to Previous. The operator retested
+                  both ends before approving the draft.
+                </div>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </section>
       <footer>
         <a href="/" className="brand">
           <img src="/mark.svg" width="36" alt="" />
@@ -598,6 +646,9 @@ function App() {
         </a>
         <a href="/docs/setup">Setup</a>
         <a href="/docs/cli">CLI</a>
+        <a href="/docs/changes">Release notes</a>
+        <a href="/docs/feedback">Feedback</a>
+        <a href="/docs/feedback#report-a-security-issue-privately">Security</a>
         <a href="/docs/integrations">Integrations</a>
         <button onClick={() => show('install')}>
           Install <ArrowUpRight />
@@ -640,8 +691,8 @@ function App() {
                 <small>SETUP &nbsp; / &nbsp; V{__VERSION__}</small>
                 <h2>Clock in.</h2>
                 <p>
-                  Open a terminal in a Git repo with a commit. Use Node.js 24 and sign in to Claude Code
-                  or Codex.
+                  Open a terminal in a Git repo with a commit. Use macOS or Linux with Node.js 24+, npm,
+                  Git and tar. Sign in to Claude Code or Codex.
                 </p>
                 <code>{__CLI__}</code>
                 <a href="/docs/agent-setup">

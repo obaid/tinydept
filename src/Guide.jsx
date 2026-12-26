@@ -104,6 +104,7 @@ const components = {
   pre: CodeBlock,
   a: ({ href, children }) => {
     if (chapter.topics.some((topic) => href === '#' + topic.id)) return <a href={href}>{children}</a>
+    if (href?.startsWith('mailto:')) return <a href={href}>{children}</a>
     if (href?.startsWith('https://'))
       return (
         <a href={href} target="_blank" rel="noopener noreferrer">

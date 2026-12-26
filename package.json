@@ -1,7 +1,7 @@
 {
   "name": "tinydept-source",
   "private": true,
-  "version": "0.7.3",
+  "version": "0.8.0",
   "description": "Run a software factory in your Git project with Claude Code or Codex, isolated worktrees, approvals and a local dashboard.",
   "license": "UNLICENSED",
   "keywords": [
@@ -89,6 +89,10 @@
   ],
   "exports": {
     "./cli": "./bin/tinydept.js"
+  },
+  "bugs": {
+    "url": "https://tinydept.dev/docs/feedback",
+    "email": "obaidahmed@gmail.com"
   },
   "homepage": "https://tinydept.dev"
 }

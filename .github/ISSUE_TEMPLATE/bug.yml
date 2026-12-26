@@ -1,0 +1,25 @@
+name: Report a bug
+description: Help us reproduce a problem on a disposable project.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For access, data exposure or approval bypasses, [report privately](https://tinydept.dev/docs/feedback#report-a-security-issue-privately). Do not post credentials, raw logs, private paths, repository content or recordings.
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: Start with a disposable project and synthetic data.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What did you expect and what happened?
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Dashboard and CLI versions, OS, Node, provider and execution mode
+      description: Compare the sidebar with npx tinydept --version.

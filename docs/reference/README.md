@@ -43,7 +43,7 @@ In **New run → Advanced options**, choose **Review for improvements only** to 
 
 To use the same factory from another session, keep the dashboard running and [connect Claude Code or Codex once per project](../setup.md#connect-claude-code-or-codex-to-this-factory). The guide covers `.mcp.json`, `.codex/config.toml`, project trust and a read-only test.
 
-For a local stdio MCP client, use command `npx` and arguments `["--yes", "tinydept@0.7.3", "mcp"]` in the project directory with the dashboard running. The tools are `factory_list_runs`, `factory_get_run`, `factory_get_logs`, `factory_get_blueprint`, `factory_create_run` and `factory_propose_improvement`. Supply `title`, `task`, `reason` and optionally a project run number in `dependsOn` when requesting a follow-up. See [reviewing follow-ups and choosing access](../review.md#ask-an-agent-to-find-the-next-task).
+For a local stdio MCP client, use command `npx` and arguments `["--yes", "tinydept@0.8.0", "mcp"]` in the project directory with the dashboard running. The tools are `factory_list_runs`, `factory_get_run`, `factory_get_logs`, `factory_get_blueprint`, `factory_create_run` and `factory_propose_improvement`. Supply `title`, `task`, `reason` and optionally a project run number in `dependsOn` when requesting a follow-up. See [reviewing follow-ups and choosing access](../review.md#ask-an-agent-to-find-the-next-task).
 
 ### Naming agents
 
@@ -159,7 +159,7 @@ Before inviting anyone, choose **Workspaces → Enable sign-in**, save the owner
 
 ### Factory loops and workspace defaults
 
-**New factory → Starting pipeline** defaults to **Factory loop**. The [starter definition](../../server/factory-loop.yaml) takes an idea or bug from **New run** through the following stages.
+**New factory → Starting pipeline** defaults to **Factory loop**. The starter definition in `server/factory-loop.yaml` takes an idea or bug from **New run** through the following stages.
 
 | Stage | What happens |
 | --- | --- |
@@ -321,7 +321,7 @@ npm run test:isolated
 
 For a guide-only change, run `npm run test:docs` after installing dependencies and Chromium. It checks links, opens the guide at desktop and phone widths and follows the [practice run](../quickstart.md) through patch application. The full browser suite includes the guide and tutorial. The unit suite includes the static documentation checks.
 
-Browser previews require a working browser sandbox. On Linux hosts that restrict unprivileged user namespaces, see the [CI browser setup](https://github.com/obaid/tinydept/blob/main/.github/workflows/checks.yml) for a sandboxed system Chrome and a separate Playwright FFmpeg installation.
+Browser previews require a working browser sandbox. On Linux hosts that restrict unprivileged user namespaces, install a sandboxed system Chrome and run `npx playwright install ffmpeg` from the source checkout. Check that the runner user can launch Chrome with its sandbox enabled.
 
 The integration suite uses real temporary Git repositories and SQLite, deterministic Codex and Claude Code protocol fixtures, and a local bare Git remote with a substitute GitHub CLI. Git test transport is restricted to local files. Browser tests run a separate production build with temporary data. The tests do not use live model accounts, send provider events or open real pull requests.
 

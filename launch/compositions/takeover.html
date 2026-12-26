@@ -1,0 +1,34 @@
+<template>
+  <style>
+    .to-label{position:absolute;left:158px;top:116px}
+    .to-head{position:absolute;top:242px;left:147px;font-size:156px;line-height:.86}
+    .to-head span{color:#286043}
+    .to-agent{position:absolute;left:1400px;top:212px;width:310px}
+    .to-rail{position:absolute;left:148px;top:638px;width:1624px;height:202px;overflow:hidden;box-shadow:10px 10px var(--ink);border:4px solid;border-radius:14px}
+    .to-rail img{position:absolute;width:100%;bottom:0}
+    .to-note{position:absolute;left:156px;top:915px;font-size:42px;letter-spacing:-.03em}
+    #takeover .pilot{left:1560px;top:728px}
+  </style>
+  <div class="scene stock" id="takeover" data-composition-id="takeover" data-width="1920" data-height="1080">
+    <div class="to-label mono">03 &nbsp; / &nbsp; Live browser</div>
+    <div class="to-head pixel">Watch Lens test.<br><span>Step in anytime.</span></div>
+    <img class="to-agent" src="assets/Lens.svg" alt="Lens">
+    <div class="to-rail">
+      <img data-layout-allow-overflow src="assets/watch.png" alt="Take control of the browser">
+      <img data-layout-allow-overflow class="to-after" src="assets/handback.png" alt="Hand back to Lens">
+    </div>
+    <div class="to-note">Try the app yourself, then hand it back.</div>
+    <svg class="pilot" viewBox="0 0 32 36"><path stroke-linejoin="round" stroke-width="2" stroke="#08150e" fill="#fff" d="M2 2L29 20H17L23 31L17 34L11 23L3 31Z"/></svg>
+  </div>
+  <script>
+    const tl=gsap.timeline({paused:true});
+    tl.fromTo(".to-agent",{scale:.2,opacity:0},{scale:1,opacity:1,duration:.38,ease:"back.out(1.8)"},.05)
+      .to(".to-agent",{y:-23,repeat:6,yoyo:true,duration:.5,ease:"power1.inOut"},.46)
+      .fromTo(".to-head,.to-rail,.to-note",{y:42,opacity:0},{y:0,opacity:1,duration:.32,stagger:.14},0)
+      .fromTo("#takeover .pilot",{x:420,y:380},{x:0,y:0,duration:.78,ease:"power3.out"},.86)
+      .to("#takeover .pilot",{scale:.74,duration:.12,yoyo:true,repeat:1},1.81)
+      .fromTo(".to-after",{opacity:0},{opacity:1,duration:.06},1.94)
+      .to("#takeover .pilot",{x:132,y:104,duration:.6,ease:"power2.inOut"},2.03);
+    window.__timelines["takeover"]=tl;
+  </script>
+</template>

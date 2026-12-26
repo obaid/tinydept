@@ -325,22 +325,19 @@ Agent setup: https://tinydept.dev/docs/agent-setup · Plain text: https://tinyde
   }
   if (!existsSync(join(pkg, 'dist', 'index.html')))
     throw Error('Missing dashboard assets. Run npm run build in ' + pkg)
-  const port = opts.port
-    ? await choosePort(+opts.port)
-    : await choosePort(4173).catch((e) => {
-        if (e.code !== 'EADDRINUSE') throw e
-        return choosePort(0)
-      })
+  const requestedPort = opts.port ? await choosePort(+opts.port) : 'auto'
   const readyFolder = initFolder(root)
   if (readyFolder !== folder)
     console.log('Moved .factory to .tinydept. Existing paths work through the .factory link.')
   const file = join(readyFolder, '.local', 'instance.json')
-  process.env.PORT = String(port)
+  process.env.PORT = String(requestedPort)
   const id = randomUUID()
   process.env.FOUNDRY_INSTANCE = id
   console.log('\nTiny Dept. v' + currentVersion + ' · ' + basename(root) + '\n' + root)
   const { supervise } = await import('../server/launcher.js')
-  supervise({ pkg, version: currentVersion }, (project) => {
+  supervise({ pkg, version: currentVersion }, (project, port) => {
+    // Updates and rollbacks reopen the same dashboard URL.
+    process.env.PORT = String(port)
     writeFileSync(file, JSON.stringify({ port, id, pid: process.pid }), { mode: 0o600 })
     process.on('exit', () => {
       try {

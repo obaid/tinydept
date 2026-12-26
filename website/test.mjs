@@ -51,6 +51,25 @@ try {
     if (path !== 'README.md') assert.ok(full.includes(raw.trim()), path + ' missing from full guide')
   }
   console.log('Markdown, index, full guide and both agent prompts passed')
+  for (const [asset, width, height] of [
+    ['preview', 1200, 630],
+    ['x', 1200, 600],
+  ]) {
+    const path = '/social/' + asset + '.png'
+    const response = await get(path)
+    assert.match(response.headers.get('content-type'), /^image\/png/)
+    const image = Buffer.from(await response.arrayBuffer())
+    assert.deepEqual([image.readUInt32BE(16), image.readUInt32BE(20)], [width, height])
+    assert.deepEqual(image, readFileSync('dist' + path))
+  }
+  const filmResponse = await get('/launch.mp4')
+  assert.match(filmResponse.headers.get('content-type'), /^video\/mp4/)
+  assert.deepEqual(Buffer.from(await filmResponse.arrayBuffer()), readFileSync('dist/launch.mp4'))
+  assert.deepEqual(
+    Buffer.from(await (await get('/office.png')).arrayBuffer()),
+    readFileSync('dist/social/preview.png'),
+  )
+  console.log('Published artwork, preserved preview URL and film verified')
   const bytes = Buffer.from(await (await get(archive)).arrayBuffer())
   assert.deepEqual(bytes, readFileSync('dist' + archive))
   const hash = createHash('sha256').update(bytes).digest('hex')
@@ -62,6 +81,26 @@ try {
     channel:
       process.env.CHROME_CHANNEL || (existsSync(chromium.executablePath()) ? undefined : 'chrome'),
   })
+  const crawler = await browser.newPage({ javaScriptEnabled: false })
+  for (const path of [
+    '/',
+    ...chapters.map((name) => (name === 'README.md' ? '/docs' : '/docs/' + name.slice(0, -3))),
+  ]) {
+    await crawler.goto(site + path)
+    const meta = (key) =>
+      crawler.locator('meta[property="' + key + '"],meta[name="' + key + '"]').getAttribute('content')
+    assert.equal(await meta('og:url'), 'https://tinydept.dev' + path)
+    assert.equal(await crawler.locator('link[rel=canonical]').getAttribute('href'), await meta('og:url'))
+    assert.equal(await meta('og:title'), await crawler.title())
+    assert.equal(await meta('twitter:title'), await crawler.title())
+    assert.equal(await meta('og:image'), 'https://tinydept.dev/social/preview.png')
+    assert.equal(await meta('twitter:card'), 'summary_large_image')
+    assert.equal(await meta('twitter:image'), 'https://tinydept.dev/social/x.png')
+    for (const key of ['og:image:alt', 'twitter:image:alt', 'og:description', 'twitter:description'])
+      assert.ok(await meta(key))
+  }
+  await crawler.close()
+  console.log('Homepage and chapter previews verified without JavaScript')
   for (const width of [1440, 390, 320]) {
     const page = await browser.newPage({
       viewport: { width, height: 844 },
@@ -87,6 +126,18 @@ try {
     await page.locator('canvas').waitFor()
     await page.evaluate(() => document.fonts.ready)
     await fits()
+    assert.equal(
+      await page.getByRole('link', { name: 'Read the field test' }).getAttribute('href'),
+      '/docs/relay',
+    )
+    assert.equal(
+      await page.getByRole('link', { name: 'Feedback', exact: true }).getAttribute('href'),
+      '/docs/feedback',
+    )
+    assert.equal(
+      await page.getByRole('link', { name: 'Security', exact: true }).getAttribute('href'),
+      '/docs/feedback#report-a-security-issue-privately',
+    )
     const film = button('See how it works')
     await expectVisible(film)
     const bounds = await film.boundingBox()
@@ -187,6 +238,14 @@ try {
             .split('\n')[0]
             .slice(2),
         )
+        if (name === 'feedback.md')
+          assert.equal(await page.locator('article a[href^="mailto:obaidahmed@gmail.com"]').count(), 2)
+        const hrefs = [
+          ...read('README.md').matchAll(/https:\/\/tinydept\.dev(\/docs\/[a-z-]+)#([a-z0-9-]+)/g),
+        ]
+        for (const [, chapter, anchor] of hrefs)
+          if (chapter === '/docs' + path)
+            assert.equal(await page.locator('article #' + anchor).count(), 1, chapter + '#' + anchor)
         await fits()
       }
     await page.close()

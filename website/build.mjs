@@ -1,3 +1,4 @@
+import { metadata } from './metadata.mjs'
 import { build } from 'vite'
 import { buildGuide } from './guide-build.mjs'
 import react from '@vitejs/plugin-react'
@@ -15,6 +16,15 @@ await build({
   build: { rolldownOptions: { input: [resolve('index.html'), resolve('docs.html')] } },
 })
 const copy = (from, to) => cp(from, 'dist/' + to, { recursive: true })
+await writeFile(
+  'dist/index.html',
+  metadata(
+    await readFile('dist/index.html', 'utf8'),
+    '/',
+    'Tiny Dept. — GitHub issues to draft PRs',
+    'Run Claude Code or Codex in your Git repo. Watch agents work in parallel, answer questions and review the patch before opening a draft PR.',
+  ),
+)
 await buildGuide(version)
 for (const file of ['favicon.svg', 'mark.svg']) await copy('../public/' + file, file)
 for (const file of (await readdir('../launch/assets')).filter((x) => x.endsWith('LICENSE.txt')))
@@ -22,7 +32,9 @@ for (const file of (await readdir('../launch/assets')).filter((x) => x.endsWith(
 await copy('../docs/images', 'images')
 await copy('../launch/Tiny-Dept-Launch.mp4', 'launch.mp4')
 await import('./preserve.mjs')
-await copy('office.png', 'office.png')
+await copy('social', 'social')
+// Preserve incoming links to the previous preview.
+await copy('social/preview.png', 'office.png')
 await writeFile(
   'dist/_headers',
   (await readFile('_headers', 'utf8')).replaceAll('__ARCHIVE__', artifact),

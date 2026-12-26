@@ -2,6 +2,8 @@
 
 A reproducible bug report, a confusing setup step or a test for a missed case makes a useful first contribution. If the problem could expose someone's data or let someone act without permission, use [private security reporting](SECURITY.md).
 
+For beta feedback or if you can’t open an issue, [contact the maintainer](https://tinydept.dev/docs/feedback).
+
 ## Reproduce a problem
 
 Start with a small, disposable repository. The [practice run](docs/quickstart.md) gives you one file to check and two decisions to make. In an issue, include the following.

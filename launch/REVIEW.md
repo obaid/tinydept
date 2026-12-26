@@ -1,8 +1,8 @@
-# Delivery check
+# 0.8.0 delivery check
 
-The final 36-second cut was rendered at 1920 × 1080 and 30 fps. It has 1,080 frames of H.264 video with 48 kHz stereo AAC. FFmpeg decoded the entire file without errors.
+The final 36-second cut contains 1,080 frames at 1920 × 1080 and 30 fps, encoded as H.264 with stereo AAC at 48 kHz. FFmpeg decoded the whole file without errors.
 
-* Reviewed all seven cuts, the 360 px phone contact sheet and frames decoded from the MP4. Separated the opening digits, enlarged issue and agent labels, tightened the dashboard crop and moved the click onto the approval control.
-* HyperFrames reported no errors or warnings in its final check. All 39 measured text samples passed its contrast test.
-* The website address is visible for the last three seconds. The field-test copy distinguishes draft PRs from merged changes and reports tests on the combined code.
-* The mix measured −14.8 LUFS integrated and −2.1 dB true peak. Audio verification used signal analysis without a listening pass.
+- Reviewed frames at phone size from the timeline and the rendered MP4. Checked the model choice, day and night office, browser control handoff, example approval command, trial results and install command.
+- HyperFrames reported no errors or warnings. All 47 measured contrast samples passed.
+- The GitHub exchange is marked as an example. The results card names Relay and the earlier supervised trial version. Drafts and combined test results are separate.
+- The original soundtrack measured −14.8 LUFS integrated and −2.1 dB true peak. Verification used signal analysis without a listening pass.

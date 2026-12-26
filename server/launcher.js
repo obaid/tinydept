@@ -96,13 +96,13 @@ export function supervise(initial, onReady) {
       staged,
       installing = false
     const timeout = setTimeout(() => worker.kill('SIGKILL'), 45000)
-    worker.on('message', async ({ type, version, project }) => {
+    worker.on('message', async ({ type, version, project, port }) => {
       if (stopping || controller.signal.aborted) return
       if (type === 'ready' && !ready) {
         clearTimeout(timeout)
         ready = true
         clean(fallback)
-        if (first) onReady(project)
+        if (first) onReady(project, port)
         else console.log('Tiny Dept. v' + build.version + (restored ? ' restored.' : ' ready.'))
         first = false
       }

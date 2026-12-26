@@ -4,6 +4,8 @@
 
 The film follows a ticket from an issue queue to a human review. It works with sound off. The last frame points to [tinydept.dev](https://tinydept.dev), where you can copy the install command.
 
+For a second, personal walkthrough, use the [75-second recording plan](WALKTHROUGH.md).
+
 ## Edit the film
 
 Run these commands from the repository root with Node.js 24 and FFmpeg available.
@@ -30,6 +32,6 @@ python3 score.py | ffmpeg -y -i pipe:0 -af 'loudnorm=I=-15:TP=-1.7:LRA=9' -ar 48
 
 ## What’s on screen
 
-* **Product footage** uses the Tiny Dept. 0.3.0 setup and dashboard from a disposable project called Papertrail. The demo uses local test providers and a simulated GitHub remote. The tickets are examples.
+* **Product footage** uses the 0.8.0 UI in disposable projects with test providers. The office clip comes from `test/office-browser.mjs`. The model control and tablet controls come from `test/browser.mjs` and `test/verification.integration.mjs`. The GitHub thread illustrates the approval command. The ticket labels condense the [Relay tasks](../docs/relay.md).
 * **Field test results** come from a separate supervised run on a web app. Ten GitHub issues produced ten draft PRs. The 98 tests ran against the combined changes. The count does not imply any PR was merged.
 * **Artwork and sound** use Tiny Dept.’s mark, the Scout, Patch and Lens sprites from [AgentAvatar](../src/AgentAvatar.jsx), and an original 120 BPM score called *Press*. Font licenses are included in `assets/`.

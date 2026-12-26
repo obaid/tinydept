@@ -80,6 +80,11 @@ try {
       await page.goto(url)
       await page.locator('article h1').waitFor()
       const expected = links.map((link) => {
+        if (link.startsWith('mailto:')) {
+          assert.equal(file, 'feedback.md')
+          assert.equal(new URL(link).pathname, 'obaidahmed@gmail.com')
+          return link
+        }
         if (link.startsWith('https://')) {
           assert.ok(
             [

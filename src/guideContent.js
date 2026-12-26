@@ -7,6 +7,7 @@ export const sections = [
       ['quickstart', 'Try a practice run'],
       ['setup', 'Set up a project'],
       ['first-run', 'Your first run'],
+      ['relay', 'Relay field test'],
     ],
   ],
   [
@@ -28,6 +29,8 @@ export const sections = [
       ['self-hosting', 'Self-host on a VPS'],
       ['maintenance', 'Project data and backups'],
       ['troubleshooting', 'Troubleshooting'],
+      ['changes', 'Release notes'],
+      ['feedback', 'Feedback and security'],
     ],
   ],
 ]
@@ -39,7 +42,7 @@ export function portableMarkdown(markdown, file) {
   return markdown.replace(
     /^[ \t]*```[^\n]*\n[\s\S]*?^[ \t]*```[ \t]*$|\]\(([^)\s]+)\)/gm,
     (match, href) => {
-      if (!href || href.startsWith('https://')) return match
+      if (!href || /^(https?:\/\/|mailto:)/.test(href)) return match
       const url = new URL(href, base)
       if (!url.pathname.startsWith('/docs/') && url.pathname !== '/README.md')
         return '](' + 'https://github.com/obaid/tinydept/blob/main' + url.pathname + url.hash + ')'

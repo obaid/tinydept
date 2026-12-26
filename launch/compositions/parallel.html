@@ -1,47 +1,20 @@
 <template>
   <style>
-
-    .pa-field{position:absolute;inset:0;background:radial-gradient(#99eab61c 1.7px,transparent 2px) 0 0/24px 24px}
-    .pa-title{position:absolute;top:120px;left:198px;font-size:149px;line-height:1;color:#f3f4da}
-    .pa-summary{position:absolute;top:298px;left:205px;font-size:53px;letter-spacing:-.035em}
-    .pa-rail{position:absolute;left:195px;top:420px}
-    .pa-lane{position:absolute;left:490px;width:1220px;display:flex;align-items:center;height:130px;border-bottom:2px solid #34503f}
-    .pa-station{position:absolute;left:192px;top:595px;height:148px;width:148px;background:var(--lime);border:8px solid var(--ink);outline:3px solid var(--lime);display:grid;place-items:center}
-    .pa-station img{width:105px;height:105px}
-    .pa-label{width:510px;font-size:51px}
-    .pa-sprite{position:relative;width:104px}
-    .pa-belt{position:absolute;left:520px;right:0;height:10px;top:62px;background:repeating-linear-gradient(90deg,#4e5c52 0 13px,transparent 13px 21px)}
-    .pa-belt b{display:block;width:100%;height:10px;background:currentColor;transform-origin:left}
-    .pa-node{position:absolute;width:24px;height:24px;right:0;background:currentColor}
-    .pa-label small{display:block;color:#b3c2b9;margin-bottom:6px;font-size:28px}
+    .pa-title{position:absolute;left:132px;top:65px;font-size:109px;line-height:1}
+    .pa-status{position:absolute;right:137px;top:112px;display:flex;align-items:center;gap:20px}
+    .pa-status i{width:23px;height:23px;background:var(--lime)}
+    .pa-line{position:absolute;left:130px;right:130px;top:1004px;background:var(--lime);height:6px;transform-origin:left}
   </style>
-  <div class="scene " id="parallel" data-composition-id="parallel" data-width="1920" data-height="1080">
-    <div class="pa-field"></div>
-    <div class="pa-title pixel">Run tasks <span class="lime">in parallel.</span></div>
-    <div class="pa-summary">Each run gets its own Git worktree.</div>
-    <svg class="pa-rail" width="280" height="500" fill="none" stroke="#b8f765" stroke-width="8"><path d="M80 250H260M180 250V68H260M180 250V432H260"/></svg>
-    <div class="pa-station"><img src="assets/mark.svg" alt=""></div>
-    <div class="pa-lane" style="top:423px;color:#5afac1"><div class="pa-label"><small class="mono">#101 / Scout</small>Shortcuts</div><div class="pa-belt"><b></b></div><div class="pa-node"></div><img class="pa-sprite" src="assets/Scout.svg" alt="Scout"></div>
-    <div class="pa-lane" style="top:605px;color:#72bbff"><div class="pa-label"><small class="mono">#102 / Patch</small>Search focus</div><div class="pa-belt"><b></b></div><div class="pa-node"></div><img class="pa-sprite" src="assets/Patch.svg" alt="Patch"></div>
-    <div class="pa-lane" style="top:787px;color:#ffa953"><div class="pa-label"><small class="mono">#103 / Lens</small>Saved views</div><div class="pa-belt"><b></b></div><div class="pa-node"></div><img class="pa-sprite" src="assets/Lens.svg" alt="Lens"></div>
+  <div class="scene" id="parallel" data-composition-id="parallel" data-width="1920" data-height="1080">
+    <div class="pixel pa-title">Two runs. <span class="lime">Two worktrees.</span></div>
+    <div class="mono pa-status"><i></i>02 / Live office</div>
+    <div class="pa-line"></div>
   </div>
   <script>
-    const tl = gsap.timeline({paused:true});
-    tl.fromTo(".pa-title",{x:-115,opacity:0},{x:0,opacity:1,duration:.4,ease:"power3.out"},0)
-      .fromTo(".pa-summary",{opacity:0,y:21},{opacity:1,y:0,duration:.35},.42)
-      .fromTo(".pa-station",{scale:.1},{scale:1,duration:.3,ease:"back.out(1.7)"},.1)
-      .fromTo(".pa-rail",{clipPath:"inset(50% 100% 50% 0)"},{clipPath:"inset(0% 0% 0% 0)",duration:.48},.36)
-      .fromTo(".pa-lane",{x:-34,opacity:0},{x:0,opacity:1,stagger:.13,duration:.24},.66);
-    const phases = [0,.15,.26];
-    gsap.utils.toArray(".pa-sprite").forEach((sprite,i)=>{
-      const progress = [526,443,565][i], time=1.03+phases[i];
-      tl.fromTo(sprite,{scale:0},{scale:1,duration:.21,ease:"back.out(2)"},time)
-        .fromTo(sprite,{y:5},{y:-10,duration:.25,ease:"power1.inOut",repeat:13,yoyo:true},time)
-        .fromTo(sprite,{x:0},{x:progress,duration:3.1,ease:"power1.inOut"},time+.1)
-        .fromTo(gsap.utils.toArray(".pa-belt b")[i],{scaleX:0},{scaleX:progress/700,duration:3.1,ease:"power1.inOut"},time+.1);
-    });
-    tl.to(".pa-station",{scale:1.09,yoyo:true,repeat:5,duration:.25},1)
-      .to(".pa-lane",{x:2050,stagger:.07,duration:.36,ease:"power4.in"},4.51);
-    window.__timelines["parallel"] = tl;
+    const tl=gsap.timeline({paused:true});
+    tl.fromTo(".pa-title",{x:-50,opacity:0},{x:0,opacity:1,duration:.37},0)
+      .fromTo(".pa-status i",{opacity:.25},{opacity:1,duration:.5,yoyo:true,repeat:9},0)
+      .fromTo(".pa-line",{scaleX:.001},{scaleX:1,duration:5,ease:"none"},0);
+    window.__timelines["parallel"]=tl;
   </script>
 </template>
