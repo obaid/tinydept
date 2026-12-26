@@ -710,6 +710,21 @@ dialog a {
 .media article {
   padding: 0;
 }
+.media .filmStatus {
+  width: 100%;
+  aspect-ratio: 16/9;
+  max-height: 85dvh;
+  color: var(--paper);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  font: 24px Pixel;
+}
+.media .filmStatus img {
+  width: 54px;
+}
 .media video,
 .media img {
   width: 100%;

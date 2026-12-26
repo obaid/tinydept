@@ -2,7 +2,7 @@
 
 This Cloudflare Worker serves the static launch site, field guide, film and downloadable CLI. The interactive office runs in the visitor’s browser. It uses a simulated issue. It has no GitHub connection or dashboard API.
 
-The primary **See how it works** button opens the 36-second video. Its four preview frames come from `launch/Tiny-Dept-Launch.mp4`. The page loads the full video only when someone opens it. **Try demo** starts the interactive example.
+The primary **See how it works** button opens the 36-second video. Its four preview frames come from `launch/Tiny-Dept-Launch.mp4`. The page loads the full video only when someone opens it. The player buffers the short MP4 into an object URL because the static host can ignore byte ranges. Closing the dialog cancels loading and frees the URL. The browser test checks seeking in both directions. **Try demo** starts the interactive example.
 
 If you replace the film, update the duration in `main.jsx` and `test.mjs`. Choose four representative frames and regenerate the preview from the repository root with FFmpeg.
 

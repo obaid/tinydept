@@ -146,7 +146,18 @@ try {
     assert.equal(await page.locator('video').count(), 0)
     await film.click()
     await page.waitForFunction(() => document.querySelector('video')?.currentTime > 0)
-    assert.equal(await page.locator('video').evaluate((v) => Math.round(v.duration)), 36)
+    const player = page.locator('video')
+    assert.equal(await player.evaluate((v) => Math.round(v.duration)), 36)
+    for (const time of [33, 12]) {
+      await player.evaluate((video, t) => {
+        video.pause()
+        video.currentTime = t
+      }, time)
+      await page.waitForFunction((t) => {
+        const video = document.querySelector('video')
+        return !video.seeking && video.readyState >= 2 && Math.abs(video.currentTime - t) < 0.1
+      }, time)
+    }
     if (width === 390) await page.keyboard.press('Escape')
     else await click('Close')
     await page.locator('video').waitFor({ state: 'detached' })

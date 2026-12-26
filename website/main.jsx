@@ -374,6 +374,66 @@ function Demo({ stage, go, night, setNight, revision, revise, autoMode, mode }) 
     </section>
   )
 }
+// Stop pending media range reads before the object URL is revoked.
+function attachPlayer(video) {
+  return () => {
+    video.pause()
+    video.removeAttribute('src')
+    video.load()
+  }
+}
+
+// Static hosting may return the full MP4 even for a range request.
+// A local object URL supports scrubbing in both directions in that case.
+function LaunchFilm() {
+  const [url, setUrl] = useState(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    const controller = new AbortController()
+    let source
+    async function load() {
+      try {
+        const response = await fetch('/launch.mp4', { signal: controller.signal })
+        if (!response.ok) throw Error('Film unavailable')
+        const blob = await response.blob()
+        if (controller.signal.aborted) return
+        source = URL.createObjectURL(blob)
+        setUrl(source)
+      } catch {
+        if (!controller.signal.aborted) setFailed(true)
+      }
+    }
+    load()
+    return () => {
+      controller.abort()
+      if (source) URL.revokeObjectURL(source)
+    }
+  }, [])
+  if (failed || !url)
+    return (
+      <div className="filmStatus" role="status">
+        <img src="/mark.svg" alt="" />
+        {failed ? (
+          <a href="/launch.mp4">
+            Open the MP4 directly <ArrowUpRight />
+          </a>
+        ) : (
+          'Loading film…'
+        )}
+      </div>
+    )
+  return (
+    <video
+      ref={attachPlayer}
+      controls
+      autoPlay
+      playsInline
+      src={url}
+      aria-label="How Tiny Dept. works"
+      onError={() => setFailed(true)}
+    />
+  )
+}
 function App() {
   const [night, setNight] = useState(() => {
       try {
@@ -681,7 +741,7 @@ function App() {
               <X weight="bold" />
             </button>
             {modal === 'film' ? (
-              <video controls autoPlay playsInline src="/launch.mp4" aria-label="How Tiny Dept. works" />
+              <LaunchFilm />
             ) : modal === 'capture' ? (
               <img src={'/images/' + tabs[tab][3] + '.webp'} alt={tabs[tab][4]} />
             ) : modal === 'agent' ? (
