@@ -8,7 +8,7 @@ import { randomUUID } from 'node:crypto'
 import { parseArgs } from 'node:util'
 import { currentVersion, reopenMessage } from '../server/releases.js'
 import { current, initFolder, projectFolder } from '../server/project-folder.js'
-import { deployment, controlRequest, serverConfig } from '../server/deployment.js'
+import { deployment, controlRequest, serverConfig, configureRunner } from '../server/deployment.js'
 
 process.umask(0o077)
 const pkg = fileURLToPath(new URL('../', import.meta.url))
@@ -95,6 +95,7 @@ async function main() {
       origin: { type: 'string' },
       ssh: { type: 'boolean' },
       foreground: { type: 'boolean' },
+      native: { type: 'boolean' },
       pair: { type: 'boolean' },
       check: { type: 'boolean' },
       'install-deps': { type: 'boolean' },
@@ -110,6 +111,7 @@ async function main() {
   npx tinydept [init] [--no-open] [--port 4174]
   npx tinydept deploy             Install a private Linux service in this checkout
   npx tinydept deploy --pair      Install a new service with private browser setup
+  npx tinydept deploy --native --pair  Owner-only service with host CLIs, no Docker required
   npx tinydept deploy pair        Open a 10-minute pairing window on a running service
   npx tinydept deploy approve CODE    Approve the browser code supplied by the owner
   npx tinydept deploy cancel-pair     Cancel pending browser approvals
@@ -149,7 +151,7 @@ Agent setup: https://tinydept.dev/docs/agent-setup · Plain text: https://tinyde
     throw Error('Unknown command. Try npx tinydept --help.')
   if (
     command !== 'deploy' &&
-    ['origin', 'ssh', 'foreground', 'pair', 'check', 'install-deps', 'enable-linger'].some(
+    ['origin', 'ssh', 'foreground', 'native', 'pair', 'check', 'install-deps', 'enable-linger'].some(
       (k) => k in opts,
     )
   )
@@ -192,12 +194,14 @@ Agent setup: https://tinydept.dev/docs/agent-setup · Plain text: https://tinyde
     opts.port = String(servicePort)
   }
   if (command === 'doctor') {
-    if (managed) process.env.FOUNDRY_WORKER_IMAGE = managed.image
+    if (managed) configureRunner(paths, managed)
+    const { enableTools } = await import('../server/cli-install.js')
+    enableTools()
     const { discover } = await import('../server/project.js')
     const { runnerStatus } = await import('../server/cli.js')
     const [info, runners] = await Promise.all([
       discover(root),
-      runnerStatus(false, managed ? 'default' : undefined),
+      runnerStatus(false, managed && !managed.native ? 'default' : undefined),
     ])
     console.log(
       'Tiny Dept. · ' +
@@ -210,11 +214,12 @@ Agent setup: https://tinydept.dev/docs/agent-setup · Plain text: https://tinyde
         '\nGitHub · ' +
         (info.github || 'No GitHub remote') +
         ' · ' +
-        (info.login || 'Sign in with gh auth login') +
-        '\nDocker · ' +
-        (info.docker ? 'Worker ready' : 'Worker unavailable'),
+        (info.login || 'Open CLI sign-ins to connect GitHub') +
+        (managed?.native
+          ? '\nAgents · Native · owner only'
+          : '\nDocker · ' + (info.docker ? 'Worker ready' : 'Worker unavailable')),
     )
-    if (managed) {
+    if (managed && !managed.native) {
       const { preparePreviews } = await import('../server/browser-setup.js')
       await preparePreviews({ check: true, managed: true })
     }

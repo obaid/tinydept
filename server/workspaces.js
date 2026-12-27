@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { accessEvent, issueKey } from './auth.js'
+import { nativeServer } from './deployment.js'
 import { connection, nonempty } from './schema.js'
 import { connectMcp, serverFor } from './connections.js'
 import { z } from 'zod'
@@ -11,7 +12,9 @@ export function workspaceRoutes(app, db, home) {
     for (const w of db.all('workspace')) {
       if (
         !w.isolated &&
-        (w.id !== 'default' || process.env.FOUNDRY_ACCOUNTS || db.resources.has('owner'))
+        (w.id !== 'default' ||
+          (process.env.FOUNDRY_ACCOUNTS && !nativeServer()) ||
+          db.resources.has('owner'))
       )
         db.store({ ...w, isolated: true, separate: true })
     }
@@ -79,6 +82,10 @@ export function workspaceRoutes(app, db, home) {
     })
   })
   app.post(base + '/members', (req, res) => {
+    if (nativeServer())
+      return res
+        .status(403)
+        .json({ error: 'Native deployments are owner only. Use Docker for team access.' })
     if (req.actor.local) throw Error('Enable accounts before issuing team keys.')
     const workspace = req.workspace.id
     const name = nonempty.max(64).parse(req.body.name)

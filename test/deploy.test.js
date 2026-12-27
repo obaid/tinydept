@@ -205,6 +205,7 @@ test(
       assert.equal((await api(id + '/runs', { prompt: 'no' }, viewer)).status, 403)
       await stop()
       assert.throws(() => command('start', '--no-open'), /self-hosted project/)
+      assert.throws(() => command(...args, '--native'), /This service uses Docker/)
       assert.equal(await start(), undefined)
       assert.equal((await login(code)).status, 401)
       assert.equal((await login(accessKey)).status, 200)

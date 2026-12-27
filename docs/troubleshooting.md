@@ -24,6 +24,12 @@ Leave project files in place. The current launcher [upgrades a legacy `.factory/
 
 Check the terminal for **Already running**. The launcher opens the existing dashboard to avoid interrupting your agents. Select the version beside **Tiny Dept.** in the sidebar, then follow **Check for updates** in the [setup guide](setup.md). If the original server predates version reporting, the launcher shows **version unknown**. The `--version` flag reports the launcher version.
 
+## A CLI is missing or signed out
+
+**Only see “CLI not installed” and “Check again”?** Check the version of the running dashboard. Installation buttons require Tiny Dept. 0.8.1 or later and the runner owner’s session. Running a new launcher while the old dashboard is active reopens the old dashboard. Follow the [local upgrade](setup.md#check-for-updates) or [managed VPS upgrade](self-hosting.md#update-or-stop-the-service) instructions. Keep your project data in place. A managed Docker service keeps using Docker after an upgrade.
+
+In **Agents**, open **Install & sign in** or **CLI sign-ins** and follow [the provider steps](setup.md#install-and-sign-in). The owner can install a missing tool. Check network access to the npm registry and GitHub release downloads, available disk space and private directory permissions if installation fails. If an integrity check fails, retry on a trusted network. Leave checksum verification enabled. Use **Check again** after fixing connectivity. For Docker, confirm the engine is running and accessible to the current account. System-wide prerequisites still require the server administrator.
+
 ## Create run is disabled
 
 Enter a task, finish or discard an unfinished blocker, and check any sign-in warning. Select **Check sign-ins** to connect the missing account. Docker and local sessions are separate. If the team allows a different provider, choose it under **Advanced options** for one run. Check batch size and attachment limits.

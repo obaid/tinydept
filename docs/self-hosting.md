@@ -1,41 +1,69 @@
 # Self-host Tiny Dept. on a VPS
 
-Run `npx tinydept deploy --pair` **on the server, inside a new Git checkout** to set your own passphrase in a browser. Your laptop only needs SSH and a browser. The Linux service keeps polling for work and running agents when you close the laptop. It uses the server’s checkout, Git credentials and Docker volumes. It cannot see sign-ins, pending work or uncommitted changes on your laptop.
+Set up Tiny Dept. **on the server, inside a new Git checkout**. Choose native agents for personal use or Docker workers for a shared server. Both modes require dashboard sign-in and support private browser pairing. The Linux service keeps working after you close your laptop. It uses the server’s checkout and accounts.
+
+**No Claude Code, Codex or GitHub CLI on the VPS?** You can set up the server with just SSH, a working systemd user session, Node.js 24 with npm, Git, tar and a trusted checkout. [Choose native agents](#native-agents-for-one-owner) for a personal VPS without Docker. After pairing, [install a coding tool in the browser](#install-your-first-coding-tool). One provider is enough for the whole pipeline.
 
 [Copy the VPS setup prompt](agent-setup.md#vps-setup) to have an agent install the service, set up the connection and approve your browser. Use a trusted agent and server. Anyone with the deployment account’s SSH access can administer the service.
 
 ## Prepare the server
 
-1. Start with a dedicated Linux VPS with systemd, SSH key access, a non-root account and room for Docker images, Git worktrees, logs and recordings. Start with one active run on smaller machines. A single Docker worker can use up to 3 GB of RAM and two CPUs. Parallel stages need additional capacity.
+1. Start with a dedicated Linux VPS with systemd, SSH key access, a non-root account and room for Git worktrees, tools, logs and any recordings or Docker images. Start with one active run on smaller machines. A single Docker worker can use up to 3 GB of RAM and two CPUs. Parallel stages need additional capacity.
 2. Restrict SSH to trusted clients in the provider firewall. Leave the dashboard and preview ports closed. Keep your first SSH session open while testing access from a second terminal.
-3. Connect to that account. Install [Node.js 24 with npm](https://nodejs.org/en/download), Git and tar. Keep the Node installation path stable across reboots. For GitHub issues and draft PRs, install [GitHub CLI](https://cli.github.com/) and authorize this account with the minimum required repository permissions. Use a trusted checkout.
-4. Install [Docker Engine](https://docs.docker.com/engine/install/) for the same account. On apt-based servers the installer can offer to install the distribution’s Docker package. The service must be able to run Docker after logout. Prefer [rootless Docker](https://docs.docker.com/engine/security/rootless/) where supported, with the local rootless Docker context selected. Membership in the [docker group grants root-level privileges](https://docs.docker.com/engine/install/linux-postinstall/). Tiny Dept. never grants this automatically. If you change group membership, restart the user manager or reboot when safe before continuing.
+3. Connect to that account. Install [Node.js 24 with npm](https://nodejs.org/en/download), Git and tar. Keep the Node installation path stable across reboots. Use a trusted checkout. If the repository is already on the VPS you can install GitHub CLI and sign in from the wizard after pairing. A private clone still needs access before setup.
+4. **Docker deployments only.** Install [Docker Engine](https://docs.docker.com/engine/install/) for the same account. On apt-based servers the installer can offer to install the distribution’s Docker package. The service must be able to run Docker after logout. Prefer [rootless Docker](https://docs.docker.com/engine/security/rootless/) where supported, with the local rootless Docker context selected. Membership in the [docker group grants root-level privileges](https://docs.docker.com/engine/install/linux-postinstall/). Tiny Dept. never grants this automatically. If you change group membership, restart the user manager or reboot when safe before continuing.
 
-For a GitHub repository, replace the sample account, server and repository names.
+If the repository is already on the VPS, open that checkout. Otherwise, clone it with your existing Git access first. A private clone needs its own authorization before the wizard can start. You can use an authorized SSH key for the clone and connect GitHub in the wizard later.
+
+From your computer, connect to the VPS. Replace the login, host and project path with yours.
 
 ```sh
 ssh developer@YOUR_VPS
+cd /path/to/YOUR_REPO
 node --version
+npm --version
 git --version
-docker version
-gh auth login --web
-gh auth setup-git
-gh repo clone YOUR_ORG/YOUR_REPO
-cd YOUR_REPO
+tar --version
+git status --short --branch
+git log -1 --oneline
 ```
+
+Check the path, branch and most recent commit. The service needs at least one commit. Only committed files enter a new run.
 
 ## Install in the checkout
 
-Run `npx tinydept deploy list` first. For an existing service, [use the upgrade procedure](#update-or-stop-the-service). If this checkout has a local dashboard, wait until it is idle, then stop it. Back up the [project data](maintenance.md) first. Deploying requires authenticated access and Docker for this checkout. A fresh clone with a shared blueprint still needs its own local setup.
+Run `npx tinydept deploy list` first. For an existing service, [use the upgrade procedure](#update-or-stop-the-service). If this checkout has a local dashboard, wait until it is idle, then stop it. Back up the [project data](maintenance.md) first. A fresh clone with a shared blueprint still needs its own local setup.
+
+## Native agents for one owner
+
+Use Tiny Dept. 0.8.1 or later in a fresh checkout on a dedicated, non-root Linux account. Skip Docker setup. Run the following commands on the server.
 
 ```sh
+npx tinydept deploy --native --check
+npx tinydept deploy --native --pair
+```
+
+The first command checks prerequisites. Missing coding CLIs are expected. The second command installs the service and prints a private pairing address. It can ask to enable user lingering so the service runs after logout. [Connect over SSH](#connect-over-ssh), [pair your browser](#pair-your-browser) and choose your passphrase. Then [install your first coding tool](#install-your-first-coding-tool).
+
+Each coding CLI uses its own configuration directory under the private service folder. Check **Settings → Owner access** to change your passphrase. Restarting and upgrading preserve native mode.
+
+Native agents and local MCP servers run with the service account’s file access. Worktrees separate changes but cannot isolate secrets or prevent access to other files. Use trusted code and keep unrelated credentials off this account. Team keys are disabled. Existing Docker services stay isolated. Use a separate checkout and account if you want to change modes.
+
+Agent runs and GitHub delivery work without Docker. Automatic test commands, visual checks and live previews still use Docker. New native setups leave required Docker tests off. Review shared blueprints for existing requirements before starting a run. The factory never silently skips a configured check.
+
+## Docker workers for shared access
+
+Check Docker and run the installer. Both coding CLIs are bundled with the worker.
+
+```sh
+docker version
 npx tinydept deploy --check
 npx tinydept deploy --pair
 ```
 
 The check reports prerequisites. Setup can ask for permission to enable user lingering, which keeps your systemd user services running after logout and starts them on boot. It builds the bundled Docker worker with Claude Code and Codex, verifies both binaries and installs a persistent copy of the dashboard outside the npm cache. No host installation of either coding CLI is required.
 
-Managed setup also prepares the default Docker preview image and checks whether sandboxed Chromium can capture a screenshot and video. If Linux libraries are missing, review the installer’s request to install system dependencies. You can finish setup without previews and run `npx tinydept install-browser --install-deps` later as the service user. Run `npx tinydept doctor` in the checkout to check both components.
+Docker setup also prepares the default Docker preview image and checks whether sandboxed Chromium can capture a screenshot and video. If Linux libraries are missing, review the installer’s request to install system dependencies. You can finish setup without previews and run `npx tinydept install-browser --install-deps` later as the service user. Run `npx tinydept doctor` in the checkout to check both components.
 
 **With `--pair`**, the installer prints a browser address. No owner secret appears in the terminal. This option requires Tiny Dept. 0.7.2 or later. A first install without `--pair` still prints a private, one-time setup code valid for 20 minutes. Keep that terminal out of chat and recordings. On the sign-in screen, enter the setup code in **Passphrase or access key** and save the generated key privately. It is shown once.
 
@@ -49,8 +77,8 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:4173:127.0.0.1:4173 developer@YO
 
 1. Open `http://127.0.0.1:4173/pair` on your laptop for a paired install, or the base address for an existing sign-in. If that port is already used, choose a free one with `deploy --port 4174` during installation and use 4174 in both places and the URL.
 2. [Pair your browser](#pair-your-browser) or enter your existing passphrase or key on the sign-in screen. Browser sessions expire after eight hours or on restart.
-3. Complete [project setup](setup.md). In **Agents → CLI sign-ins**, connect each provider used by the pipeline. Complete the official login on your laptop. CLI sessions stay in this project’s Docker volumes on the VPS. No model API keys are required. If a session expires, reconnect it from Settings.
-4. In **Settings → Team access**, issue a separate viewer, operator or administrator key for each trusted teammate. Viewers can inspect private project data. Operators can start and approve work. Administrators also manage configuration and team keys. Revoke access from the same screen. Only the runner owner manages CLI sign-ins. Anyone who can start work may consume the connected account’s quota. Keep personal subscriptions private.
+3. Complete [project setup](setup.md). Select **Connect GitHub** to install GitHub CLI on the server and approve its device code. Skip it for local patches. In **Agents → Install & sign in** or **CLI sign-ins**, [connect your coding accounts](setup.md#install-and-sign-in). Complete the official login in your browser. Coding sessions stay in this service’s native profiles or its Docker volumes. New GitHub logins from the wizard use the service’s private GitHub configuration directory. The CLI may store credentials there in plaintext if no keyring is available. No model API keys are required. If a session expires, reconnect it from Settings.
+4. **Shared deployments only.** In **Settings → Team access**, issue a separate viewer, operator or administrator key for each trusted teammate. Viewers can inspect private project data. Operators can start and approve work. Administrators also manage configuration and team keys. Revoke access from the same screen. Only the runner owner manages CLI sign-ins. Anyone who can start work may consume the connected account’s quota. Keep personal subscriptions private.
 5. Create a small [first run](first-run.md) and review its events. Connect [GitHub or Linear](integrations.md), then configure [automations](automations.md). Polling needs outbound connectivity. No inbound webhook port is required for polling.
 6. Close the SSH tunnel with Ctrl+C. The managed service continues to run. Start the tunnel again whenever you need the dashboard.
 
@@ -68,6 +96,18 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:4173:127.0.0.1:4173 developer@YO
 
 Only the server account can approve the code. Never approve a code from a ticket, log or someone else’s screen. Each code is tied to the browser that requested it and expires after at most ten minutes. After approval you have ten minutes to save. A restart clears in-progress approvals. To start over, run `npx tinydept deploy pair` and reload `/pair`. Run `npx tinydept deploy cancel-pair` to close the current window.
 
+## Install your first coding tool
+
+Once the dashboard opens, you can do the rest in your browser. The tools run on the VPS even if you approve sign-in on a laptop or tablet. Signing in to Tiny Dept. establishes ownership. You still approve each provider separately.
+
+1. **Project** — Check the repository. For local patches, skip GitHub. For issues and draft PRs, select **Connect GitHub → Install GitHub CLI → Sign in to GitHub**. Copy the device code, choose **Open GitHub**, approve it and check the username.
+2. **Agents** — On a fresh native server, expect **Install needed** beside both tools. Select **Install & sign in**. Choose **Install Claude Code** or **Install Codex**. Tiny Dept. downloads that tool on the server, verifies the checksum and checks the version. Wait for its sign-in button. Docker services already bundle both tools and show **CLI sign-ins**.
+3. **Sign in** — For Claude Code, select **Sign in to Claude Code → Open Claude**. Approve with your subscription. If Claude returns a code, paste it into the wizard and select **Continue**. For Codex, choose **Sign in to Codex**, copy the device code and select **Open OpenAI**. Approve with your ChatGPT account. Keep these codes private.
+4. **Confirm the account** — Wait for **Signed in**, close the dialog and select that provider under **Primary agent**. Set **Review agents** to **Same as primary**. It is fine for the other tool to say **Install needed**. If a shared pipeline uses both, connect both.
+5. **Start factory** — Review the [remaining setup screens](setup.md#walk-through-setup). For a first test, keep approval gates enabled and use **Patch only**. Check **Agents** on the dashboard for the expected account before creating a run.
+
+You can close and reopen the dialog during installation. A private installation does not change your shell’s PATH. A missing `claude` or `codex` command in your SSH shell can be normal. Check the version in Tiny Dept. If you see only **CLI not installed** with no install button, [check the running version and permissions](troubleshooting.md#a-cli-is-missing-or-signed-out).
+
 ## Change your owner passphrase
 
 Existing owner keys continue to work after an upgrade. As the signed-in owner, open **Settings → Team access → Set or change passphrase**. Enter your current key or passphrase, then enter the new passphrase twice. Saving replaces your old sign-in and ends other owner sessions. Workspace members keep their own keys.
@@ -75,6 +115,8 @@ Existing owner keys continue to work after an upgrade. As the signed-in owner, o
 Lost access? From the owning SSH account, run `npx tinydept deploy pair` in the running project. This opens a ten-minute window for [browser pairing](#pair-your-browser). Replacing the owner credential still requires approving the browser code from the server. Cancelling or abandoning the operation leaves the existing credential active. Review team access after recovery.
 
 ## Test a change from your tablet or laptop
+
+Live previews and agent walkthroughs require [Docker and the preview tools](verification.md). A native installation skips preview setup.
 
 1. Open a paused or finished run with a checkout. Under **Run preview**, choose **Live preview**. Operators and admins can use the same dashboard connection over SSH or protected HTTPS. Leave the other ports closed.
 2. Choose **Desktop** or **Phone**. Tap controls or swipe to scroll. To type on a tablet, tap a field and type directly. If the on-screen keyboard is hidden, tap the keyboard icon. **Tab**, **Enter** and **Backspace** go to the preview.
@@ -103,7 +145,7 @@ The SSH tunnel is sufficient for one owner. For browser access through an existi
 npx tinydept deploy --origin https://factory.example.com
 ```
 
-For a **new** service, include `--pair` in the install command above. Keep your origin and port unchanged on upgrades.
+For a **new** service, include `--native --pair` for a single owner or `--pair` for Docker workers in the install command above. Keep your origin and port unchanged on upgrades.
 
 1. Create an identity policy limited to your team before routing traffic. For Cloudflare, create a [self-hosted Access application](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/) and configure your identity provider to require MFA.
 2. Route the protected hostname through [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/) or a same-host TLS proxy to `http://127.0.0.1:4173`. Preserve the public Host and browser Origin headers. Forward WebSocket upgrades at `/api/browser/watch` under the same access policy, including the requested subprotocol. Avoid logging cookies and WebSocket headers. Disable caching for dashboard requests. Keep the service port closed externally.
@@ -143,7 +185,7 @@ npx tinydept@latest deploy
 
 **Stop** disables automatic startup. Use `npx tinydept deploy start` to re-enable the installed service without upgrading. Plain `npx tinydept` detects a self-hosted installation and cannot silently start an anonymous dashboard.
 
-If you supply your own process supervisor, `npx tinydept deploy --foreground` runs with the same sign-in and Docker requirements. First run it privately in a terminal to claim ownership. Foreground mode ends when the process stops. Your supervisor is responsible for restarts.
+If you supply your own process supervisor, `npx tinydept deploy --foreground` uses the same sign-in requirements. Include `--native` on a new owner-only deployment to run without Docker. First run it privately in a terminal to claim ownership. Foreground mode ends when the process stops. Your supervisor is responsible for restarts.
 
 ## Recover access and back up data
 

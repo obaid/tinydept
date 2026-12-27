@@ -32,6 +32,7 @@ import {
   issueDependencies,
 } from '../src/delivery.js'
 import { changePr, event } from './github.js'
+import { enableTools } from './cli-install.js'
 import { signInRoutes } from './signins.js'
 import { group, groups, loopPreview, revise } from './stages.js'
 import express from 'express'
@@ -44,7 +45,7 @@ import { modelCatalog } from './models.js'
 import { z } from 'zod'
 import { correctTarget } from './verification.js'
 import { protect } from './auth.js'
-import { deployment, listenControl, localControl } from './deployment.js'
+import { deployment, listenControl, localControl, nativeServer } from './deployment.js'
 import { integrations, linked, record, attribute } from './integrations.js'
 import { eventFor } from './hooks.js'
 import { issuePoller, polling, pollSettings, repositoryLabels } from './issue-polling.js'
@@ -75,6 +76,7 @@ app.use((req, res, next) => {
   next()
 })
 process.umask(0o077)
+enableTools()
 // "Update and restart" can replace just the dashboard under an older
 // supervisor. Migrate before SQLite opens, while the previous worker is gone.
 const projectRoot = process.env.FOUNDRY_PROJECT
@@ -232,7 +234,7 @@ const updateState = dashboardUpdates(
       if (services.busy(f) || githubPolls.busy()) return 'Wait for the automation sync to finish.'
     }
     if (previewBusy()) return 'Stop open previews and wait for captures to finish.'
-    if (cancelSignIns.busy()) return 'Finish the current CLI sign-in first.'
+    if (cancelSignIns.busy()) return 'Finish the current CLI installation or sign-in first.'
     return null
   },
   () => shutdown('update'),
@@ -298,7 +300,7 @@ if (project) {
   )
 }
 workspaceRoutes(app, db, home)
-const cancelSignIns = signInRoutes(app)
+const cancelSignIns = signInRoutes(app, project)
 app.param('fid', (req, res, next, id) => {
   req.f = factories.find((f) => f.id === id && visible(req.actor, f.workspace))
   if (!req.f) return res.status(404).json({ error: 'Factory unavailable.' })
@@ -319,6 +321,7 @@ function scoped(req) {
 }
 app.get('/api/runners', async (req, res) => {
   const { workspace } = scoped(req)
+  if (project && req.actor.owner) await project.refreshTools()
   res.json(workspace ? await runnerStatus(true, workerProfile(workspace)) : {})
 })
 const starters = builtins.map((t) => {
@@ -381,6 +384,7 @@ app.get('/api/factories', async (req, res) => {
   res.json({
     release: { ...releases.state(), update: updateState(req.actor) },
     selfHosted: !!process.env.TINYDEPT_SERVER_DIR,
+    nativeServer: nativeServer(),
     referenceUploads: true,
     runners: workspace ? await runnerStatus(false, workerProfile(workspace)) : {},
     actor: req.actor,

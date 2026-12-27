@@ -2857,10 +2857,22 @@ dialog header h2,
   padding: 12px;
   line-height: 1.6;
 }
-.signin .link {font-size: 13px;align-self: center;}
-.serverInfo {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.serverInfo b {color:var(--lime)}
-.serverInfo .link {margin-left:auto}
+.signin .link {
+  font-size: 13px;
+  align-self: center;
+}
+.serverInfo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.serverInfo b {
+  color: var(--lime);
+}
+.serverInfo .link {
+  margin-left: auto;
+}
 
 .ownerSetup {
   height: auto;
@@ -2913,4 +2925,35 @@ dialog header h2,
 }
 .ownerForm label {
   min-width: 0;
+}
+
+.signIn > .between {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.signIn > .between > b,
+.toolProgress {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.signIn .btn {
+  justify-self: start;
+}
+.signIn small,
+.toolProgress {
+  font-family: Mono, monospace;
+  font-size: 12px;
+}
+.toolProgress {
+  gap: 10px;
+  padding: 10px 0;
+  color: var(--lime);
+}
+.toolProgress svg {
+  flex-shrink: 0;
+}
+.setupConnection {
+  flex-wrap: wrap;
+  gap: 10px;
 }

@@ -19,7 +19,7 @@ export function Workspaces() {
   }, [path])
   const current = root.workspaces.find((w) => w.id === f.workspace)
   return (
-    <Modal title={root.project ? 'Team access' : 'Workspaces'}>
+    <Modal title={root.nativeServer ? 'Owner access' : root.project ? 'Team access' : 'Workspaces'}>
       {!root.project && (
         <div className="results">
           {root.workspaces.map((w) => (
@@ -64,7 +64,12 @@ export function Workspaces() {
               runs. The runner owner manages sign-ins.
             </p>
           )}
-          {root.actor.local ? (
+          {root.nativeServer ? (
+            <p>
+              Native agents run under this server account. Team keys are disabled. Use a Docker
+              deployment to share access.
+            </p>
+          ) : root.actor.local ? (
             <>
               <p>Local access is open to this machine. Require sign-in before issuing workspace keys.</p>
               <button className="btn" onClick={() => open('Enable sign-in')}>

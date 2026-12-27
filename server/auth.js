@@ -4,7 +4,7 @@ import { z } from 'zod'
 import express from 'express'
 import { matchesPassphrase, newPassphrase, ownerPairing, passphraseRecord } from './owner.js'
 import { workspaceId } from './schema.js'
-import { localControl, savePrivate, privateFile } from './deployment.js'
+import { localControl, savePrivate, privateFile, nativeServer } from './deployment.js'
 
 const hash = (token) => createHash('sha256').update(token).digest('hex')
 const roles = ['viewer', 'operator', 'admin']
@@ -72,6 +72,14 @@ export function protect(app, port, db) {
         .parse(JSON.parse(readFileSync(accounts, 'utf8')))
     : null
   const singleOwner = managed && users?.length === 1 && users[0].role === 'admin' && !users[0].workspaces
+  if (
+    nativeServer() &&
+    (!singleOwner ||
+      db?.all('member').length ||
+      db?.resources.has('owner') ||
+      db?.all('workspace').some((w) => w.id !== 'default' || w.isolated))
+  )
+    throw Error('Native agents require a single owner and a private, unshared project.')
   if (!singleOwner && users?.some((u) => !u.digest)) throw Error('Invalid server account configuration.')
   const pairing = singleOwner ? ownerPairing(users[0].unclaimed) : null
   if (db && users && !db.resources.has('auth-required'))

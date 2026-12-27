@@ -43,7 +43,7 @@ In **New run → Advanced options**, choose **Review for improvements only** to 
 
 To use the same factory from another session, keep the dashboard running and [connect Claude Code or Codex once per project](../setup.md#connect-claude-code-or-codex-to-this-factory). The guide covers `.mcp.json`, `.codex/config.toml`, project trust and a read-only test.
 
-For a local stdio MCP client, use command `npx` and arguments `["--yes", "tinydept@0.8.0", "mcp"]` in the project directory with the dashboard running. The tools are `factory_list_runs`, `factory_get_run`, `factory_get_logs`, `factory_get_blueprint`, `factory_create_run` and `factory_propose_improvement`. Supply `title`, `task`, `reason` and optionally a project run number in `dependsOn` when requesting a follow-up. See [reviewing follow-ups and choosing access](../review.md#ask-an-agent-to-find-the-next-task).
+For a local stdio MCP client, use command `npx` and arguments `["--yes", "tinydept@0.8.1", "mcp"]` in the project directory with the dashboard running. The tools are `factory_list_runs`, `factory_get_run`, `factory_get_logs`, `factory_get_blueprint`, `factory_create_run` and `factory_propose_improvement`. Supply `title`, `task`, `reason` and optionally a project run number in `dependsOn` when requesting a follow-up. See [reviewing follow-ups and choosing access](../review.md#ask-an-agent-to-find-the-next-task).
 
 ### Naming agents
 
@@ -228,10 +228,11 @@ New working trees omit tracked `.env` and `.env.*` files using Git skip-worktree
 
 ## CLI accounts
 
-The dashboard launches the installed CLI. The runner owner starts the flow and the dashboard verifies the CLI account after approval. **New run → Check sign-ins** keeps the draft task while you sign in. **Check again** also refreshes a login completed independently.
+The project owner can [install missing tools and sign in](../setup.md#install-and-sign-in) from the wizard or **CLI sign-ins**. Tiny Dept. checks for existing tools first. Wizard installs are private to Tiny Dept. and leave the system PATH unchanged. Check the installed versions in the dialog. **New run → Check sign-ins** keeps the draft task while you sign in. **Check again** refreshes a login completed independently.
 
 - **Codex** uses `codex login --device-auth`. Enable device authorization in your ChatGPT security settings if needed. Enter the displayed code only on OpenAI’s site, and only for a login you initiated.
 - **Claude Code** uses `claude auth login --claudeai`. Approve access on Claude’s site. If Claude displays a one-time code, paste it in the dashboard’s masked field. The runner passes it to the waiting CLI over stdin. Tiny Dept. does not persist the code or log the prompt in Activity. Do not enter an API key or a long-lived token.
+- **GitHub** uses GitHub CLI on the host. Choose **Connect GitHub** on the Project step and approve the device code on GitHub.com. Tiny Dept. verifies the username with `gh api`. On a managed server, a new GitHub login uses the service’s private GitHub directory. Without a keyring, GitHub CLI may save a plaintext token there. Check repository permissions separately.
 - Pending sign-ins expire after 15 minutes. Closing the dialog cancels the pending process. An approved login remains in the CLI profile. Anyone authorized to run jobs in the workspace can use that account’s quota. Keep personal plans in private workspaces. Review [Anthropic’s hosting and credential terms](https://code.claude.com/docs/en/legal-and-compliance) before offering Claude Code to other users.
 
 | CLI | Sign in on the runner | Verify locally | Execution path tested |
@@ -248,7 +249,7 @@ The dashboard launches the installed CLI. The runner owner starts the flow and t
 
 ## Operators and deployment
 
-For a managed Linux project, start with [self-hosting](../self-hosting.md). For agent-led installation, use `npx tinydept deploy --pair` and [pair the owner’s browser](../self-hosting.md#pair-your-browser). The server stores a salted scrypt verifier for a passphrase. Legacy keys retain their existing format. The following manual settings cover standalone installations.
+For a managed Linux project, start with [self-hosting](../self-hosting.md). For a new service, use `npx tinydept deploy --native --pair` on a dedicated owner account or `npx tinydept deploy --pair` for shared Docker workers. [Pair the owner’s browser](../self-hosting.md#pair-your-browser) and [install and sign in to the tools](../self-hosting.md#install-your-first-coding-tool) there. The server stores a salted scrypt verifier for a passphrase. Legacy keys retain their existing format. The following manual settings cover standalone installations.
 
 By default the server binds only to loopback with a local administrator. All processes on the host with access to that port can use the local API. Do not forward the default server to a network or run it on a shared machine without authentication.
 

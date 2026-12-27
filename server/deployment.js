@@ -6,6 +6,22 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { once } from 'node:events'
 
+export const nativeServer = () =>
+  !!process.env.TINYDEPT_SERVER_DIR && process.env.TINYDEPT_NATIVE === '1'
+
+export function configureRunner(paths, config) {
+  process.env.TINYDEPT_SERVER_DIR = paths.dir
+  if (config.native === true) {
+    process.env.TINYDEPT_NATIVE = '1'
+    delete process.env.FOUNDRY_WORKER_IMAGE
+    process.env.CODEX_HOME = join(paths.dir, 'codex')
+    process.env.CLAUDE_CONFIG_DIR = join(paths.dir, 'claude')
+  } else {
+    delete process.env.TINYDEPT_NATIVE
+    process.env.FOUNDRY_WORKER_IMAGE = config.image
+  }
+}
+
 export function deployment(root) {
   const id = createHash('sha256').update(root).digest('hex').slice(0, 16)
   const dir = join(homedir(), '.local/share/tinydept/servers', id)

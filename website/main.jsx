@@ -752,7 +752,7 @@ function App() {
                 <h2>Clock in.</h2>
                 <p>
                   Open a terminal in a Git repo with a commit. Use macOS or Linux with Node.js 24+, npm,
-                  Git and tar. Sign in to Claude Code or Codex.
+                  Git and tar. The setup wizard can install Claude Code, Codex and GitHub CLI for you.
                 </p>
                 <code>{__CLI__}</code>
                 <a href="/docs/agent-setup">
@@ -760,6 +760,9 @@ function App() {
                 </a>
                 <a href="/docs/setup">
                   Setup guide <ArrowRight />
+                </a>
+                <a href="/docs/self-hosting#native-agents-for-one-owner">
+                  Set up a personal VPS <ArrowRight />
                 </a>
                 <a href={download} download>
                   Original v0.3.0 archive <ArrowRight />

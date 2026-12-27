@@ -32,7 +32,12 @@ const standardSteps = [
     'Open your department',
     'Name your factory and check the project details below.',
   ],
-  ['Agents', TerminalWindow, 'Choose your agents', 'Use an existing CLI subscription or sign in here.'],
+  [
+    'Agents',
+    TerminalWindow,
+    'Choose your agents',
+    'Install a coding tool and sign in with your subscription.',
+  ],
   [
     'Pipeline',
     TreeStructure,
@@ -157,7 +162,7 @@ export default function Setup({ launch, setLaunch, offline }) {
     reviewCli: '',
     template: 'loop',
     tools: true,
-    verification: p.scripts?.includes('test') || false,
+    verification: !root.nativeServer && !!p.scripts?.includes('test'),
     instructions: !!p.docs.length,
     spec: true,
     review: true,
@@ -167,10 +172,23 @@ export default function Setup({ launch, setLaunch, offline }) {
   })
   const update = (key, value) => set((old) => ({ ...old, [key]: value }))
   const toggle = (key) => ({ value: data[key], set: (v) => update(key, v) })
+  const choseProvider = useRef(false)
+  useLayoutEffect(() => {
+    if (choseProvider.current || root.runners[data.cli]?.ready) return
+    const first = Object.keys(root.runners).find((key) => root.runners[key].ready)
+    if (first) set((old) => ({ ...old, cli: first }))
+  }, [data.cli, root.runners.codex.ready, root.runners.claude.ready])
   const runner = (key, label, inherit) => (
     <label>
       {label}
-      <Select label={label} value={data[key]} onChange={(v) => update(key, v)}>
+      <Select
+        label={label}
+        value={data[key]}
+        onChange={(v) => {
+          if (key === 'cli') choseProvider.current = true
+          update(key, v)
+        }}
+      >
         {inherit && <option value="">Same as primary</option>}
         {Object.entries(root.runners).map(([k, r]) => (
           <option value={k} key={k}>
@@ -325,15 +343,27 @@ export default function Setup({ launch, setLaunch, offline }) {
                       )}
                       {p.dirty && <p>Local edits detected. Runs use committed files only.</p>}
                       {!p.login && (
-                        <p>
-                          GitHub is optional. Use <code>gh auth login</code> for pull requests.
-                        </p>
+                        <div className="between setupConnection">
+                          <p>Connect GitHub for issues and draft PRs, or skip for local patches.</p>
+                          <button
+                            type="button"
+                            className="btn"
+                            onClick={() => open('Local runner', 'github')}
+                          >
+                            <GithubLogo /> Connect GitHub
+                          </button>
+                        </div>
                       )}
                     </>
                   )}
                   {step === 1 && (
                     <>
-                      {root.selfHosted ? (
+                      {root.nativeServer ? (
+                        <p>
+                          Native agents · Owner only. Agents run directly on this server with the service
+                          account’s file access.
+                        </p>
+                      ) : root.selfHosted ? (
                         <p>
                           Docker workers · Sign in to each provider you want to use on this server. Your
                           laptop’s sessions stay on your laptop.
@@ -351,16 +381,13 @@ export default function Setup({ launch, setLaunch, offline }) {
                               )
                             }
                           >
-                            <option value="local">Local · use this Mac or PC</option>
+                            <option value="local">Local · use this machine</option>
                             <option value="docker">Docker · separate CLI profiles</option>
                           </Select>
                         </label>
                       )}
                       {w.isolated && !p.docker && (
-                        <p className="warning">
-                          Start Docker and run <code>npx tinydept build-worker</code> before running a
-                          task.
-                        </p>
+                        <p className="warning">Use Install &amp; sign in to set up the Docker worker.</p>
                       )}
                       {shared ? (
                         <p>Uses {shared.providers.join(' and ')} from the shared loop.</p>
@@ -379,6 +406,8 @@ export default function Setup({ launch, setLaunch, offline }) {
                                   <Check />
                                   {r.account}
                                 </span>
+                              ) : r.message === 'CLI not installed' ? (
+                                'Install needed'
                               ) : (
                                 'Sign-in required'
                               )}
@@ -386,7 +415,10 @@ export default function Setup({ launch, setLaunch, offline }) {
                           ))}
                         </div>
                         <button className="btn" onClick={() => open('Local runner')}>
-                          CLI sign-ins
+                          {Object.values(root.runners).some((r) => r.message === 'CLI not installed') ||
+                          (w.isolated && !p.docker)
+                            ? 'Install & sign in'
+                            : 'CLI sign-ins'}
                         </button>
                       </div>
                     </>
@@ -440,7 +472,13 @@ export default function Setup({ launch, setLaunch, offline }) {
                           Git MCP tools for checkout, diff and whitespace
                         </Toggle>
                       )}
-                      {!shared && p.scripts?.includes('test') && (
+                      {!shared && p.scripts?.includes('test') && root.nativeServer && (
+                        <p>
+                          Automatic test commands and previews require Docker. You can configure them
+                          later in Settings.
+                        </p>
+                      )}
+                      {!shared && p.scripts?.includes('test') && !root.nativeServer && (
                         <Toggle {...toggle('verification')}>
                           Require npm test in Docker before review
                         </Toggle>

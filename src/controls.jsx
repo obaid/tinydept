@@ -186,13 +186,15 @@ function Settings() {
           <h2>Factory settings</h2>
           {(!root.project || !root.actor.local) && (
             <button type="button" className="btn" onClick={() => open('Workspaces')}>
-              {root.project ? 'Team access' : 'Workspaces'} <ArrowUpRight />
+              {root.nativeServer ? 'Owner access' : root.project ? 'Team access' : 'Workspaces'}{' '}
+              <ArrowUpRight />
             </button>
           )}
         </div>
         {root.selfHosted && (
           <p className="serverInfo">
-            <b>Self-hosted</b> · Sign-in required · Docker workers
+            <b>Self-hosted</b> · Sign-in required ·{' '}
+            {root.nativeServer ? 'Native agents · Owner only' : 'Docker workers'}
             <a href="/docs/self-hosting" target="_blank" rel="noreferrer" className="link">
               Server guide ↗
             </a>
@@ -331,7 +333,7 @@ function Settings() {
           {access !== 'off' && (
             <p>
               Agents can read this project’s blueprint, run titles and recent stage events. To connect an
-              external MCP client, configure it to run <code>npx --yes tinydept@0.8.0 mcp</code> in this
+              external MCP client, configure it to run <code>npx --yes tinydept@0.8.1 mcp</code> in this
               project while the dashboard is running.{' '}
               <a
                 className="link"
@@ -2599,11 +2601,11 @@ export function Run({ id, full = false }) {
     </RunFrame>
   )
 }
-function RunnerDialog() {
+function RunnerDialog({ githubOnly }) {
   const { root, open, f } = useApp()
   return (
-    <Modal title="CLI sign-ins">
-      <Signins />
+    <Modal title={githubOnly ? 'Connect GitHub' : 'CLI sign-ins'}>
+      <Signins githubOnly={githubOnly} />
       {!root.actor.local && (
         <div className="between">
           <span>
@@ -2620,18 +2622,20 @@ function RunnerDialog() {
           </button>
         </div>
       )}
-      <footer>
-        {root.actor.role === 'admin' && !root.project && (
-          <button className="btn" onClick={() => open('New factory')}>
-            New factory
-          </button>
-        )}
-        {!f.empty && root.actor.role !== 'viewer' && (
-          <button className="btn primary" onClick={() => open('New run')}>
-            New run
-          </button>
-        )}
-      </footer>
+      {(!f.empty || !root.project) && (
+        <footer>
+          {root.actor.role === 'admin' && !root.project && (
+            <button className="btn" onClick={() => open('New factory')}>
+              New factory
+            </button>
+          )}
+          {!f.empty && root.actor.role !== 'viewer' && (
+            <button className="btn primary" onClick={() => open('New run')}>
+              New run
+            </button>
+          )}
+        </footer>
+      )}
     </Modal>
   )
 }
@@ -2675,7 +2679,7 @@ export function Popup() {
     case 'New benchmark':
       return <Benchmark />
     case 'Local runner':
-      return <RunnerDialog />
+      return <RunnerDialog githubOnly={value === 'github'} />
     default:
       return null
   }

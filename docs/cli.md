@@ -16,7 +16,7 @@ npx tinydept worktrees
 ```
 
 - **Version** (`-v`) reports the launcher. Check the sidebar for the running server version. **Help** (`-h` or `help`) lists commands.
-- **doctor** prints the project path, Git branch or revision, GitHub identity, worker availability and CLI status. On a managed server it also checks the preview image, Chromium sandbox and video encoder. It can run before setup. Check the path before sending a task.
+- **doctor** prints the project path, Git branch or revision, GitHub identity, worker availability and CLI status. On a managed Docker server it also checks the preview image, Chromium sandbox and video encoder. A [native server](self-hosting.md#native-agents-for-one-owner) skips those checks. If coding tools are missing, [install one in the wizard](setup.md#install-and-sign-in). It can run before setup. Check the path before sending a task.
 - **worktrees** lists all Git worktrees for the repository, including ones outside Tiny Dept. It needs a Git repository.
 
 ## Start or reopen a dashboard

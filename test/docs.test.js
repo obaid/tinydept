@@ -71,6 +71,8 @@ test('guide examples have valid shell syntax, JSON and npm script names', () => 
 test('agent setup prompts match the README and cover the shipped guide', () => {
   const prompts = setupPrompts(read('docs/agent-setup.md'))
   assert.match(prompts.local, /npx tinydept --no-open/)
+  assert.match(prompts.vps, /npx tinydept deploy --native --check/)
+  assert.match(prompts.vps, /npx tinydept deploy --native --pair/)
   assert.match(prompts.vps, /npx tinydept deploy --check/)
   assert.match(prompts.vps, /npx tinydept deploy --pair/)
   assert.match(prompts.vps, /npx tinydept deploy approve CODE/)

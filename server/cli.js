@@ -22,7 +22,7 @@ export function environment(cli) {
     'SHELL',
     'TERM',
     'SystemRoot',
-    cli === 'codex' ? 'CODEX_HOME' : 'CLAUDE_CONFIG_DIR',
+    cli === 'codex' ? 'CODEX_HOME' : cli === 'claude' ? 'CLAUDE_CONFIG_DIR' : 'GH_CONFIG_DIR',
   ]
   const env = Object.fromEntries(keys.filter((k) => process.env[k]).map((k) => [k, process.env[k]]))
   return env

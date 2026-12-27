@@ -1,6 +1,9 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 
+// Only for Tiny Dept.'s own GitHub HTTPS operations. Leave global Git
+// settings alone and preserve any existing helpers ahead of the CLI.
+export const githubCredentials = ['-c', 'credential.https://github.com.helper=!gh auth git-credential']
 const exec = promisify(execFile)
 export async function gh(...args) {
   try {

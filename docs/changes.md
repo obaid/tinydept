@@ -2,6 +2,13 @@
 
 Tiny Dept. is in public beta. Check the sidebar for the running version. To try the latest release, finish active runs, back up [local project data](maintenance.md) and use the dashboard update action when available. Otherwise stop the existing process and run `npx tinydept@latest` in the project.
 
+## 0.8.1
+
+- [Install and sign in](setup.md#install-and-sign-in) to Codex, Claude Code and GitHub CLI in setup. Check versions and follow progress without restarting the dashboard.
+- Connect GitHub on the Project screen. The wizard verifies the account after device approval. GitHub remains optional for local patches.
+- With Docker running, install the bundled worker from the Agents screen. Managed Docker deployments already include both coding tools.
+- Use [native agents](self-hosting.md#native-agents-for-one-owner) on a dedicated VPS with `npx tinydept deploy --native --pair`. Team keys are disabled in this mode.
+
 ## 0.8.0
 
 - Start two projects at the same time. The first local dashboard can use port 4173 and the next gets a free port. Each terminal prints its own URL. An explicit port stays fixed.

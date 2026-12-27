@@ -37,7 +37,8 @@ export default function ModelPicker({ factory, cli, label, value = '', onChange 
   const provider = cli === 'claude' ? 'Claude Code' : 'Codex'
   function choose(next) {
     setEditing(next === custom)
-    onChange(next === custom ? (selected ? '' : value) : next)
+    // A manual choice starts empty even if the CLI is still loading its catalog.
+    onChange(next === custom ? '' : next)
   }
   return (
     <>

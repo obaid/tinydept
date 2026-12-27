@@ -12,7 +12,7 @@ Already running a factory? Existing GitHub polling, signed webhooks, prompt webh
 
 ## Connect GitHub
 
-1. From the checkout, run `git remote get-url origin` and confirm the GitHub.com repository. Install GitHub CLI and run `gh auth login` and `gh auth status`. If you already use issue polling, it continues with your current CLI account.
+1. From the checkout, run `git remote get-url origin` and confirm the GitHub.com repository. Use [Connect GitHub](setup.md#install-and-sign-in) in setup or **CLI sign-ins** on the dashboard to install GitHub CLI and verify your account. If you already use issue polling, it continues with your current CLI account.
 2. Open **Settings → Integrations → GitHub**. Keep **GitHub CLI** selected. Alternatively, choose **Fine-grained token** and enter a token limited to this repository with Issues read access. Add Issues write access only if posting comments. Both modes require the `gh` executable. A saved token applies to integrated issue access. Shipping still uses the existing Git and CLI sign-ins.
 3. Choose **Verify and connect**. Check the account. Open **Automations** and edit your existing GitHub poller, or choose **New automation → GitHub issues · Local polling**. One poller watches the project origin.
 4. Choose a check interval and optional issue labels. For approvals in Linear, follow [Run a project from Linear](#run-a-project-from-linear). Select **All issues** for new open issues, or **Specific labels** to require any selected label. To triage manually, create a label such as `factory` on GitHub and select it here.
@@ -72,7 +72,7 @@ With Tiny Dept. 0.5.0, you can review a ticket, answer an agent and authorize a 
 
 ### Set up once
 
-1. In the project checkout, check `git remote get-url origin` and `gh auth status`. Verify that this is the GitHub repository you want to change. The local CLI account must be able to push branches and create PRs. Sign in to your coding CLI and enable draft PR delivery. Choose the stages that should wait for review in **Blueprint**. For a first trial, gate Spec and Verify.
+1. In the project checkout, check `git remote get-url origin` and the username in **CLI sign-ins**. Verify that this is the GitHub repository you want to change. The local CLI account must be able to push branches and create PRs. Sign in to your coding CLI and enable draft PR delivery. Choose the stages that should wait for review in **Blueprint**. For a first trial, gate Spec and Verify.
 2. [Connect Linear](#connect-linear) with a personal key limited to the team. Grant **Read** and **Create comments**. Add **Create and update issues** only for workflow changes. If you connected before 0.5.0, verify and reconnect the same account once to save your Linear user ID.
 3. In **Automations**, create or edit a **Linear · Issue status** rule. Pick the team and starting status. Under **Issue labels**, select one or more labels to match any of them, or leave the field empty to include unlabeled issues too. Try a dedicated label such as `factory` and a one-minute interval. Use one rule for this team and status.
 4. Turn on **Post status updates on the issue** and **Manage runs from Linear comments**. The personal key posts under your name. Everyone who can read the issue can see questions, agent replies, report excerpts and the PR link. Check who has access to both projects before enabling this. Keep secrets out of tickets and answers.

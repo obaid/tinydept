@@ -201,8 +201,8 @@ export function issuePoller({
       if (!current(f, a)) return { received, stopped: true }
       error =
         e.code === 'ENOENT'
-          ? 'Install the GitHub CLI (gh) and restart the factory.'
-          : 'Check failed. Check gh auth status, repository access and your connection.'
+          ? 'Open CLI sign-ins as the owner to install GitHub CLI.'
+          : 'Check GitHub in CLI sign-ins, repository access and your connection.'
     }
     if (!error) a.checked = start
     record?.(f, a, error || 'Checked · ' + received + ' new', null, !!error)

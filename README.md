@@ -23,7 +23,7 @@ npx tinydept
 
 [**Tiny Dept.**](https://tinydept.dev) turns GitHub issues into draft pull requests with Claude Code or Codex. Run it in a trusted Git project. Each task gets a separate worktree. Watch the agents work, answer their questions and review the patch before anything ships.
 
-**First time?** Use macOS or Linux with Node.js 24+, Git, npm, tar and one signed-in coding CLI. Try [one local task with two approvals](https://tinydept.dev/docs/quickstart) without connecting GitHub. Agent calls use your plan.
+**First time?** Use macOS or Linux with Node.js 24+, Git, npm and tar. Install and sign in to a coding CLI in the wizard. Try [one local task with two approvals](https://tinydept.dev/docs/quickstart) without connecting GitHub. Agent calls use your plan.
 
 [Watch the 36-second film](https://tinydept.dev/launch.mp4) · [Try the interactive office](https://tinydept.dev) · [Release notes](https://tinydept.dev/docs/changes) · [Send feedback](https://tinydept.dev/docs/feedback)
 
@@ -51,7 +51,8 @@ Use https://tinydept.dev/docs/setup.md for guidance.
 
 Check the trusted repo, branch, commit and local edits.
 Check macOS or Linux, Node 24+, npm, Git and tar.
-Find Claude Code or Codex. Run npx tinydept doctor.
+Run npx tinydept doctor. Leave missing coding tools
+and GitHub CLI for me to install in the wizard.
 Confirm the target path, especially in a worktree.
 Ask before installing tools, initializing Git, migrating
 .factory or changing any existing settings.
@@ -80,15 +81,21 @@ Install Tiny Dept. on my existing Linux VPS for this project.
 Read https://tinydept.dev/docs/self-hosting.md first.
 Ask for the SSH alias, repo and path if missing. Use my
 authorized non-root SSH connection. Check the remote Git
-checkout and commit, Node 24+, npm, tar, Docker and systemd
-user services. Ask before privileged changes or spending.
+checkout and commit, Node 24+, npm, tar and systemd user
+services. Ask before privileged changes or spending.
 Keep ports private. Never request credentials or copy sessions.
 
 Run npx tinydept deploy list. Preserve any existing service,
-owner and project data. For a new service, in the VPS repo run
-npx tinydept deploy --check and resolve blockers. Then run
-npx tinydept deploy --pair yourself. Use Tiny Dept. 0.7.2
-or later. Never fall back to an install that prints secrets.
+owner and project data. Use Tiny Dept. 0.8.1 or later.
+For a new service, confirm the execution mode with me.
+For one owner on a dedicated account and fresh checkout,
+explain host file access and disabled team keys, then use
+npx tinydept deploy --native --check and, once ready,
+npx tinydept deploy --native --pair. Skip Docker.
+For shared workers, check Docker, run npx tinydept deploy --check
+and resolve blockers before npx tinydept deploy --pair.
+Leave missing coding CLIs and GitHub CLI for me to install
+in the wizard. Never fall back to printing secrets.
 
 Set up a private SSH tunnel with matching loopback ports
 or use my configured protected HTTPS origin. Send me the
@@ -111,15 +118,17 @@ Don't start tasks, enable triggers or publish.
 
 ## Quick start
 
-**Running on a VPS?** Have your agent run `npx tinydept deploy --pair` in a trusted checkout on the server. Approve your browser over SSH and choose your passphrase privately. The [self-hosting guide](https://tinydept.dev/docs/self-hosting) covers secure sign-in, Docker workers, automatic startup and team access.
+**No Claude Code or Codex installed?** On a personal VPS, [install your first coding tool in the browser](https://tinydept.dev/docs/self-hosting#install-your-first-coding-tool) after pairing. On your computer, choose **Local** in **Agents**. Select **Install & sign in**, install either tool, then sign in with your subscription. Set **Review agents** to **Same as primary** to use one account throughout.
+
+**Running on a VPS?** Use `npx tinydept deploy --native --pair` for a new owner-only server without Docker. Agents run as the service user. For a shared service, use `npx tinydept deploy --pair` with Docker. Approve your browser over SSH and choose your passphrase privately. The [self-hosting guide](https://tinydept.dev/docs/self-hosting) covers secure sign-in, Docker workers, automatic startup and team access.
 
 **Want to try it first?** [Run Tiny Dept. in a practice repository](https://tinydept.dev/docs/quickstart). You’ll take one failing check through two approvals and apply the resulting patch. No GitHub remote or Docker setup is needed. Your coding CLI will use your plan.
 
-On **macOS or Linux**, use Node.js 24 or newer, npm, Git, and tar. Install **Claude Code** or **Codex**. You can use either one for the whole pipeline or choose a different provider for each stage.
+On **macOS or Linux**, use Node.js 24 or newer, npm, Git, and tar. The [setup wizard](https://tinydept.dev/docs/setup#install-and-sign-in) can install **Codex**, **Claude Code** and **GitHub CLI**. Use one coding provider for the whole pipeline or mix Codex and Claude Code across stages.
 
 1. Open a terminal in a repository you trust. Commit the changes you want agents to see.
 2. Run `npx tinydept`. Check the project and branch in the browser. Keep the terminal open while the factory runs.
-3. Choose **Local**, check **CLI sign-ins**, and select **Factory loop**.
+3. Use **Connect GitHub** if you want issue or PR access. Under **Agents**, choose **Local**. Open **Install & sign in** or **CLI sign-ins**, connect a coding account, then select **Factory loop**.
 4. In **Capabilities**, a detected npm test script can enable [required Docker tests](https://tinydept.dev/docs/verification#require-tests-on-every-patch). Prepare the test image or turn this off and run the checks yourself.
 5. In **Permissions**, keep the approval steps. Turn off **Allow owner-approved draft pull requests** for a local patch. Select **Start factory**, then **New run**. Describe a small change and how to check it. Attach a screenshot or brief if useful.
 

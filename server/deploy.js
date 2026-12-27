@@ -16,7 +16,14 @@ import { homedir, userInfo } from 'node:os'
 import { createInterface } from 'node:readline/promises'
 import { setTimeout as delay } from 'node:timers/promises'
 import { issueKey } from './auth.js'
-import { deployment, privateFile, savePrivate, serverConfig, controlRequest } from './deployment.js'
+import {
+  deployment,
+  privateFile,
+  savePrivate,
+  serverConfig,
+  controlRequest,
+  configureRunner,
+} from './deployment.js'
 import { initFolder } from './project-folder.js'
 import { currentVersion } from './releases.js'
 
@@ -55,7 +62,8 @@ export function checkOrigin(origin) {
   return origin
 }
 
-function connectInfo({ origin, port }) {
+function connectInfo({ origin, port, native }) {
+  if (native) console.log('Agents · Native · owner only · runs as the service user')
   console.log('Dashboard · ' + (origin || 'http://127.0.0.1:' + port))
   if (origin)
     console.log(
@@ -89,12 +97,13 @@ function resetOwner(paths) {
   )
 }
 
-function dependencies() {
+function dependencies(native) {
   const checks = [
     ['Git', available('git', '--version')],
     ['tar', available('tar', '--version')],
-    ['Docker engine', available('docker', 'version', '--format', '{{.Server.Version}}')],
   ]
+  if (!native)
+    checks.push(['Docker engine', available('docker', 'version', '--format', '{{.Server.Version}}')])
   for (const [name, version] of checks)
     console.log(
       (version ? '✓ ' : '× ') +
@@ -102,12 +111,14 @@ function dependencies() {
         (version ? ' · ' + String(version).split('\n')[0] : ' unavailable'),
     )
   console.log(
-    available('gh', '--version') ? '✓ GitHub CLI installed' : '· Install gh for GitHub issues and PRs.',
+    available('gh', '--version')
+      ? '✓ GitHub CLI installed'
+      : '· GitHub CLI is optional. Install it in the setup wizard.',
   )
   return checks.filter(([, v]) => !v).map(([name]) => name)
 }
 async function prepareHost(opts) {
-  const missing = dependencies()
+  const missing = dependencies(opts.native)
   if (missing.length && !opts.check && process.platform === 'linux' && existsSync('/usr/bin/apt-get')) {
     const packages = []
     if (missing.includes('Git')) packages.push('git')
@@ -124,9 +135,11 @@ async function prepareHost(opts) {
       live('sudo', '/usr/bin/apt-get', 'update')
       live('sudo', '/usr/bin/apt-get', 'install', '-y', ...packages)
       if (packages.includes('docker.io')) live('sudo', 'systemctl', 'enable', '--now', 'docker')
-      if (!dependencies().length) return
+      if (!dependencies(opts.native).length) return
     }
   }
+  if (opts.native && missing.length)
+    throw Error('Install the missing tools first. ' + missing.join(', '))
   if (missing.includes('Docker engine') && available('docker', '--version'))
     throw Error(
       'This account cannot reach Docker. Start Docker or configure rootless Docker. On a dedicated VPS, a trusted administrator can grant root-equivalent access with sudo usermod -aG docker "$USER". Reconnect after the user manager restarts, then run deploy again.',
@@ -262,6 +275,7 @@ async function prepareService(opts) {
   // Some minimal Debian images provide a user manager without a session
   // bus. The installed unit also checks Docker on every boot in its own context.
   if (
+    !opts.native &&
     existsSync('/run/user/' + process.getuid() + '/bus') &&
     !available(
       'systemd-run',
@@ -322,10 +336,14 @@ async function ready(paths, config) {
 export function configureServer(paths, config) {
   if (!privateFile(paths.accounts) || !privateFile(join(paths.dir, 'credentials.key')))
     throw Error('Restore the server account file and credentials key from backup.')
-  process.env.TINYDEPT_SERVER_DIR = paths.dir
+  configureRunner(paths, config)
+  if (config.native) {
+    for (const dir of [process.env.CODEX_HOME, process.env.CLAUDE_CONFIG_DIR]) {
+      if (!privateFile(dir, true)) mkdirSync(dir, { mode: 0o700 })
+    }
+  }
   process.env.FOUNDRY_ACCOUNTS = paths.accounts
   process.env.FOUNDRY_ORIGIN = checkOrigin(config.origin)
-  process.env.FOUNDRY_WORKER_IMAGE = config.image
 }
 
 // deploy serve is the installed systemd entry point. It never provisions,
@@ -336,6 +354,7 @@ export async function deploy({ root, pkg, marker, opts, words, choosePort }) {
   if (
     action &&
     (opts.check ||
+      opts.native ||
       opts.foreground ||
       opts.pair ||
       opts.port ||
@@ -397,7 +416,7 @@ export async function deploy({ root, pkg, marker, opts, words, choosePort }) {
     if (!old) throw Error('No server configured in this project. Run npx tinydept deploy first.')
     if (action === 'serve') {
       configureServer(paths, old)
-      if (!available('docker', 'image', 'inspect', old.image, '--format', '{{.Id}}'))
+      if (!old.native && !available('docker', 'image', 'inspect', old.image, '--format', '{{.Id}}'))
         throw Error(
           'The service cannot access its Docker worker. Check the service user’s Docker access or stop and redeploy to rebuild the image.',
         )
@@ -449,6 +468,13 @@ export async function deploy({ root, pkg, marker, opts, words, choosePort }) {
       'A service already exists. Run npx tinydept deploy status first. Use deploy pair only to replace the owner credential.',
     )
   if (process.getuid() === 0) throw Error('Use a dedicated non-root login for the Tiny Dept. service.')
+  if (opts.native && old && !old.native)
+    throw Error('This service uses Docker. Use a fresh checkout for an owner-only native deployment.')
+  opts.native = old ? old.native === true : !!opts.native
+  if (opts.native && !old && existsSync(join(dirname(marker), 'foundry.sqlite')))
+    throw Error(
+      'Use a fresh checkout for a native service. Existing workspace permissions and jobs must stay isolated.',
+    )
   if (opts.origin !== undefined && opts.ssh) throw Error('Choose --origin or --ssh.')
   const origin = checkOrigin(opts.ssh ? '' : (opts.origin ?? old?.origin ?? ''))
   const port = Number(opts.port || old?.port || 4173)
@@ -472,10 +498,14 @@ export async function deploy({ root, pkg, marker, opts, words, choosePort }) {
     throw Error('Stop the existing dashboard before deploying this checkout.')
   }
   if (!opts.check) await choosePort(port)
+  if (opts.native)
+    console.log(
+      'Native agents run as the service user. Use a dedicated account and trusted project. Team access is disabled.',
+    )
   await prepareHost(opts)
   if (service) await prepareService(opts)
-  const image = prepareWorker(pkg, opts)
-  if (service || opts.check || opts['install-deps']) {
+  const image = opts.native ? undefined : prepareWorker(pkg, opts)
+  if (!opts.native && (service || opts.check || opts['install-deps'])) {
     const { preparePreviews } = await import('./browser-setup.js')
     try {
       const ready = await preparePreviews({
@@ -502,7 +532,7 @@ export async function deploy({ root, pkg, marker, opts, words, choosePort }) {
   if (realpathSync(paths.dir) !== paths.dir)
     throw Error('Use a private service directory without symlinks.')
   initFolder(root)
-  const config = { root, origin, port, image, service, version: currentVersion }
+  const config = { root, origin, port, image, native: opts.native, service, version: currentVersion }
   let unit
   if (service) {
     const folder = join(homedir(), '.config/systemd/user')

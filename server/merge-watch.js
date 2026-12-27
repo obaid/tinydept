@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { readPull, event } from './github.js'
+import { readPull, event, githubCredentials } from './github.js'
 import { removeBlocker } from './blockers.js'
 
 const exec = promisify(execFile)
@@ -59,6 +59,7 @@ export async function checkMerges(f, r, save, read = readPull) {
     await git('check-ref-format', 'refs/heads/' + branch)
     const ref = 'refs/foundry/bases/' + r.id
     await git(
+      ...githubCredentials,
       'fetch',
       '--no-tags',
       '--no-write-fetch-head',

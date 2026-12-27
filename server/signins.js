@@ -5,11 +5,16 @@ import { stripVTControlCharacters } from 'node:util'
 import { binary, environment, probe, runnerStatus, workerProfile } from './cli.js'
 import { dockerLogin, dispose } from './isolation.js'
 import { cli } from './schema.js'
+import { enableTools, githubLoginArgs, githubLoginEnv, installRoutes } from './cli-install.js'
 
 // Only publish the official CLI's browser challenge, never its terminal stream.
 export function challenge(provider, stdout) {
   const text = stripVTControlCharacters(stdout)
-  if (provider === 'codex') {
+  if (provider === 'github') {
+    const url = 'https://github.com/login/device'
+    const code = text.match(/one-time code(?:\s*:\s*| \()([A-Z0-9]{4}-[A-Z0-9]{4})(?:\)|\s)/i)?.[1]
+    if (code && text.split(/\s+/).includes(url)) return { url, code }
+  } else if (provider === 'codex') {
     const url = 'https://auth.openai.com/codex/device'
     const code = text.match(/^\s*([A-Z0-9]{4,5}-[A-Z0-9]{4,5})[ \t]*\r?\n/m)?.[1]
     if (code && text.split(/\s+/).includes(url)) return { url, code }
@@ -19,9 +24,11 @@ export function challenge(provider, stdout) {
   }
 }
 
-export function signInRoutes(app) {
+export function signInRoutes(app, project) {
   const flows = new Map()
   const path = '/api/workspaces/:wid/sign-ins'
+  const signingIn = () => [...flows.values()].some((flow) => !flow.done)
+  const installing = installRoutes(app, project, signingIn)
   function end(flow, state, message) {
     if (flow.done) return
     flow.done = true
@@ -40,20 +47,48 @@ export function signInRoutes(app) {
   }
   async function launch(flow) {
     const { provider, profile } = flow
+    const github = provider === 'github'
     const verify = async () => {
       clearTimeout(flow.startup)
       flow.view = { state: 'verifying' }
+      if (github) {
+        enableTools()
+        const login = await project.refreshTools()
+        if (login) end(flow, 'connected', 'GitHub · @' + login)
+        else
+          end(
+            flow,
+            'failed',
+            'GitHub could not verify your account. Check the connection and try again.',
+          )
+        return
+      }
       const result = (await runnerStatus(true, profile))[provider]
       if (result.ready) end(flow, 'connected', result.account)
       else end(flow, 'failed', 'The CLI could not confirm a subscription login. Start again.')
     }
-    const status = await probe(provider, profile)
+    if (github) {
+      if (await project.refreshTools()) return verify()
+      if (process.env.GH_TOKEN || process.env.GITHUB_TOKEN)
+        return end(
+          flow,
+          'failed',
+          'This server has a GitHub token override. Check its configuration first.',
+        )
+    } else {
+      const status = await probe(provider, profile)
+      if (status.ready) return verify()
+      if (status.message !== 'Account login required') return end(flow, 'failed', status.message)
+    }
     if (flow.done) return
-    if (status.ready) return verify()
-    if (status.message !== 'Account login required') return end(flow, 'failed', status.message)
     const fail = () => end(flow, 'failed', 'Sign-in stopped. Check your connection and try again.')
     let child
-    if (profile) {
+    if (github) {
+      const env = await githubLoginEnv()
+      const args = await githubLoginArgs(env)
+      if (flow.done) return
+      child = spawn('gh', args, { cwd: homedir(), env })
+    } else if (profile) {
       flow.container = 'foundry-login-' + flow.id
       child = spawn('docker', dockerLogin(profile, provider, flow.container))
     } else {
@@ -69,9 +104,8 @@ export function signInRoutes(app) {
     flow.child = child
     child.once('error', fail)
     child.stdin.on('error', fail)
-    child.stderr.resume()
     let stdout = ''
-    child.stdout.setEncoding('utf8').on('data', (chunk) => {
+    function collect(chunk) {
       if (flow.view.state !== 'starting') return
       stdout += chunk
       if (stdout.length > 16384) return fail()
@@ -81,7 +115,9 @@ export function signInRoutes(app) {
         clearTimeout(flow.startup)
         flow.view = { state: 'waiting', ...prompt }
       }
-    })
+    }
+    child.stdout.setEncoding('utf8').on('data', collect)
+    child.stderr.setEncoding('utf8').on('data', collect)
     child.once('close', (code) => {
       if (flow.done) return
       if (code !== 0) return fail()
@@ -96,7 +132,10 @@ export function signInRoutes(app) {
     next()
   })
   app.post(path, (req, res) => {
-    const provider = cli.parse(req.body?.provider)
+    if (installing()) return res.status(409).json({ error: 'Wait for installation to finish.' })
+    const provider = req.body?.provider === 'github' ? 'github' : cli.parse(req.body?.provider)
+    if (provider === 'github' && (!project || req.workspace.id !== 'default'))
+      return res.status(403).json({ error: 'GitHub sign-in requires a project.' })
     const workspace = req.workspace.id
     const running = [...flows.values()].filter((f) => !f.done)
     if (running.some((f) => f.workspace === workspace && f.provider === provider))
@@ -161,6 +200,6 @@ export function signInRoutes(app) {
   const stop = () => {
     for (const f of flows.values()) cancel(f)
   }
-  stop.busy = () => [...flows.values()].some((flow) => !flow.done)
+  stop.busy = () => signingIn() || installing()
   return stop
 }

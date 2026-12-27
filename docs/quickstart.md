@@ -4,7 +4,7 @@ Try Tiny Dept. on a small local repository without connecting a GitHub remote. Y
 
 ## Create a practice repository
 
-Use a macOS or Linux terminal with Node.js 24, npm, Git, tar and either Claude Code or Codex installed. Check the [setup guide](setup.md) if you need help signing in. This creates a separate repository in a new folder. The Git identity below applies only to the initial commit.
+Use a macOS or Linux terminal with Node.js 24, npm, Git and tar. You can install Claude Code or Codex during setup. Check the [setup guide](setup.md) if you need help signing in. This creates a separate repository in a new folder. The Git identity below applies only to the initial commit.
 
 ```sh
 practice="$(mktemp -d "$HOME/foundry-practice.XXXXXXXX")" &&
@@ -40,7 +40,7 @@ npx tinydept
 Leave this terminal running. Follow the printed address if the browser didn’t open.
 
 1. **Project** — Name the factory **Practice** and confirm the folder matches the path printed by `pwd`.
-2. **Agents** — Choose **Local**. Use **CLI sign-ins** if needed. Select a connected **Primary agent** and let **Review agents** use the same CLI.
+2. **Agents** — Choose **Local**. Use **Install & sign in** or **CLI sign-ins** if needed. Select a connected **Primary agent** and let **Review agents** use the same CLI.
 3. **Pipeline** — Choose **Factory loop**.
 4. **Capabilities** — Keep the built-in Git tools. No external connections are needed.
 5. **Permissions** — Keep both approval switches on. Confirm **Patch only**, then select **Start factory**.

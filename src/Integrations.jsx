@@ -71,7 +71,7 @@ export function Integrations() {
   )
 }
 export function Connection({ kind }) {
-  const { f, root, busy, perform, close } = useApp()
+  const { f, root, busy, perform, close, open } = useApp()
   const c = f.integrations?.[kind]
   const [edit, setEdit] = useState(!c?.id)
   const [token, setToken] = useState('')
@@ -189,6 +189,16 @@ export function Connection({ kind }) {
                   : 'Stored in your operating system’s credential store for this project.'}
               </p>
             </>
+          ) : github && root.project ? (
+            root.project.login ? (
+              <p>GitHub CLI · @{root.project.login}</p>
+            ) : root.actor.owner ? (
+              <button className="btn" type="button" onClick={() => open('Local runner', 'github')}>
+                Connect GitHub <ArrowUpRight />
+              </button>
+            ) : (
+              <p>Ask the project owner to connect GitHub.</p>
+            )
           ) : (
             <p>
               {github

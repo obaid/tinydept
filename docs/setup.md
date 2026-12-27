@@ -2,11 +2,13 @@
 
 Start in a Git project you trust. Your first milestone is a dashboard that points at the right repository and shows a connected coding account. You can get there without opening a pull request.
 
+**Starting without Claude Code or Codex?** Run `npx tinydept` in your trusted project on this computer. A missing CLI in `doctor` is expected. In **Agents**, choose **Local → Install & sign in** to [install one provider](#install-and-sign-in). If the project lives on a VPS, use the [server setup steps](self-hosting.md#native-agents-for-one-owner) instead.
+
 Prefer a guided install? [Copy the local setup prompt](agent-setup.md#local-setup) for Claude Code, Codex or another terminal agent.
 
 ## Prepare your machine
 
-Use macOS or Linux with Git, tar, Node.js 24 and npm. For local runs, install Claude Code or Codex. For GitHub delivery, sign in with the GitHub CLI and check that you can push to the intended repository. Local coding can run without Docker. Isolated agents, mandatory test commands and previews require Docker. For a first run without Docker, [try the practice project](quickstart.md).
+Use macOS or Linux with Git, tar, Node.js 24 and npm. The wizard can install Codex, Claude Code and GitHub CLI for you. For GitHub delivery, check that you can push to the intended repository. Local coding can run without Docker. Isolated agents, mandatory test commands and previews require Docker. For a first run without Docker, [try the practice project](quickstart.md).
 
 Check your terminal before setup.
 
@@ -17,9 +19,9 @@ git --version
 tar --version
 ```
 
-For Codex, run `codex --version` and `codex login status`. For Claude Code, run `claude --version` and `claude auth status`. Only the providers you select need a working sign-in. You can complete it in the dashboard. Restart the launcher after changing your shell’s PATH.
+Already signed in on this machine? Tiny Dept. checks existing tools first. Only the providers you select need a working sign-in.
 
-Run Tiny Dept. with `npx`. The first time, npm may ask to download `tinydept`. For Docker agents, start Docker and run `npx tinydept build-worker` once. The worker image and the [preview image](verification.md) serve different purposes.
+Run Tiny Dept. with `npx`. The first time, npm may ask to download `tinydept`. For Docker agents, start Docker and choose **Install Docker worker** in the wizard or run `npx tinydept build-worker` once. The worker image and the [preview image](verification.md) serve different purposes.
 
 ## Start from the project
 
@@ -61,12 +63,25 @@ For a manual upgrade, finish active work, stop the dashboard with Ctrl+C and run
 Use the buttons on the monitor bezel to turn on sound or pause the animations. Sound starts off. Setup respects your device’s reduced motion preference. Use **Back** or a completed tab to revisit a step without losing your choices.
 
 1. **Project** — Check the folder, branch, GitHub repository and account. Stop if the repository points to the wrong organization.
-2. **Agents** — Choose **Local** to use your machine’s CLI sessions or **Docker** for separate profiles. Open **CLI sign-ins** and finish the provider's sign-in. Check the account shown beside each provider you intend to use. Docker needs its own sign-in even if local sign-in works.
+2. **Agents** — On a local dashboard, choose **Local** for tools on this machine or **Docker** for separate profiles. A managed server shows the mode you chose at deployment. Open **Install & sign in** or **CLI sign-ins** and [connect your accounts](#install-and-sign-in). Check the account shown beside each provider you intend to use. Docker needs its own sign-in even if local sign-in works.
 3. **Pipeline** — Choose **Factory loop** for the guided example. **Code change** is a shorter starting point. For **Build your own** or one of the five focused blueprints, follow [Design a custom pipeline](#design-a-custom-pipeline) below in place of steps 4 and 5. If the project already has a shared loop, review its settings instead.
-4. **Capabilities** — Include project instructions and skills you recognize. When a test script is detected, **Require npm test in Docker before review** starts enabled on the Factory loop and Code change starters. This requires an [offline test environment](verification.md#require-tests-on-every-patch) even with local agents. For a practice run without Docker, turn it off and run your checks manually.
+4. **Capabilities** — Include project instructions and skills you recognize. For local dashboards and Docker services, when a test script is detected, **Require npm test in Docker before review** starts enabled on the Factory loop and Code change starters. This requires an [offline test environment](verification.md#require-tests-on-every-patch) even with local agents. For a practice run without Docker, turn it off and run your checks manually.
 5. **Permissions** — Keep both review gates on. For a GitHub origin, turn off **Allow owner-approved draft pull requests** to keep the first patch local. Confirm **Patch only**. Leave draft delivery enabled if testing [merge dependencies](dependencies.md). Select **Start factory** to open the dashboard.
 
 Check **Agents** to confirm who plans, edits and reviews. Each provider uses its own signed-in account. Subscription limits and extra usage settings still apply. Keep credentials out of tasks, files and instructions.
+
+## Install and sign in
+
+Only the project owner can install tools or start a sign-in. Choose just the providers you plan to use. Keep the dialog open while you approve a sign-in. Only enter codes for requests you started yourself.
+
+1. **Project → Connect GitHub** is optional. Choose **Install GitHub CLI** if offered, then **Sign in to GitHub**. Copy the device code, select **Open GitHub** and approve on GitHub.com. Check the returned username. Repository permissions and the GitHub origin still determine which issues and draft PRs you can work on.
+2. **Agents → Install & sign in** opens the tool list. If the tools are already installed, the button says **CLI sign-ins**. Choose **Install Codex** or **Install Claude Code**. The download, integrity check and version check run on the machine hosting the dashboard. You can reopen the dialog to see installation progress.
+3. **Docker** uses a separate coding profile. Start Docker first and choose **Install Docker worker** if offered. A managed Docker deployment builds the worker with both coding CLIs. For a [native VPS](self-hosting.md#native-agents-for-one-owner), install the coding tools directly in the wizard. GitHub CLI runs on the host.
+4. **Codex** — Select **Sign in to Codex**, copy the code and select **Open OpenAI**. Approve with your ChatGPT account. Your account or organization must allow device authorization.
+5. **Claude Code** — Select **Sign in to Claude Code** and **Open Claude**. Approve with your Claude subscription. If Claude displays a one-time code, paste it into the wizard and choose **Continue**.
+6. Confirm **Signed in** for each provider you want. If you installed one tool, close the dialog, select it as **Primary agent** and leave **Review agents** on **Same as primary**. The unused provider can stay at **Install needed**. Connect both if your pipeline uses both. Reopen **CLI sign-ins** from the dashboard to reconnect later.
+
+On supported x64 and ARM64 Linux and macOS hosts, Tiny Dept. downloads pinned official releases and verifies their checksums. Private installs live in `~/.local/share/tinydept/tools/` locally or the service’s private directory on a managed VPS. They do not change your shell PATH or replace system installations. Check versions in **CLI sign-ins**. GitHub CLI uses the host credential store when available and may store its login in a private file on headless servers. Keep backups private. A GitHub CLI login applies to GitHub.com. Fine-grained tokens and GitHub Apps are separate [integration settings](integrations.md#connect-github).
 
 ## Choose a dashboard theme
 
@@ -78,14 +93,14 @@ Already working in another terminal? You can ask Claude Code or Codex to check w
 
 Finish setup with `npx tinydept` and keep that terminal running. Use the same release for the dashboard and the MCP command. In **Settings → Project MCP server**, keep **Suggest** for Inbox approvals or choose **Observe** for read-only access. Tiny Dept.'s own stage agents get their tools automatically. For other sessions, configure each client once from the repository root. Initializing a factory leaves your client configuration alone.
 
-**Already connected?** If your client still runs `@obaidahmed/foundry` or `dev-factory`, edit the existing `factory` entry in `.mcp.json` or `.codex/config.toml`. Keep the command as `npx` and set its arguments to `["--yes", "tinydept@0.8.0", "mcp"]`. Restart the client and check the tools below. A version pin keeps using that release until you change it.
+**Already connected?** If your client still runs `@obaidahmed/foundry` or `dev-factory`, edit the existing `factory` entry in `.mcp.json` or `.codex/config.toml`. Keep the command as `npx` and set its arguments to `["--yes", "tinydept@0.8.1", "mcp"]`. Restart the client and check the tools below. A version pin keeps using that release until you change it.
 
 ### Claude Code
 
 From the project root, run this once to add the server to the project's `.mcp.json` file.
 
 ```sh
-claude mcp add --transport stdio --scope project factory -- npx --yes tinydept@0.8.0 mcp
+claude mcp add --transport stdio --scope project factory -- npx --yes tinydept@0.8.1 mcp
 claude mcp get factory
 ```
 
@@ -98,7 +113,7 @@ Add the following table to `.codex/config.toml` under the repository root. Creat
 ```toml
 [mcp_servers.factory]
 command = "npx"
-args = ["--yes", "tinydept@0.8.0", "mcp"]
+args = ["--yes", "tinydept@0.8.1", "mcp"]
 ```
 
 Start Codex in this repository. Project configuration applies only to trusted projects. Review the repository and the command before trusting them. Run `codex mcp get factory` from the same folder to check the entry.
@@ -119,7 +134,7 @@ Look in **Inbox → Approvals** for a proposal from **External MCP client**. Rev
 
 - If the dashboard restarts, reconnect the server or restart the client. If the tools are missing, check that the dashboard is running, access is enabled and your session loaded the project configuration. Run `npx tinydept status` from the same directory to verify the target.
 - Linked worktrees can reach the main checkout's factory when the client configuration is available there. Run the client inside the worktree so the launcher can find the project. A separate clone needs its own running dashboard.
-- The examples pin the MCP launcher to 0.8.0. Update the pin deliberately when upgrading. Share reviewed `.mcp.json` and `.codex/config.toml` entries if the team wants the same setup. Keep secrets and `.tinydept/.local/` private. Each teammate connects to their own local history.
+- The examples pin the MCP launcher to 0.8.1. Update the pin deliberately when upgrading. Share reviewed `.mcp.json` and `.codex/config.toml` entries if the team wants the same setup. Keep secrets and `.tinydept/.local/` private. Each teammate connects to their own local history.
 
 See [reviewing follow-ups](review.md) for approval rules and limits.
 
@@ -180,7 +195,7 @@ Ready to try it? [Create a small first run](first-run.md).
 
 ## Bring new GitHub issues into the Inbox
 
-From a checkout with a GitHub.com origin, run `gh auth status` to check your GitHub CLI account. Use `gh auth login` if necessary. Start `npx tinydept` as usual.
+Start `npx tinydept` in a checkout with a GitHub.com origin. Verify the username in **CLI sign-ins** or [connect GitHub](#install-and-sign-in).
 
 1. Open **Automations → New automation** and choose **GitHub issues · Local polling** as the trigger. Confirm the detected repository.
 2. Choose a check every minute, every 5 or 15 minutes, or hourly. Under **Issues to pick up**, choose **All issues** or [select specific GitHub labels](automations.md#choose-github-labels). Add optional instructions and save.

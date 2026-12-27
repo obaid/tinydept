@@ -12,7 +12,8 @@ Use https://tinydept.dev/docs/setup.md for guidance.
 
 Check the trusted repo, branch, commit and local edits.
 Check macOS or Linux, Node 24+, npm, Git and tar.
-Find Claude Code or Codex. Run npx tinydept doctor.
+Run npx tinydept doctor. Leave missing coding tools
+and GitHub CLI for me to install in the wizard.
 Confirm the target path, especially in a worktree.
 Ask before installing tools, initializing Git, migrating
 .factory or changing any existing settings.
@@ -31,7 +32,7 @@ and how to reopen it. Don't commit, start tasks,
 enable triggers or publish.
 ```
 
-**When the dashboard opens**, check the project folder. In **Agents → CLI sign-ins**, complete the provider login yourself. Follow [the five setup screens](setup.md#walk-through-setup). If the dashboard is already configured, check **Agents** and leave your saved blueprint in place. Tell your agent when you're done.
+**When the dashboard opens**, check the project folder. Use **Connect GitHub** for repository access if needed. In **Agents**, [install and sign in](setup.md#install-and-sign-in) to the coding provider yourself. Follow [the five setup screens](setup.md#walk-through-setup). If the dashboard is already configured, check **Agents** and leave your saved blueprint in place. Tell your agent when you're done.
 
 ## VPS setup
 
@@ -42,15 +43,21 @@ Install Tiny Dept. on my existing Linux VPS for this project.
 Read https://tinydept.dev/docs/self-hosting.md first.
 Ask for the SSH alias, repo and path if missing. Use my
 authorized non-root SSH connection. Check the remote Git
-checkout and commit, Node 24+, npm, tar, Docker and systemd
-user services. Ask before privileged changes or spending.
+checkout and commit, Node 24+, npm, tar and systemd user
+services. Ask before privileged changes or spending.
 Keep ports private. Never request credentials or copy sessions.
 
 Run npx tinydept deploy list. Preserve any existing service,
-owner and project data. For a new service, in the VPS repo run
-npx tinydept deploy --check and resolve blockers. Then run
-npx tinydept deploy --pair yourself. Use Tiny Dept. 0.7.2
-or later. Never fall back to an install that prints secrets.
+owner and project data. Use Tiny Dept. 0.8.1 or later.
+For a new service, confirm the execution mode with me.
+For one owner on a dedicated account and fresh checkout,
+explain host file access and disabled team keys, then use
+npx tinydept deploy --native --check and, once ready,
+npx tinydept deploy --native --pair. Skip Docker.
+For shared workers, check Docker, run npx tinydept deploy --check
+and resolve blockers before npx tinydept deploy --pair.
+Leave missing coding CLIs and GitHub CLI for me to install
+in the wizard. Never fall back to printing secrets.
 
 Set up a private SSH tunnel with matching loopback ports
 or use my configured protected HTTPS origin. Send me the
@@ -67,7 +74,7 @@ Report readiness, blockers and how to reconnect.
 Don't start tasks, enable triggers or publish.
 ```
 
-**Your part takes place in your browser.** Open the agent’s `/pair` link. Choose **Get pairing code** and send just that short code to your agent in the same private conversation. Keep the tab open. After approval, enter and confirm a new passphrase privately. Save it in your password manager. Finish provider sign-in in **Agents → CLI sign-ins** and tell the agent you're done. Never send your passphrase, SSH key, access key or provider codes to the agent.
+**Your part takes place in your browser.** Open the agent’s `/pair` link. Choose **Get pairing code** and send just that short code to your agent in the same private conversation. Keep the tab open. After approval, enter and confirm a new passphrase privately. Save it in your password manager. [Connect GitHub and your coding providers](setup.md#install-and-sign-in) in setup and tell the agent you're done. Never send your passphrase, SSH key, access key or provider codes to the agent.
 
 [See the pairing steps](self-hosting.md#pair-your-browser) if the code expires. Already have an owner key? You can keep it or [switch to a passphrase](self-hosting.md#change-your-owner-passphrase) after signing in.
 

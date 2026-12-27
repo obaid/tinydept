@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process'
 import { currentVersion, releases } from './releases.js'
+import { nativeServer } from './deployment.js'
 import { promisify } from 'node:util'
 import { randomUUID } from 'node:crypto'
 import { basename, join } from 'node:path'
@@ -33,21 +34,29 @@ function data(root, file) {
   } catch {}
   return {}
 }
+async function checkTools(root) {
+  const [login, docker] = await Promise.all([
+    cmd(root, 'gh', 'api', '--hostname', 'github.com', 'user', '--jq', '.login').catch(() => ''),
+    nativeServer()
+      ? ''
+      : cmd(
+          root,
+          'docker',
+          'image',
+          'inspect',
+          process.env.FOUNDRY_WORKER_IMAGE || 'foundry-worker:1',
+          '--format',
+          '{{.Id}}',
+        ).catch(() => ''),
+  ])
+  return { login: /^[a-zA-Z0-9-]{1,39}$/.test(login) ? login : '', docker: !!docker }
+}
 export async function discover(root) {
   const git = (...args) => cmd(root, 'git', ...args).catch(() => '')
-  const [head, branch, login, docker, info, changes] = await Promise.all([
+  const [head, branch, { login, docker }, info, changes] = await Promise.all([
     git('rev-parse', '--verify', 'HEAD'),
     git('branch', '--show-current'),
-    cmd(root, 'gh', 'api', 'user', '--jq', '.login').catch(() => ''),
-    cmd(
-      root,
-      'docker',
-      'image',
-      'inspect',
-      process.env.FOUNDRY_WORKER_IMAGE || 'foundry-worker:1',
-      '--format',
-      '{{.Id}}',
-    ).catch(() => ''),
+    checkTools(root),
     inspect(root).catch(() => ({})),
     git('status', '--porcelain', '--untracked-files=no'),
   ])
@@ -164,6 +173,7 @@ export async function projectMode(app, db, root, updateState) {
     }),
   )
   app.post('/api/project/runner', (req, res) => {
+    if (nativeServer()) throw Error('This service uses native agents. Runner selection is locked.')
     if (!req.actor.owner || db.factories.length)
       throw Error('Runner selection is only available during setup.')
     const isolated = z.boolean().parse(req.body.isolated)
@@ -262,7 +272,11 @@ export async function projectMode(app, db, root, updateState) {
           c.agents[1].gate = z.boolean().parse(body.spec)
           c.agents[3].gate = z.boolean().parse(body.review)
         }
-        if (!editable && info.scripts.includes('test') && body.verification !== false)
+        if (
+          !editable &&
+          info.scripts.includes('test') &&
+          (nativeServer() ? body.verification === true : body.verification !== false)
+        )
           c.verification = { command: 'npm test', cycles: 2, browser: false }
         value = definition.parse({ version: 1, config: c, name: body.name, delivery: body.delivery })
         shared = { value, text: write(root, value, undefined) }
@@ -289,6 +303,10 @@ export async function projectMode(app, db, root, updateState) {
   return {
     ...info,
     summary,
+    async refreshTools() {
+      Object.assign(info, await checkTools(root))
+      return info.login
+    },
     update(f, name, config, delivery = f.deliveryMode) {
       const value = definition.parse({ version: 1, name, config, delivery })
       shared = { value, text: write(root, value, shared.text) }

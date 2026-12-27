@@ -1,5 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Copy, SpinnerGap, TerminalWindow } from '@phosphor-icons/react'
+import {
+  ArrowUpRight,
+  Copy,
+  SpinnerGap,
+  TerminalWindow,
+  GithubLogo,
+  DownloadSimple,
+  CheckCircle,
+} from '@phosphor-icons/react'
 import { api, useApp } from './common'
 
 function Challenge({ provider, stop }) {
@@ -8,6 +16,7 @@ function Challenge({ provider, stop }) {
   const [sending, send] = useState(false)
   const endpoint = useRef()
   const claude = provider === 'claude'
+  const service = claude ? 'Claude' : provider === 'github' ? 'GitHub' : 'OpenAI'
   useEffect(() => {
     let alive = true,
       timer
@@ -77,7 +86,9 @@ function Challenge({ provider, stop }) {
           <p>
             {claude
               ? 'Approve the sign-in in your browser. If Claude displays a one-time code, paste it below.'
-              : 'Enter this device code on OpenAI’s page. Only use a code for a sign-in you started here.'}
+              : 'Enter this device code on ' +
+                service +
+                '’s page. Only use a code for a sign-in you started here.'}
           </p>
           {!claude && (
             <div className="deviceCode between">
@@ -97,7 +108,7 @@ function Challenge({ provider, stop }) {
             </div>
           )}
           <a href={prompt.url} className="btn primary" target="_blank" rel="noopener noreferrer">
-            {claude ? 'Open Claude' : 'Open OpenAI'} <ArrowUpRight />
+            Open {service} <ArrowUpRight />
           </a>
           {claude ? (
             <form className="codeEntry" onSubmit={submit}>
@@ -119,7 +130,8 @@ function Challenge({ provider, stop }) {
             </form>
           ) : (
             <p role="status">
-              <SpinnerGap className="spin" /> Waiting for ChatGPT approval…
+              <SpinnerGap className="spin" /> Waiting for {service === 'OpenAI' ? 'ChatGPT' : service}{' '}
+              approval…
             </p>
           )}
         </>
@@ -140,77 +152,214 @@ function Challenge({ provider, stop }) {
   )
 }
 
-export function Signins() {
-  const { root, f, busy, perform } = useApp()
+export function Signins({ githubOnly = false }) {
+  const { root, f, refresh, notify } = useApp()
   const [active, setActive] = useState(null)
+  const [tools, setTools] = useState(null)
+  const [job, setJob] = useState(null)
+  const [revision, rerun] = useState(0)
+  const [checking, setChecking] = useState(false)
   const workspace = root.workspaces.find((w) => w.id === f.workspace)
   const docker = workspace?.isolated
+  const manage = root.actor.owner && root.project && f.workspace === 'default'
+  const path = 'workspaces/' + f.workspace + '/cli-tools'
+  const locked = checking || job?.running
+  const install = async (provider) => {
+    setChecking(true)
+    try {
+      const result = await api(path, { provider })
+      setJob(result.job)
+      rerun((n) => n + 1)
+    } catch (e) {
+      setChecking(false)
+      notify(e.message, true)
+    }
+  }
+  useEffect(() => {
+    if (!manage) return
+    let alive = true,
+      timer
+    async function check(progress) {
+      try {
+        const result = await api(path + (progress ? '?progress=1' : ''))
+        if (!alive) return
+        setJob(result.job)
+        if (result.job?.running) {
+          timer = setTimeout(() => check(true), 800)
+        } else if (progress) {
+          if (alive) await check(false)
+        } else {
+          setTools(result.tools)
+          setChecking(false)
+          if (revision || result.job) await refresh()
+        }
+      } catch (e) {
+        if (!alive) return
+        setJob(null)
+        setTools({})
+        setChecking(false)
+        notify(e.message, true)
+      }
+    }
+    check(false)
+    return () => {
+      alive = false
+      clearTimeout(timer)
+    }
+  }, [path, !!manage, docker, revision])
+  async function recheck() {
+    setChecking(true)
+    try {
+      await api('runners?workspace=' + f.workspace)
+      if (!manage) await refresh()
+      if (manage) rerun((n) => n + 1)
+      notify('Sign-ins refreshed')
+    } catch (e) {
+      notify(e.message, true)
+    } finally {
+      setChecking(false)
+    }
+  }
+  const accounts = { ...root.runners }
+  if (manage)
+    accounts.github = {
+      name: 'GitHub',
+      ready: !!root.project.login,
+      account: '@' + root.project.login,
+      message: tools?.github?.install ? 'CLI not installed' : 'Account login required',
+    }
   return (
     <>
       <div className="between">
         <div className="signInContext">
           <h3>{workspace?.name}</h3>
-          <span className="small">{docker ? 'Isolated Docker profile' : 'Local machine'}</span>
+          <span className="small">
+            {root.nativeServer
+              ? 'Native · This server'
+              : githubOnly
+                ? root.selfHosted
+                  ? 'Server account'
+                  : 'Local machine'
+                : docker
+                  ? 'Isolated Docker profile'
+                  : 'Local machine'}
+          </span>
         </div>
         {!active && (
-          <button
-            className="btn"
-            disabled={busy}
-            onClick={() =>
-              perform(
-                () => api('runners?workspace=' + f.workspace),
-                () => {},
-                'Sign-ins refreshed',
-              )
-            }
-          >
-            {busy ? 'Checking…' : 'Check again'}
+          <button className="btn" disabled={locked} onClick={recheck}>
+            {checking && !job?.running ? 'Checking…' : 'Check again'}
           </button>
         )}
       </div>
-      {Object.entries(root.runners).map(([key, r]) =>
-        active && active !== key ? null : (
-          <section className="panel pad signIn" key={key}>
+      {job?.running && (
+        <div className="toolProgress" role="status">
+          <SpinnerGap className="spin" />
+          <span>
+            {accounts[job.provider]?.name || 'Docker worker'} · {job.message}
+          </span>
+        </div>
+      )}
+      {job?.failed && !active && (
+        <p className="warning" role="alert">
+          {job.message}
+        </p>
+      )}
+      {!githubOnly && tools?.worker && !active && (
+        <section className="panel pad signIn">
+          <b>Docker worker</b>
+          <p>Build one image with both coding tools. Each uses its own sign-in.</p>
+          <button className="btn primary" disabled={locked} onClick={() => install('worker')}>
+            <DownloadSimple /> Install Docker worker
+          </button>
+        </section>
+      )}
+      {Object.entries(accounts).map(([key, r]) => {
+        const github = key === 'github'
+        const item = tools?.[key]
+        const version = item?.version
+        const name = github ? 'GitHub CLI' : r.name
+        const installing = job?.running && job.provider === key
+        if ((active && active !== key) || (!github && (githubOnly || (tools?.worker && !active))))
+          return null
+        const waiting = manage && !tools && !r.ready
+        return (
+          <section className="panel pad signIn" key={key} aria-label={name}>
             <div className="between">
               <b>
-                <TerminalWindow size={19} /> {r.name}
+                {github ? <GithubLogo size={19} /> : <TerminalWindow size={19} />} {name}
               </b>
-              <span className={'status ' + (r.ready ? 'Completed' : 'Waiting')}>
-                {r.ready ? 'Signed in' : active ? 'Sign-in' : 'Setup needed'}
-              </span>
+              {r.ready ? (
+                <span className="status Completed">
+                  <CheckCircle /> Signed in
+                </span>
+              ) : (
+                <small>
+                  {installing
+                    ? 'Installing…'
+                    : version
+                      ? 'v' + version
+                      : item?.install
+                        ? 'Not installed'
+                        : waiting
+                          ? 'Checking…'
+                          : 'Setup needed'}
+                </small>
+              )}
             </div>
             {active ? (
               <Challenge provider={key} stop={() => setActive(null)} />
             ) : r.ready ? (
               <p>
-                Using {r.account}
-                {docker ? ' in this workspace’s Docker profile.' : ' on this machine.'}
+                {version
+                  ? r.account + ' · v' + version
+                  : 'Using ' +
+                    r.account +
+                    (docker && !github ? ' in this workspace’s Docker profile.' : ' on this machine.')}
               </p>
             ) : !root.actor.owner ? (
               <p>Ask the runner owner to connect this CLI.</p>
+            ) : waiting ? null : item?.install ? (
+              <>
+                <p>
+                  {github
+                    ? 'Connect GitHub to import issues and open draft PRs.'
+                    : key === 'codex'
+                      ? 'Use your ChatGPT subscription.'
+                      : 'Use your Claude subscription.'}{' '}
+                  Installs v{item.install} for Tiny Dept. on{' '}
+                  {root.selfHosted ? 'this server' : 'this machine'}.
+                </p>
+                <button className="btn" disabled={locked} onClick={() => install(key)}>
+                  <DownloadSimple /> Install {name}
+                </button>
+              </>
             ) : r.message !== 'Account login required' ? (
               <p className="warning">{r.message}</p>
             ) : (
               <>
                 <p>
-                  {key === 'claude'
-                    ? 'Start Claude Code’s own sign-in with your Claude subscription.'
-                    : 'Connect Codex with ChatGPT using device authorization.'}
+                  {github
+                    ? 'Connect GitHub.com for issues and draft PRs. GitHub CLI uses the host credential store or a private file when no keyring is available.'
+                    : key === 'claude'
+                      ? 'Use your Claude subscription.'
+                      : 'Use your ChatGPT subscription.'}
                 </p>
-                <button className="btn" disabled={busy} onClick={() => setActive(key)}>
-                  {key === 'claude' ? 'Sign in to Claude Code' : 'Sign in to Codex'} <ArrowUpRight />
+                <button className="btn" disabled={locked} onClick={() => setActive(key)}>
+                  Sign in to {r.name} <ArrowUpRight />
                 </button>
               </>
             )}
           </section>
-        ),
-      )}
-      <p>
+        )
+      })}
+      <p className="small">
         {active
           ? 'Keep this dialog open while you approve access. Closing it cancels a pending sign-in.'
-          : docker
-            ? 'Each CLI saves its login in this workspace. Anyone allowed to run tasks here can use the connected account’s quota.'
-            : 'The CLI saves its login on this machine. Tiny Dept. checks the subscription before every call.'}
+          : githubOnly
+            ? 'GitHub sign-in is optional. You can connect later from CLI sign-ins.'
+            : docker
+              ? 'Coding sessions stay in this workspace. Anyone allowed to run tasks here can use the connected account’s quota.'
+              : 'Only connect the tools you plan to use. Tiny Dept. checks the subscription before each agent call.'}
       </p>
     </>
   )

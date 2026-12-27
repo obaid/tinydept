@@ -24,7 +24,7 @@ import {
   mentionsQuestions,
 } from './inbox.js'
 import { clarifies, scopeEnabled } from '../src/groups.js'
-import { gh, event, sync } from './github.js'
+import { gh, event, sync, githubCredentials } from './github.js'
 import { createHash } from 'node:crypto'
 import { spawn, execFile } from 'node:child_process'
 import { promisify } from 'node:util'
@@ -153,11 +153,14 @@ export async function publish(f, r, by, save, description) {
     if (!found) throw Error('The run branch already has another PR. Check GitHub before retrying.')
     link = found.html_url
   } else {
-    const remoteHead = (await git(folder, 'ls-remote', remote, 'refs/heads/' + branch)).split('\t')[0]
+    const remoteHead = (
+      await git(folder, ...githubCredentials, 'ls-remote', remote, 'refs/heads/' + branch)
+    ).split('\t')[0]
     if (remoteHead && remoteHead !== r.publishCommit) throw Error('The remote run branch has changed.')
     if (!remoteHead)
       await git(
         folder,
+        ...githubCredentials,
         'push',
         '--force-with-lease=refs/heads/' + branch + ':',
         remote,
