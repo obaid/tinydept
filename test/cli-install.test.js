@@ -72,7 +72,10 @@ test('owner-only installer refuses arbitrary packages, checks integrity before e
     bin,
     '#!/bin/sh\necho checked > "$HOME/executed"\necho gh version ' + spec.version + '\n',
   )
-  const data = execFileSync('/usr/bin/tar', ['-czf', '-', '-C', home, spec.exe])
+  // GNU tar invokes gzip externally. Keep the installer's deliberately empty PATH.
+  const data = execFileSync('/usr/bin/tar', ['-czf', '-', '-C', home, spec.exe], {
+    env: { PATH: '/usr/bin:/bin' },
+  })
   const nativeFetch = globalThis.fetch
   let count = 0
   t.mock.method(globalThis, 'fetch', async (url) => {
