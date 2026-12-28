@@ -133,9 +133,12 @@ async function exercise(page, url, plan, room) {
 export async function capture({ repo, tree, config, signal, folder, check, by, stage, room }) {
   const plan = visualCheck.parse(check)
   const id = randomUUID()
+  // Starting a cold preview has its own deadline. Keep the full budget for the actual check.
+  const startup =
+    room?.signal && signal ? AbortSignal.any([room.signal, signal]) : room?.signal || signal
+  const session = await launchPreview({ repo, tree, config, signal: startup })
   const timeout = room?.signal || AbortSignal.timeout(90000)
   const stop = signal ? AbortSignal.any([timeout, signal]) : timeout
-  const session = await launchPreview({ repo, tree, config, signal: stop })
   const started = Date.now()
   let browser, context, temp
   const terminate = () => browser?.close().catch(() => {})

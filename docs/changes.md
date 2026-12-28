@@ -2,6 +2,11 @@
 
 Tiny Dept. is in public beta. Check the sidebar for the running version. To try the latest release, finish active runs, back up [local project data](maintenance.md) and use the dashboard update action when available. For a single local project, stop the existing process and run `npx tinydept@latest` in the project. For a [team server](team.md#return-to-the-same-dashboard), restart with `npx tinydept@latest team` using the same data directory. For a [managed VPS](self-hosting.md#update-or-stop-the-service), use the service upgrade steps.
 
+## 0.12.1
+
+- [Preview and test changes without Docker](verification.md#native-previews-without-docker) on a trusted, single-owner Linux project. Enable native checks in **Settings → Previews** after preparing Bubblewrap and the browser tools.
+- Start a detected web app or use a custom command, install dependencies in a temporary copy and provide test variables. Inspect the result in a live browser and capture screenshots or video. Shared workers still use Docker.
+
 ## 0.12.0
 
 - Open [multiple factories](team.md) with `npx tinydept team`. View queues and decisions across your authorized workspaces. Team mode keeps a separate database. Existing project dashboards keep their own history.

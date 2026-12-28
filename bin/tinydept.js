@@ -127,7 +127,7 @@ async function main() {
   npx tinydept logs [run number] [--follow]
   npx tinydept worktrees
   npx tinydept build-worker       Build the Docker agent image
-  npx tinydept install-browser [--install-deps]    Prepare and test preview tools
+  npx tinydept install-browser [--native] [--install-deps]    Prepare and test preview tools
 
 Start from a trusted folder. Uses .tinydept/factory.yaml and private .tinydept/.local/.
 Starting a stopped legacy project moves .factory to .tinydept and keeps a compatibility link.
@@ -140,22 +140,26 @@ Agent setup: https://tinydept.dev/docs/agent-setup · Plain text: https://tinyde
     })
     return
   }
-  if (command === 'install-browser') {
-    const { preparePreviews } = await import('../server/browser-setup.js')
-    if (!(await preparePreviews({ installDeps: opts['install-deps'] })))
-      throw Error('Preview tools incomplete. Check Docker and run npx tinydept doctor.')
-    return
-  }
   if (
-    !['team', 'deploy', 'init', 'start', 'doctor', 'run', 'status', 'mcp', 'logs', 'worktrees'].includes(
-      command,
-    )
+    ![
+      'install-browser',
+      'team',
+      'deploy',
+      'init',
+      'start',
+      'doctor',
+      'run',
+      'status',
+      'mcp',
+      'logs',
+      'worktrees',
+    ].includes(command)
   )
     throw Error('Unknown command. Try npx tinydept --help.')
   if (
     command !== 'deploy' &&
     ['origin', 'ssh', 'foreground', 'native', 'pair', 'check', 'install-deps', 'enable-linger'].some(
-      (k) => k in opts,
+      (k) => k in opts && !(command === 'install-browser' && ['native', 'install-deps'].includes(k)),
     )
   )
     throw Error('These server options require npx tinydept deploy.')
@@ -203,6 +207,13 @@ Agent setup: https://tinydept.dev/docs/agent-setup · Plain text: https://tinyde
   process.env.FOUNDRY_HOME = join(root, current, '.local')
   const paths = deployment(root)
   const managed = serverConfig(paths, root)
+  if (command === 'install-browser') {
+    const { preparePreviews } = await import('../server/browser-setup.js')
+    const native = opts.native || managed?.native || false
+    if (!(await preparePreviews({ native, installDeps: opts['install-deps'] })))
+      throw Error('Preview tools incomplete. Check the messages above.')
+    return
+  }
   let servicePort
   if (command === 'deploy') {
     const { deploy } = await import('../server/deploy.js')
@@ -237,9 +248,9 @@ Agent setup: https://tinydept.dev/docs/agent-setup · Plain text: https://tinyde
           ? '\nAgents · Native · owner only'
           : '\nDocker · ' + (info.docker ? 'Worker ready' : 'Worker unavailable')),
     )
-    if (managed && !managed.native) {
+    if (managed) {
       const { preparePreviews } = await import('../server/browser-setup.js')
-      await preparePreviews({ check: true, managed: true })
+      await preparePreviews({ check: true, managed: true, native: managed.native })
     }
     for (const r of Object.values(runners)) console.log(r.name + ' · ' + r.message)
     checkLegacyLink(checkout)

@@ -4,7 +4,9 @@ import { Agent, createServer, request } from 'node:http'
 import { once } from 'node:events'
 import { randomUUID } from 'node:crypto'
 import { Duplex } from 'node:stream'
-import { pipeline } from 'node:stream/promises'
+import { exportSnapshot } from './snapshot.js'
+import { nativePolicy } from './preview-settings.js'
+import { startNative, closeNative } from './native-preview.js'
 
 const exec = promisify(execFile)
 export const defaultImage = 'node:24-bookworm-slim'
@@ -44,8 +46,7 @@ function transport(name, port) {
   }
   return agent
 }
-function gateway(name, port, host) {
-  const agent = transport(name, port)
+function gateway(name, port, host, agent = transport(name, port)) {
   const backend = '127.0.0.1:' + port
   const server = createServer((req, res) => {
     if (!server.listening) return res.writeHead(410).end()
@@ -127,13 +128,14 @@ function gateway(name, port, host) {
 
 export async function launchPreview({ repo, tree, config = {}, signal }) {
   const started = Date.now()
+  const policy = nativePolicy()
   const { command = 'npm start', port = 3000 } = config
   if (!/^[a-f0-9]{40,64}$/.test(tree) || !Number.isInteger(port) || !/^\w[\w.:/@-]*$/.test(image))
     throw Error('Invalid preview configuration.')
   if (sessions.size >= 8) throw Error('Preview capacity reached. Stop an open preview and retry.')
   const name = 'foundry-preview-' + randomUUID()
   const host = randomUUID() + '.localhost'
-  const server = gateway(name, port, host)
+  let server, native
   const session = { tree, close, expires: Date.now() + ttl }
   sessions.add(session)
   const timer = setTimeout(close, ttl).unref()
@@ -143,38 +145,47 @@ export async function launchPreview({ repo, tree, config = {}, signal }) {
     clearTimeout(timer)
     session.closed = true
     const cleanup = session.onClose?.()?.catch(() => {})
-    server.close()
-    server.closeAllConnections()
+    server?.close()
+    server?.closeAllConnections()
     await cleanup
+    if (policy) return native?.close()
     await exec('docker', ['rm', '-f', name], { timeout: 10000 }).catch(() => {})
     app?.kill()
   }
   try {
-    const loading = await loadSnapshot({ repo, tree, name, signal, port, image, lifetime: 920 })
-    const loaded = Date.now()
-    app = spawn('docker', ['exec', name, 'sh', '-c', command], { stdio: 'ignore' })
-    app.on('error', close)
-    app.on('exit', close)
-    await exec(
-      'docker',
-      [
-        'exec',
-        name,
-        'node',
-        '-e',
-        'function check(){const s=require("net").connect(' +
-          port +
-          ',"127.0.0.1",()=>process.exit());s.on("error",()=>setTimeout(check,150))} check()',
-      ],
-      { signal: loading, timeout: 24000 },
-    ).catch(() => {
-      throw Error(
-        'Preview did not start. Check the command, offline dependencies and port ' +
-          port +
-          ' in Settings.',
-      )
-    })
+    let loaded
+    if (policy) {
+      native = await startNative({ repo, tree, config, port, policy, signal, onExit: close })
+      loaded = native.loaded
+      session.framework = native.framework
+    } else {
+      const loading = await loadSnapshot({ repo, tree, name, signal, port, image, lifetime: 920 })
+      loaded = Date.now()
+      app = spawn('docker', ['exec', name, 'sh', '-c', command], { stdio: 'ignore' })
+      app.on('error', close)
+      app.on('exit', close)
+      await exec(
+        'docker',
+        [
+          'exec',
+          name,
+          'node',
+          '-e',
+          'function check(){const s=require("net").connect(' +
+            port +
+            ',"127.0.0.1",()=>process.exit());s.on("error",()=>setTimeout(check,150))} check()',
+        ],
+        { signal: loading, timeout: 24000 },
+      ).catch(() => {
+        throw Error(
+          'Preview did not start. Check the command, offline dependencies and port ' +
+            port +
+            ' in Settings.',
+        )
+      })
+    }
     if (session.closed) throw Error('Preview stopped during startup.')
+    server = gateway(name, port, host, native?.agent)
     server.listen(0, '127.0.0.1')
     await once(server, 'listening')
     session.url = 'http://' + host + ':' + server.address().port
@@ -186,7 +197,7 @@ export async function launchPreview({ repo, tree, config = {}, signal }) {
   }
 }
 export function closePreviews() {
-  return Promise.all([...sessions].map((s) => s.close()))
+  return Promise.all([closeNative(), ...[...sessions].map((s) => s.close())])
 }
 
 // Tests and previews use identical archive exclusions and sandbox limits.
@@ -232,42 +243,14 @@ export async function loadSnapshot({ repo, tree, name, signal, port = 0, image, 
   const abort = AbortSignal.timeout(45000)
   const loading = signal ? AbortSignal.any([abort, signal]) : abort
   loading.throwIfAborted()
-  // Export only committed/staged Git objects. Never bind-mount a project, home or Docker socket.
-  const archive = spawn(
-    'git',
-    [
-      '-C',
-      repo,
-      '-c',
-      'core.hooksPath=/dev/null',
-      'archive',
-      '--format=tar',
-      tree,
-      '--',
-      '.',
-      // Git's glob pathspec matches the directory entry and its contents separately.
-      ...[
-        '.env*',
-        '.factory',
-        '.tinydept',
-        '.npmrc',
-        '.netrc',
-        '*.pem',
-        '*.key',
-        '.git-credentials',
-      ].flatMap((s) => [':(exclude,glob,icase)**/' + s, ':(exclude,glob,icase)**/' + s + '/**']),
-    ],
-    { stdio: ['ignore', 'pipe', 'ignore'], signal: loading },
-  )
   const extract = spawn('docker', ['exec', '-i', name, 'tar', '-xf', '-'], {
     stdio: ['pipe', 'ignore', 'ignore'],
     signal: loading,
   })
-  const [a, b] = await Promise.all([
-    once(archive, 'close'),
+  const [[exit]] = await Promise.all([
     once(extract, 'close'),
-    pipeline(archive.stdout, extract.stdin),
+    exportSnapshot(repo, tree, extract.stdin, loading),
   ])
-  if (a[0] || b[0]) throw Error('Could not load the Git snapshot into the container.')
+  if (exit !== 0) throw Error('Could not load the Git snapshot into the container.')
   return loading
 }

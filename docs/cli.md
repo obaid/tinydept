@@ -16,7 +16,7 @@ npx tinydept worktrees
 ```
 
 - **Version** (`-v`) reports the launcher. Check the sidebar for the running server version. **Help** (`-h` or `help`) lists commands.
-- **doctor** prints the project path, Git branch or revision, GitHub identity, worker availability and CLI status. On a managed Docker server it also checks the preview image, Chromium sandbox and video encoder. A [native server](self-hosting.md#native-agents-for-one-owner) skips those checks. If coding tools are missing, [install one in the wizard](setup.md#install-and-sign-in). It can run before setup. Check the path before sending a task.
+- **doctor** prints the project path, Git branch or revision, GitHub identity, worker availability and CLI status. On a managed Docker server it also checks the preview image, Chromium sandbox and video encoder. On a [native server](self-hosting.md#native-agents-for-one-owner) it checks Bubblewrap, Chromium and video capture. If coding tools are missing, [install one in the wizard](setup.md#install-and-sign-in). It can run before setup. Check the path before sending a task.
 - **worktrees** lists all Git worktrees for the repository, including ones outside Tiny Dept. It needs a Git repository.
 
 ## Start or reopen a dashboard
@@ -75,7 +75,8 @@ Open the printed run URL. Use **New run** in the dashboard instead if you need a
 | --- | --- |
 | `npx tinydept mcp` | An MCP client starts this stdio process while the project dashboard is running. It waits for protocol messages. See [client setup](setup.md#connect-claude-code-or-codex-to-this-factory). |
 | `npx tinydept build-worker` | With Docker running, build the `foundry-worker:1` agent image. Docker agents require their own sign-in. |
-| `npx tinydept install-browser` | Prepare the default Docker image and check Chromium and FFmpeg for [visual verification](verification.md). Add `--install-deps` to allow installing missing Linux browser libraries. |
+| `npx tinydept install-browser --native` | Check Bubblewrap and prepare Chromium and FFmpeg for [native previews](verification.md#native-previews-without-docker). Add `--install-deps` to install missing system dependencies on Debian. A managed native project selects this mode automatically. |
+| `npx tinydept install-browser` | For Docker, prepare the default image and check Chromium and FFmpeg for [visual verification](verification.md). Add `--install-deps` to allow installing missing Linux browser libraries. |
 
 After `npm install -g tinydept`, replace `npx tinydept` with `tinydept`. To update a running dashboard, see [Check for updates](setup.md#check-for-updates).
 

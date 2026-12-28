@@ -117,7 +117,7 @@ export const config = z.preprocess(
         })
         .optional(),
       preview: z
-        .object({ command: nonempty.max(512), port: z.number().int().min(1024).max(65535) })
+        .object({ command: nonempty.max(512).optional(), port: z.number().int().min(1024).max(65535) })
         .optional(),
       team: z.string().trim().max(60).default(''),
       skills: z

@@ -43,7 +43,7 @@ In **New run → Advanced options**, choose **Review for improvements only** to 
 
 To use the same factory from another session, keep the dashboard running and [connect Claude Code or Codex once per project](../setup.md#connect-claude-code-or-codex-to-this-factory). The guide covers `.mcp.json`, `.codex/config.toml`, project trust and a read-only test.
 
-For a local stdio MCP client, use command `npx` and arguments `["--yes", "tinydept@0.12.0", "mcp"]` in the project directory with the dashboard running. The tools are `factory_list_runs`, `factory_get_run`, `factory_get_logs`, `factory_get_blueprint`, `factory_create_run` and `factory_propose_improvement`. Supply `title`, `task`, `reason` and optionally a project run number in `dependsOn` when requesting a follow-up. See [reviewing follow-ups and choosing access](../review.md#ask-an-agent-to-find-the-next-task).
+For a local stdio MCP client, use command `npx` and arguments `["--yes", "tinydept@0.12.1", "mcp"]` in the project directory with the dashboard running. The tools are `factory_list_runs`, `factory_get_run`, `factory_get_logs`, `factory_get_blueprint`, `factory_create_run` and `factory_propose_improvement`. Supply `title`, `task`, `reason` and optionally a project run number in `dependsOn` when requesting a follow-up. See [reviewing follow-ups and choosing access](../review.md#ask-an-agent-to-find-the-next-task).
 
 ### Naming agents
 
@@ -93,9 +93,9 @@ Keep two runs working in parallel and order only the tasks that depend on each o
 
 ### Run previews and visual checks
 
-1. Start Docker and make the preview image available with `docker pull node:24-bookworm-slim`. Use `npx tinydept install-browser` on the runner for automatic capture or use installed Chrome with Playwright’s FFmpeg for video.
+1. For a private Linux project, [enable native previews and tests](../verification.md#native-previews-without-docker) and skip to step 3. For Docker, start the engine and make the preview image available with `docker pull node:24-bookworm-slim`. Use `npx tinydept install-browser` on the runner for automatic capture or use installed Chrome with Playwright’s FFmpeg for video.
 2. Set **Settings → Run previews** to the foreground start command and port for new runs. Defaults are `npm start` and `3000`. The process runs in `/tmp` with `PORT` set. For dependencies, build a trusted local image with Node, tar, sh, sleep, your runtime and offline packages. Set `FOUNDRY_PREVIEW_IMAGE` before starting the runner. Preview startup uses only local images. Managed setup and `install-browser` can pull the default image.
-3. In a paused or finished run with a checkout, select **Live preview** on a [managed server](../self-hosting.md#test-a-change-from-your-tablet-or-laptop) for an isolated, session-specific browser. Locally, select **Start preview → Open preview** in the run or Inbox. Operators and admins share one direct preview per run on the runner’s machine. Use a local browser with wildcard `.localhost` support. Stop it or let it expire after 15 minutes. Each start uses the run’s staged Git snapshot. The app receives no host directory, CLI credentials or Docker network. The local proxy supports HTTP. External services, development WebSockets and remote preview sharing are unsupported.
+3. In a paused or finished run with a checkout, select **Live preview** on a [managed server](../self-hosting.md#test-a-change-from-your-tablet-or-laptop) for an isolated, session-specific browser. Locally, select **Start preview → Open preview** in the run or Inbox. Operators and admins share one direct preview per run on the runner’s machine. Use a local browser with wildcard `.localhost` support. Stop it or let it expire after 15 minutes. Each start uses the run’s staged Git snapshot. The app runs offline without the original checkout or host CLI credentials. The local proxy supports HTTP. External services, development WebSockets and remote preview sharing are unsupported.
 4. Use **Visual check** to run steps in a fresh copy and attach a screenshot or WebM video. Capture leaves the decision pending. Select **Play video** to start the recording muted. The checklist shows which steps passed, where execution stopped and which steps were skipped. If the browser failed outside a step, the results remain unconfirmed. Select **Show all steps** for longer sequences. The most recent 24 checks per run are available to the workspace, including screenshots of failed steps. Use synthetic data only. Steps, screenshots and videos can contain entered text and visible page data. Treat interactive previews as untrusted websites.
 5. Under **Agents**, edit any stage and enable **Run a visual check** for future runs. Read-only agents receive a `preview_screenshot` MCP tool with the captured image. Editing stages check their own output after editing, before combining parallel changes. Use a subsequent review stage to check the combined result. Failed automatic steps fail the group. Capturing a page alone does not establish correctness.
 
@@ -326,6 +326,13 @@ docker pull node:24-bookworm-slim
 npm run worker:build
 npm run test:verification
 npm run test:isolated
+```
+
+On a disposable Linux server with no Docker, install the [native preview tools](../verification.md#native-previews-without-docker) and Python 3, then run the native checks as a non-root user. The optional `--packages` flag on the first command exercises public dependency installs with npm, pnpm, Yarn Classic, Bun and Composer, plus real Vite and Next.js previews. Install those system tools before using the flag.
+
+```sh
+node test/native-preview.integration.mjs
+node test/verification.integration.mjs --native
 ```
 
 For a guide-only change, run `npm run test:docs` after installing dependencies and Chromium. It checks links, opens the guide at desktop and phone widths and follows the [practice run](../quickstart.md) through patch application. The full browser suite includes the guide and tutorial. The unit suite includes the static documentation checks.

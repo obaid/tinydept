@@ -10,6 +10,7 @@ import { partialCost } from './usage.js'
 import { projectTools, reviewConfig, projectAccess } from './factory-mcp.js'
 import { referenceRoutes } from './references.js'
 import { previewRoutes } from './preview-routes.js'
+import { configurePreviews, previewSettings, preparePreviewSettings } from './preview-settings.js'
 import { closePreviews } from './preview.js'
 import { watchMerges, checkingMerge } from './merge-watch.js'
 import {
@@ -286,6 +287,15 @@ app.post('/api/hooks/:id', (req, res) => {
   res.sendStatus(403)
 })
 export const project = await projectMode(app, db, process.env.FOUNDRY_PROJECT, updateState)
+configurePreviews(
+  projectRoot,
+  () =>
+    !!project &&
+    !db.resources.get('default')?.isolated &&
+    !db.resources.has('owner') &&
+    !db.all('member').length &&
+    (nativeServer() || (!process.env.TINYDEPT_SERVER_DIR && !process.env.FOUNDRY_ACCOUNTS)),
+)
 const timer = setInterval(tick, 1000)
 if (project) {
   db.projectTools = (f, r, step) => projectTools(f, enqueue, save, r, step)
@@ -393,6 +403,8 @@ app.get('/api/factories', async (req, res) => {
     release: { ...releases.state(), update: updateState(req.actor) },
     selfHosted: !!process.env.TINYDEPT_SERVER_DIR,
     nativeServer: nativeServer(),
+    nativePreview:
+      req.actor.owner && !req.actor.control && !localControl(req) ? previewSettings() : undefined,
     referenceUploads: true,
     runners: workspace ? await runnerStatus(false, workerProfile(workspace)) : {},
     actor: req.actor,
@@ -527,7 +539,15 @@ app.put('/api/:fid/config', (req, res) => {
   const access = projectAccess.optional().parse(req.body.projectAccess)
   if (access !== undefined && (!req.actor.owner || !project))
     throw Error('Only project owners can set agent access.')
+  let applyPreviews
+  if (req.body.nativePreview !== undefined) {
+    if (!project || !req.actor.owner || localControl(req)) return res.sendStatus(403)
+    if (previewBusy() || f.runs.some((r) => active(r.id)))
+      throw Error('Finish running checks and stop previews before changing native execution.')
+    applyPreviews = preparePreviewSettings(req.body.nativePreview, req.actor)
+  }
   project?.update(f, name, next, req.body.deliveryMode)
+  applyPreviews?.()
   if (access !== undefined) f.projectAccess = access
   f.version = (f.version || 0) + 1
   f.config = next

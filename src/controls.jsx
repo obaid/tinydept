@@ -125,12 +125,19 @@ function ProviderFields({ cli = 'codex', model, set, subject }) {
 function useConfig(live = false) {
   const { f, perform, close } = useApp()
   const [version, setVersion] = useState(f.version || 0)
-  return (config, name = f.name, after = close, deliveryMode, projectAccess) =>
+  return (config, name = f.name, after = close, deliveryMode, projectAccess, nativePreview) =>
     perform(
       () =>
         api(
           f.id + '/config',
-          { config, name, deliveryMode, projectAccess, version: live ? f.version || 0 : version },
+          {
+            config,
+            name,
+            deliveryMode,
+            projectAccess,
+            nativePreview,
+            version: live ? f.version || 0 : version,
+          },
           'PUT',
         ),
       () => {
@@ -142,6 +149,15 @@ function useConfig(live = false) {
 }
 function Settings() {
   const { f, open, root } = useApp()
+  const [nativeChange, setNative] = useState()
+  const native = nativeChange ?? root.nativePreview
+  const editNative = (patch) =>
+    setNative({
+      enabled: native.enabled,
+      install: native.install,
+      variables: native.variables,
+      ...patch,
+    })
   const [access, setAccess] = useState(f.projectAccess || 'suggest')
   const [delivery, setDelivery] = useState(f.deliveryMode)
   const [name, N] = useState(f.name),
@@ -166,7 +182,14 @@ function Settings() {
     <Form
       submit={() =>
         root.actor.role === 'admin' &&
-        save(c, name, undefined, delivery, root.project && root.actor.owner ? access : undefined)
+        save(
+          c,
+          name,
+          undefined,
+          delivery,
+          root.project && root.actor.owner ? access : undefined,
+          nativeChange,
+        )
       }
     >
       <nav className="settingsNav" aria-label="Settings sections">
@@ -242,8 +265,8 @@ function Settings() {
           Require verified changes
         </Toggle>
         <p>
-          Turn acceptance criteria into a test plan. Run tests in Docker before review. Failed tests and
-          blocking findings prevent approval.
+          Turn acceptance criteria into a test plan. Run tests before review. Failed tests and blocking
+          findings prevent approval.
         </p>
         {c.verification && (
           <>
@@ -259,7 +282,12 @@ function Settings() {
               />
             </label>
             <p>
-              Runs offline on the staged files. Use a local image with your test dependencies installed.
+              Runs offline on the staged files.{' '}
+              {native?.enabled
+                ? 'Uses the native preview dependencies.'
+                : root.nativeServer
+                  ? 'Enable native execution under Previews first.'
+                  : 'Use a local image with your test dependencies installed.'}
             </p>
             <label>
               Automatic revisions
@@ -338,7 +366,7 @@ function Settings() {
           {access !== 'off' && (
             <p>
               Agents can read this project’s blueprint, run titles and recent stage events. To connect an
-              external MCP client, configure it to run <code>npx --yes tinydept@0.12.0 mcp</code> in this
+              external MCP client, configure it to run <code>npx --yes tinydept@0.12.1 mcp</code> in this
               project while the dashboard is running.{' '}
               <a
                 className="link"
@@ -360,17 +388,66 @@ function Settings() {
       )}
       <section className="panel pad" id="settings-previews" tabIndex={-1}>
         <h2>Run previews</h2>
+        {native && (
+          <>
+            <Toggle
+              value={native.enabled}
+              disabled={!native.enabled && !!root.nativePreview.problem}
+              set={(enabled) => editNative({ enabled })}
+            >
+              Enable native previews and tests
+            </Toggle>
+            <p>
+              Only enable this for trusted projects. Runs project code on this Linux machine with
+              Bubblewrap. Applies to existing runs when you retry a check. Shared blueprints cannot
+              enable it.
+            </p>
+            {root.nativePreview.problem && <p role="alert">{root.nativePreview.problem}</p>}
+            {native.enabled && (
+              <>
+                <Toggle value={native.install} set={(install) => editNative({ install })}>
+                  Install dependencies automatically
+                </Toggle>
+                <p>
+                  Installers can reach the network. The app and tests run offline in fresh copies. Make
+                  the project's package manager available on the server.
+                </p>
+                <label>
+                  Preview variables
+                  <textarea
+                    rows={3}
+                    value={native.variables}
+                    maxLength={8192}
+                    placeholder="APP_ENV=testing"
+                    onChange={(e) => editNative({ variables: e.target.value })}
+                  />
+                </label>
+                <p>
+                  One NAME=value per line. Stored on this machine. Use test values only. The project,
+                  test logs and recordings may reveal them.
+                </p>
+              </>
+            )}
+          </>
+        )}
         <p>
-          New runs use this command in a disposable Docker container without network access. Dependencies
-          must be in the preview image. The app must listen on PORT.
+          {native?.enabled
+            ? 'Leave the command blank to detect Next.js, Vite, Laravel or the project start script.'
+            : root.nativeServer
+              ? 'Enable previews above before starting a check.'
+              : 'Docker runs offline. Include dependencies in the preview image.'}{' '}
+          New runs use this command and port. The app must listen on PORT.
         </p>
         <label>
           Start command
           <input
-            required
+            required={!native?.enabled}
+            placeholder="Automatic"
             maxLength={512}
-            value={c.preview?.command ?? 'npm start'}
-            onChange={(e) => S({ ...c, preview: { port: 3000, ...c.preview, command: e.target.value } })}
+            value={c.preview?.command ?? (native?.enabled ? '' : 'npm start')}
+            onChange={(e) =>
+              S({ ...c, preview: { port: 3000, ...c.preview, command: e.target.value || undefined } })
+            }
           />
         </label>
         <label>
@@ -382,7 +459,14 @@ function Settings() {
             max={65535}
             value={c.preview?.port ?? 3000}
             onChange={(e) =>
-              S({ ...c, preview: { command: 'npm start', ...c.preview, port: Number(e.target.value) } })
+              S({
+                ...c,
+                preview: {
+                  command: native?.enabled ? undefined : 'npm start',
+                  ...c.preview,
+                  port: Number(e.target.value),
+                },
+              })
             }
           />
         </label>

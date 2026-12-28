@@ -505,17 +505,20 @@ export async function deploy({ root, pkg, marker, opts, words, choosePort }) {
   await prepareHost(opts)
   if (service) await prepareService(opts)
   const image = opts.native ? undefined : prepareWorker(pkg, opts)
-  if (!opts.native && (service || opts.check || opts['install-deps'])) {
+  if (service || opts.check || opts['install-deps']) {
     const { preparePreviews } = await import('./browser-setup.js')
     try {
       const ready = await preparePreviews({
+        native: opts.native,
         check: opts.check,
         installDeps: opts['install-deps'],
         confirm,
         managed: service,
       })
       if (!ready && !opts.check)
-        console.warn('Preview tools incomplete. Run npx tinydept install-browser after checking Docker.')
+        console.warn(
+          'Preview tools incomplete. Run npx tinydept install-browser after checking the prerequisites.',
+        )
     } catch (e) {
       console.warn(
         'Preview setup incomplete. ' +

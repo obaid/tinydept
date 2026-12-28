@@ -1,3 +1,5 @@
+import { nativeTests } from './native-preview.js'
+import { nativePolicy } from './preview-settings.js'
 import { execFile, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { promisify } from 'node:util'
@@ -14,8 +16,10 @@ export async function runTests({ repo, tree, command, signal }) {
   const start = Date.now()
   const timeout = AbortSignal.timeout(180000)
   const stop = AbortSignal.any([signal, timeout])
+  const policy = nativePolicy()
   let output = ''
   try {
+    if (policy) return await nativeTests({ repo, tree, command, policy, signal: stop })
     await loadSnapshot({ repo, tree, name, signal: stop, image, lifetime: 210 })
     stop.throwIfAborted()
     const child = spawn('docker', ['exec', '-e', 'CI=true', name, 'sh', '-c', command], {
@@ -52,6 +56,6 @@ export async function runTests({ repo, tree, command, signal }) {
         : 'Test environment unavailable. ' + e.message,
     )
   } finally {
-    await exec('docker', ['rm', '-f', name], { timeout: 10000 }).catch(() => {})
+    if (!policy) await exec('docker', ['rm', '-f', name], { timeout: 10000 }).catch(() => {})
   }
 }

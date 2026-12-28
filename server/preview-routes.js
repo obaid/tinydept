@@ -13,7 +13,9 @@ export function previewRoutes(app, save, db) {
   function status(r) {
     const s = sessions.get(r.id)
     if (s?.closed) sessions.delete(r.id)
-    return s && !s.closed ? { url: s.url, expires: s.expires, tree: s.tree, timings: s.timings } : {}
+    return s && !s.closed
+      ? { url: s.url, expires: s.expires, tree: s.tree, timings: s.timings, framework: s.framework }
+      : {}
   }
   function canWatch(actor) {
     return (

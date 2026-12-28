@@ -51,7 +51,7 @@ Each coding CLI uses its own configuration directory under the private service f
 
 Native agents and local MCP servers run with the service account’s file access. Worktrees separate changes but cannot isolate secrets or prevent access to other files. Use trusted code and keep unrelated credentials off this account. Team keys are disabled. Existing Docker services stay isolated. Use a separate checkout and account if you want to change modes.
 
-Agent runs and GitHub delivery work without Docker. Automatic test commands, visual checks and live previews still use Docker. New native setups leave required Docker tests off. Review shared blueprints for existing requirements before starting a run. The factory never silently skips a configured check.
+**Previews and required tests are optional.** From 0.12.1, you can [preview a trusted project without Docker](verification.md#native-previews-without-docker). Setup checks Bubblewrap and the browser tools. Accept installation of missing dependencies or prepare them later. Open **Settings → Previews**, switch on **Enable native previews and tests** and save. To require tests, also set **Require verified changes** under **Run settings**. Check imported blueprints for existing requirements. Tiny Dept. never silently skips a required check.
 
 ## Docker workers for shared access
 
@@ -118,7 +118,7 @@ Lost access? From the owning SSH account, run `npx tinydept deploy pair` in the 
 
 ## Test a change from your tablet or laptop
 
-Live previews and agent walkthroughs require [Docker and the preview tools](verification.md). A native installation skips preview setup.
+Before your first preview, [enable native checks](verification.md#native-previews-without-docker) for a personal Linux server or [prepare Docker previews](verification.md#prepare-the-preview) for a shared server.
 
 1. Open a paused or finished run with a checkout. Under **Run preview**, choose **Live preview**. Operators and admins can use the same dashboard connection over SSH or protected HTTPS. Leave the other ports closed.
 2. Choose **Desktop** or **Phone**. Tap controls or swipe to scroll. To type on a tablet, tap a field and type directly. If the on-screen keyboard is hidden, tap the keyboard icon. **Tab**, **Enter** and **Backspace** go to the preview.

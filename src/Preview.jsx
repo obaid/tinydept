@@ -130,7 +130,7 @@ function Timings({ times }) {
   if (!times) return null
   return (
     <p className="small">
-      Docker &amp; files {times.startup} ms · App ready {times.app} ms
+      Setup &amp; files {times.startup} ms · App ready {times.app} ms
       {times.browser != null && ' · Browser & recording ' + times.browser + ' ms'}
     </p>
   )
@@ -297,7 +297,10 @@ export function Preview({ run, refresh }) {
   const items = run.evidence || []
   const item = items.find((i) => i.id === selected) || items.at(-1)
   const operator = root.actor.role !== 'viewer'
-  const canStart = operator && run.base && !['Running', 'Queued'].includes(run.status)
+  const native = root.nativePreview
+  const setup = native?.enabled ? native.problem : root.nativeServer || (native && !native.docker)
+  const stable = operator && run.base && !['Running', 'Queued'].includes(run.status)
+  const canStart = !setup && operator && run.base && !['Running', 'Queued'].includes(run.status)
   useEffect(() => {
     if (!canStart) return
     let live = true
@@ -317,7 +320,7 @@ export function Preview({ run, refresh }) {
   }, [session.expires])
   if (run.config && canSchedule(run))
     return <ScheduledChecks key={run.updated} run={run} refresh={refresh} />
-  if (!canStart && !item) return null
+  if (!stable && !item) return null
   async function act(action) {
     fail('')
     loading(action)
@@ -379,12 +382,19 @@ export function Preview({ run, refresh }) {
             direct
           ))}
       </div>
+      {stable && setup && (
+        <p>
+          {native?.problem ||
+            'Enable native previews and tests in Settings → Previews to try this run without Docker.'}
+        </p>
+      )}
       {canStart && (
         <>
           {remote?.path === path && <LivePreview {...remote} onClose={() => show(null)} />}
           <p>
-            {run.hasPatch ? 'This run’s changes' : 'Starting revision'} · Isolated for 15 minutes in
-            Docker
+            {run.hasPatch ? 'This run’s changes' : 'Starting revision'} · 15 minutes ·{' '}
+            {native?.enabled ? 'Native Linux' : 'Docker'}
+            {session.framework && ' · ' + session.framework}
           </p>
           {root.selfHosted ? (
             <details>

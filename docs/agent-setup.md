@@ -22,7 +22,7 @@ Run npx tinydept --no-open in a persistent terminal.
 Reuse a running dashboard. Give me its loopback URL.
 For new setup, guide me through Local, CLI sign-in,
 Factory loop, both approvals and Patch only.
-Flag missing Docker test requirements.
+Flag missing native or Docker test requirements.
 I'll sign in privately. Never ask for secrets.
 
 After I finish, run npx tinydept status and
@@ -54,6 +54,9 @@ For one owner on a dedicated account and fresh checkout,
 explain host file access and disabled team keys, then use
 npx tinydept deploy --native --check and, once ready,
 npx tinydept deploy --native --pair. Skip Docker.
+For trusted native projects, ask before installing preview tools
+or enabling native checks. Follow the native preview guide at
+https://tinydept.dev/docs/verification#native-previews-without-docker.
 For shared workers, check Docker, run npx tinydept deploy --check
 and resolve blockers before npx tinydept deploy --pair.
 Leave missing coding CLIs and GitHub CLI for me to install
@@ -115,7 +118,7 @@ Open **All factories** to check the names, queues and access. Sign in to the pro
 | Dashboard | The actual URL from the launcher or service. A fresh local terminal must stay open. The managed service survives closing SSH. |
 | Setup | `npx tinydept status` prints the factory name and URL. `No runs yet.` is a successful check. `Finish setup` means onboarding is still open. |
 | Agents | Each provider assigned to a stage is connected in **Agents**. A laptop sign-in cannot verify a Docker account. |
-| Checks | Call out missing [Docker tests or browser tools](verification.md) separately. A working dashboard alone does not prove a patch can pass review. |
+| Checks | Call out missing [native or Docker test and browser tools](verification.md) separately. A working dashboard alone does not prove a patch can pass review. |
 
 Already have a `.tinydept/` or `.factory/` folder? [Check the existing project](setup.md#upgrade-an-existing-project) before changing anything. If the path or account is wrong, stop and check [troubleshooting](troubleshooting.md). When ready, choose [your first task](first-run.md) or [connect the project MCP server](setup.md#connect-claude-code-or-codex-to-this-factory) so your agent can read run status.
 

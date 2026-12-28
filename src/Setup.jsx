@@ -156,13 +156,14 @@ export default function Setup({ launch, setLaunch, offline }) {
     setStep(i)
     window.scrollTo(0, 0)
   }
+  const nativeChecks = root.nativeServer || (root.nativePreview && !root.nativePreview.docker)
   const [data, set] = useState({
     name: p.shared?.name || p.name,
     cli: root.runners.claude.ready ? 'claude' : 'codex',
     reviewCli: '',
     template: 'loop',
     tools: true,
-    verification: !root.nativeServer && !!p.scripts?.includes('test'),
+    verification: !nativeChecks && !!p.scripts?.includes('test'),
     instructions: !!p.docs.length,
     spec: true,
     review: true,
@@ -472,13 +473,13 @@ export default function Setup({ launch, setLaunch, offline }) {
                           Git MCP tools for checkout, diff and whitespace
                         </Toggle>
                       )}
-                      {!shared && p.scripts?.includes('test') && root.nativeServer && (
+                      {!shared && p.scripts?.includes('test') && nativeChecks && (
                         <p>
-                          Automatic test commands and previews require Docker. You can configure them
-                          later in Settings.
+                          For trusted projects, enable native previews and tests in Settings → Previews
+                          after setup.
                         </p>
                       )}
-                      {!shared && p.scripts?.includes('test') && !root.nativeServer && (
+                      {!shared && p.scripts?.includes('test') && !nativeChecks && (
                         <Toggle {...toggle('verification')}>
                           Require npm test in Docker before review
                         </Toggle>

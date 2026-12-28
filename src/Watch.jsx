@@ -52,6 +52,7 @@ export function BrowserReview({ run, refresh, full }) {
   const [error, fail] = useState('')
   const agent = run.config.agents.find((a) => a.enabled && !a.write && a.stage === 'Verify')
   const stable =
+    (!root.nativeServer || (root.nativePreview?.enabled && !root.nativePreview.problem)) &&
     !!run.base &&
     ['Completed', 'Failed', 'Waiting'].includes(run.status) &&
     !run.asking &&

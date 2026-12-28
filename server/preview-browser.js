@@ -21,7 +21,7 @@ export async function launchBrowser() {
     if (/No usable sandbox|namespace sandbox|Failed to move to new namespace/i.test(e.message))
       throw Error('Chromium cannot use its sandbox. Enable a supported browser sandbox on this host.')
     throw Error(
-      'Cannot start the preview browser. Run npx tinydept install-browser and check npx tinydept doctor.',
+      'Cannot start the preview browser. Run npx tinydept install-browser for this deployment and check npx tinydept doctor.',
     )
   }
 }

@@ -2,7 +2,10 @@ import { createHash } from 'node:crypto'
 import { issueKey } from '../server/auth.js'
 import { launchBrowser } from '../server/preview-browser.js'
 import { livePreviews } from '../server/live-preview.js'
-// Disposable CLI responses exercise hard-to-reproduce failures. Tests run in real offline Docker.
+import { configurePreviews, preparePreviewSettings } from '../server/preview-settings.js'
+// Use real staged files, browsers and offline checks. Only coding CLIs are simulated.
+const native = process.argv.includes('--native')
+const consent = { enabled: true, install: true, variables: 'TD_TEST=works' }
 import { spawn, execFileSync } from 'node:child_process'
 import { once } from 'node:events'
 import { join } from 'node:path'
@@ -92,6 +95,13 @@ try {
   }
   git('add', '-f', '.')
   git('-c', 'user.name=tests', '-c', 'user.email=tests@example.invalid', 'commit', '-qm', 'baseline')
+  if (native) {
+    const previous = process.env.HOME
+    process.env.HOME = root
+    configurePreviews(repo, () => true)
+    preparePreviewSettings(consent, { owner: true })()
+    process.env.HOME = previous
+  }
   await checkLivePreview()
   initFolder(repo)
   writeFileSync(join(root, 'gh'), '#!/bin/sh\nexit 1\n', { mode: 0o700 })
@@ -151,6 +161,7 @@ reply('Done')
     delivery: 'patch',
     tools: false,
   })
+  if (native) assert.equal((await api('factories')).nativePreview.enabled, true)
   const add = async (prompt) => id + '/runs/' + (await api(id + '/runs', { prompt })).id
   const question = await add('Question')
   const q = await until(question, (r) => r.status === 'Waiting')
@@ -300,7 +311,7 @@ async function checkTablet(runId, id) {
     createHash('sha256').update(repo).digest('hex').slice(0, 16),
   )
   const accounts = join(dir, 'accounts.json')
-  const { token, record } = issueKey('Tester', 'operator')
+  const { token, record } = issueKey('Tester', native ? 'admin' : 'operator')
   mkdirSync(dir, { mode: 0o700, recursive: true })
   writeFileSync(accounts, JSON.stringify([record]), { mode: 0o600 })
   const image = 'tinydept-watch-test:' + port
@@ -313,12 +324,12 @@ async function checkTablet(runId, id) {
   )
   let browser
   try {
-    execFileSync('docker', ['build', '-q', '-t', image, fixture])
+    if (!native) execFileSync('docker', ['build', '-q', '-t', image, fixture])
     await start({
       HOME: home,
       FOUNDRY_ACCOUNTS: accounts,
       TINYDEPT_SERVER_DIR: dir,
-      FOUNDRY_WORKER_IMAGE: image,
+      ...(native ? { TINYDEPT_NATIVE: '1' } : { FOUNDRY_WORKER_IMAGE: image }),
     })
     browser = await launchBrowser()
     const page = await browser.newPage({ viewport: { width: 1024, height: 768 }, hasTouch: true })
@@ -327,6 +338,25 @@ async function checkTablet(runId, id) {
       headers: { Authorization: 'Bearer ' + token, 'X-Foundry': '1' },
     })
     assert(login.ok())
+    if (native) {
+      await page.goto(new URL('/runs/' + runId, url).href)
+      await page
+        .getByText(/Enable native previews and tests/)
+        .first()
+        .waitFor()
+      assert.equal(await page.getByRole('button', { name: 'Live preview' }).count(), 0)
+      await page.goto(new URL('/settings', url).href)
+      const enabled = page.getByLabel('Enable native previews and tests')
+      await enabled.check()
+      await page.getByLabel('Preview variables').fill('TD_TEST=works')
+      await page.getByRole('button', { name: 'Save changes', exact: true }).click()
+      await page.getByText('Factory settings saved').first().waitFor()
+      const state = await (
+        await page.request.get(url + 'factories', { headers: { 'X-Foundry': '1' } })
+      ).json()
+      assert.equal(state.nativePreview.enabled, true)
+      assert(!readFileSync(join(repo, '.tinydept/factory.yaml'), 'utf8').includes('TD_TEST'))
+    }
     await page.goto(new URL('/runs/' + runId, url).href)
     await page.getByRole('button', { name: 'Live preview', exact: true }).first().tap()
     const dialog = page.getByRole('dialog', { name: 'Live preview' })
@@ -366,7 +396,7 @@ async function checkTablet(runId, id) {
     await browser?.close()
     await stop()
     try {
-      execFileSync('docker', ['image', 'rm', image])
+      if (!native) execFileSync('docker', ['image', 'rm', image])
     } catch {}
     rmSync(home, { recursive: true, force: true })
   }

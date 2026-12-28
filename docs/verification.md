@@ -2,11 +2,34 @@
 
 A successful build can still leave a broken button. For a user-facing change, decide what you expect to see **before** you approve the patch. Use a live preview to explore, then capture a repeatable check for the next reviewer.
 
+Choose the runtime on the machine running Tiny Dept. For a trusted personal Linux project, follow [Native previews without Docker](#native-previews-without-docker). For shared workers, macOS or a project with a prebuilt image, follow [Prepare an offline test image](#prepare-an-offline-test-image) and [Prepare the preview](#prepare-the-preview).
+
+## Native previews without Docker
+
+Available from 0.12.1 for a single owner on Linux. Use a dedicated non-root account. Only enable this for a project whose code, package manager configuration and dependencies you trust. Keep shared projects on Docker.
+
+1. On an existing managed VPS, [upgrade the service](self-hosting.md#update-or-stop-the-service) first. From the project folder, as the user running Tiny Dept., check the tools. Managed native setup also offers to prepare them during installation.
+
+   ```sh
+   npx tinydept@latest install-browser --native --install-deps
+   ```
+
+   This checks Bubblewrap, Chromium’s sandbox, a screenshot and a short video. On Debian, allow sudo to install Bubblewrap and any missing browser libraries. On other distributions install Bubblewrap at `/usr/bin/bwrap` and the Chromium libraries with your system package manager. Linux must allow unprivileged user namespaces. If the probe fails, leave native checks off. Never disable Chromium’s sandbox to make it pass.
+2. In **Settings → Previews**, switch on **Enable native previews and tests**. Save changes. This is a private setting on this machine, separate from your shared blueprint. Stop active previews and wait for checks to finish before changing it. A required check still blocks approval if setup is incomplete.
+3. Leave **Install dependencies automatically** on for public packages. Tiny Dept. reads the staged manifest and lockfile. Install your matching npm, pnpm, Yarn or Bun version in the system path first. PHP projects need PHP, the required extensions and Composer. For a project without dependencies you can turn installation off. Each check starts fresh, without your existing `node_modules` or `vendor`.
+4. Leave **Start command** empty for detection or set a foreground command and port for future runs. Tiny Dept. recognizes Laravel, Next.js, Vite, Nuxt, Astro, Node start or dev scripts, common JS entry points and static HTML with Python 3. For example, use `npm run dev -- --host 127.0.0.1 --port "$PORT"` for a custom Vite script. A monorepo may need a command that selects the app. The app must listen on the configured port inside its private network. The default is `3000`.
+5. Under **Preview variables**, enter one literal `NAME=value` per line, such as `APP_ENV=testing`. Use uppercase names and test values only. Tiny Dept. reserves runtime variables such as `PORT`, `HOME` and `PATH`. These values go to the app and tests, never the installer. Project code, test logs, screenshots and video can reveal them. Save changes. For a disposable Laravel test with no database, try `SESSION_DRIVER=array` and `CACHE_STORE=array` with a fresh test-only `APP_KEY`.
+6. Open a paused or finished run with a checkout. Choose **Live preview** on a managed server or **Start preview** locally. Try the change and stop the preview. Use **Visual check** to [record separate evidence](#choose-how-to-check). You can retry an existing run after enabling native checks. Its saved command and port still apply. Start a new run to pick up changes to those defaults.
+
+**What runs on the VPS?** Tiny Dept. exports the staged Git snapshot to a temporary directory. It excludes files such as `.env*`, `.npmrc`, `.tinydept` and private key files matching `*.key` or `*.pem`. Keep secrets out of tracked files. Each preview and test runs in a separate Bubblewrap sandbox. The app and tests have no external network, host home directory or host CLI sessions. Use local fixtures for services. Only the dependency installation phase has network access, including access to network services visible to the host. Tiny Dept. requests installs without lifecycle scripts or Composer plugins. Projects needing private packages, install hooks or extra services may need a prepared Docker image.
+
+Preview startup and required tests each have a three-minute limit including dependency installation. Temporary copies are removed when the command ends, the preview stops or it expires. Only evidence and test results stay with the run.
+
 ## Require tests on every patch
 
-1. Open **Settings → Run settings** and switch on **Require verified changes**. The Code change and Factory loop starters enable this by default when setup detects an npm test script. Existing teams can opt in. Runs already in progress keep their original settings.
+1. Open **Settings → Run settings** and switch on **Require verified changes**. On native servers this starts off. On Docker setups, the Code change and Factory loop starters enable it when setup detects an npm test script. Existing teams can opt in. Runs already in progress keep their original settings.
 2. In **Blueprint**, put a read-only review group immediately after the final editing group. In the factory loop this is Lens and Echo after Patch. The first reviewer checks each criterion. Every parallel reviewer can raise blocking findings.
-3. Prepare Docker as described below. Set **Required test command** to a command that exits with zero on success, such as `npm test`. Tiny Dept. runs that team command in an offline container on the staged Git files. It never takes a shell command from the agent’s plan. The image must already contain any dependencies. Set `FOUNDRY_TEST_IMAGE` on the runner to override the preview image for tests. Use a trusted local image with a non-root user, sh, sleep and tar. The time limit is three minutes. Logs include the last 10,000 characters of console output. Keep sensitive values out of tests and their output.
+3. Set **Required test command** to a command that exits with zero on success, such as `npm test`. Tiny Dept. runs this command offline against the staged files. Agents cannot replace it with a command from their plan. Native checks use the dependency settings above. For Docker, put dependencies in your image and set `FOUNDRY_TEST_IMAGE` on the runner to override the preview image. Use a trusted local image with a non-root user, sh, sleep and tar. The time limit is three minutes. Logs include the last 10,000 characters of console output. Keep sensitive values out of tests and their output.
 4. Choose **Automatic revisions**. Two gives the implementation team two chances to correct defects before asking you. Choose **Always ask me** for manual control. A human gate on the editing group also stops automatic changes.
 5. For a web app, switch on **Generate browser steps and record video**. Configure a working preview. A check you specify on the lead review stage takes priority over generated steps. You can separately require a passing video for PR delivery.
 6. Save changes. Start a new run with observable acceptance criteria. For example, ask for a pinned request to stay pinned after a reload, and for unpinning it to persist as well.
@@ -44,7 +67,9 @@ In **Settings → Run settings**, set **Required test command** to `ln -s /opt/d
 
 ## Prepare the preview
 
-Start Docker. On the runner, prepare the default preview image and browser tools once. Managed deployments attempt this during setup.
+Using [native previews](#native-previews-without-docker)? Skip to [Choose how to check](#choose-how-to-check).
+
+For Docker, start the engine. On the runner, prepare the default preview image and browser tools once. Managed deployments attempt this during setup.
 
 ```sh
 npx tinydept install-browser
@@ -64,7 +89,7 @@ Use synthetic data. A preview has no Docker network or host credentials. A produ
 
 In **Settings → Run settings**, enable **Require a passing video check** to require a recording with at least one browser step for new patches. It applies to the final review before a standalone Ship stage and to draft publication. A capture without steps or a video from an older patch cannot satisfy it.
 
-Compare **Docker & files**, **App ready** and **Browser & recording** to locate a delay. If startup fails, check Docker and the preview command, then retry. A failed step stays with its recording. Check the expected text or timed-out action before repeating the check.
+Compare **Setup & files**, **App ready** and **Browser & recording** to locate a delay. If startup fails, check the runtime, dependencies, port and preview command, then retry. A failed step stays with its recording. Check the expected text or timed-out action before repeating the check.
 
 Follow-ups and Ship receive the matching browser results and can inspect the latest still. Play the recording yourself to review movement and focus. For a native modal, close the dialog before trying a background control.
 

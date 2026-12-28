@@ -63,7 +63,7 @@ Run npx tinydept --no-open in a persistent terminal.
 Reuse a running dashboard. Give me its loopback URL.
 For new setup, guide me through Local, CLI sign-in,
 Factory loop, both approvals and Patch only.
-Flag missing Docker test requirements.
+Flag missing native or Docker test requirements.
 I'll sign in privately. Never ask for secrets.
 
 After I finish, run npx tinydept status and
@@ -94,6 +94,9 @@ For one owner on a dedicated account and fresh checkout,
 explain host file access and disabled team keys, then use
 npx tinydept deploy --native --check and, once ready,
 npx tinydept deploy --native --pair. Skip Docker.
+For trusted native projects, ask before installing preview tools
+or enabling native checks. Follow the native preview guide at
+https://tinydept.dev/docs/verification#native-previews-without-docker.
 For shared workers, check Docker, run npx tinydept deploy --check
 and resolve blockers before npx tinydept deploy --pair.
 Leave missing coding CLIs and GitHub CLI for me to install
@@ -159,12 +162,12 @@ On **macOS or Linux**, use Node.js 24 or newer, npm, Git, and tar. The [setup wi
 1. Open a terminal in a repository you trust. Commit the changes you want agents to see.
 2. Run `npx tinydept`. Check the project and branch in the browser. Keep the terminal open while the factory runs.
 3. Use **Connect GitHub** if you want issue or PR access. Under **Agents**, choose **Local**. Open **Install & sign in** or **CLI sign-ins**, connect a coding account, then select **Factory loop**.
-4. In **Capabilities**, a detected npm test script can enable [required Docker tests](https://tinydept.dev/docs/verification#require-tests-on-every-patch). Prepare the test image or turn this off and run the checks yourself.
+4. In **Capabilities**, a detected npm test script can enable [required tests](https://tinydept.dev/docs/verification#require-tests-on-every-patch). Prepare the Docker test image or [enable native checks on Linux](https://tinydept.dev/docs/verification#native-previews-without-docker) after setup.
 5. In **Permissions**, keep the approval steps. Turn off **Allow owner-approved draft pull requests** for a local patch. Select **Start factory**, then **New run**. Describe a small change and how to check it. Attach a screenshot or brief if useful.
 
 In the dashboard, use **Appearance** in the top bar to choose **Light**, **Dark**, or **System**. The examples here show the same project in both themes.
 
-Tiny Dept. uses your CLI sign-in. The dashboard and run history stay on your machine. Your chosen model provider receives the task and relevant project context, and its usage limits apply. Local agents share your host permissions. Keep the default dashboard on a trusted machine and off public networks. [Docker workers](https://tinydept.dev/docs/reference/README.md#isolated-workers) and [browser previews](https://tinydept.dev/docs/verification) require Docker.
+Tiny Dept. uses your CLI sign-in. The dashboard and run history stay on your machine. Your chosen model provider receives the task and relevant project context, and its usage limits apply. Local agents share your host permissions. Keep the default dashboard on a trusted machine and off public networks. [Shared workers](https://tinydept.dev/docs/reference/README.md#isolated-workers) use Docker. On a personal Linux VPS, [preview a run, capture video and run tests without Docker](https://tinydept.dev/docs/verification#native-previews-without-docker).
 
 <p align="center">
   <img src="https://tinydept.dev/images/setup.webp" width="590" alt="Tiny Dept. setup showing eight pipeline templates and the Factory loop, with approval after Spec and after the parallel checks.">
@@ -198,7 +201,7 @@ Imagine a feedback board that forgets which request you were reading. Give the f
 
 **Teach the team.** Turn a reviewed Inbox answer into [project memory](https://tinydept.dev/docs/design#save-project-memory-and-approval-rules) or require a human review after a specific stage.
 
-**Make checks mandatory.** In **Settings → Run settings**, [require verified changes](https://tinydept.dev/docs/verification#require-tests-on-every-patch). Tiny Dept. plans the checks, runs the team’s tests in offline Docker, and returns blocking findings to the editor within your revision limit. Review the evidence on the exact patch before authorizing a PR. [Learn how recovery works](https://tinydept.dev/docs/review#recover-interrupted-work).
+**Make checks mandatory.** In **Settings → Run settings**, [require verified changes](https://tinydept.dev/docs/verification#require-tests-on-every-patch). Tiny Dept. plans the checks, runs the team’s tests offline, and returns blocking findings to the editor within your revision limit. Review the evidence on the exact patch before authorizing a PR. [Learn how recovery works](https://tinydept.dev/docs/review#recover-interrupted-work).
 
 After release, try the same refresh on the deployed board. If the right request opens but keyboard focus disappears, record the result and [ask for a follow-up](https://tinydept.dev/docs/review#ask-an-agent-to-find-the-next-task).
 

@@ -1,3 +1,5 @@
+import { nativeProblem } from './preview-settings.js'
+import { existsSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { mkdtemp, rm, stat } from 'node:fs/promises'
@@ -50,20 +52,38 @@ export async function preparePreviews({
   installDeps = false,
   confirm,
   managed = false,
+  native = false,
 } = {}) {
-  const image = managed ? defaultImage : process.env.FOUNDRY_PREVIEW_IMAGE || defaultImage
-  if (!/^[\w][\w.:/@-]*$/.test(image)) throw Error('Invalid preview image.')
-  let ready = installed(image)
-  if (!check && !ready && image === defaultImage) {
-    console.log('Preparing the default offline test and preview image…')
-    try {
-      execFileSync('docker', ['pull', image], { stdio: 'inherit', timeout: 240000 })
-      ready = installed(image)
-    } catch {}
+  let ready
+  if (native) {
+    if (
+      !check &&
+      process.platform === 'linux' &&
+      !existsSync('/usr/bin/bwrap') &&
+      existsSync('/usr/bin/apt-get') &&
+      (installDeps || (await confirm?.('Install Bubblewrap for native previews using sudo?')))
+    ) {
+      for (const args of [['update'], ['install', '-y', 'bubblewrap']])
+        execFileSync('sudo', ['/usr/bin/apt-get', ...args], { stdio: 'inherit' })
+    }
+    const reason = nativeProblem()
+    ready = !reason
+    console.log(reason ? '· Native previews · ' + reason : '✓ Native sandbox · Bubblewrap')
+  } else {
+    const image = managed ? defaultImage : process.env.FOUNDRY_PREVIEW_IMAGE || defaultImage
+    if (!/^[\w][\w.:/@-]*$/.test(image)) throw Error('Invalid preview image.')
+    ready = installed(image)
+    if (!check && !ready && image === defaultImage) {
+      console.log('Preparing the default offline test and preview image…')
+      try {
+        execFileSync('docker', ['pull', image], { stdio: 'inherit', timeout: 240000 })
+        ready = installed(image)
+      } catch {}
+    }
+    console.log(
+      (ready ? '✓' : '·') + ' Preview image · ' + (ready ? image : 'Missing. Run docker pull ' + image),
+    )
   }
-  console.log(
-    (ready ? '✓' : '·') + ' Preview image · ' + (ready ? image : 'Missing. Run docker pull ' + image),
-  )
   let issue = await probe()
   if (issue && !check) {
     console.log('Preparing sandboxed Chromium and FFmpeg…')

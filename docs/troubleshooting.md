@@ -53,11 +53,17 @@ Check the **Git worktree** path and base revision on the run. The factory works 
 
 If you changed the blueprint after creating the task, the run generally keeps its original configuration. Check **Run configuration**. A new run picks up new defaults.
 
+## Start preview asks for Docker on a native VPS
+
+If you see “Start Docker and make sure the local Docker image is installed” on 0.12.0 or earlier, the preview still uses Docker even when the agents run natively. Wait for idle, back up your project and [upgrade the service](self-hosting.md#update-or-stop-the-service). Confirm the running dashboard is at least 0.12.1. In the project directory run `npx tinydept@latest install-browser --native --install-deps` as the service user. Then [enable native previews](verification.md#native-previews-without-docker) in **Settings → Previews**, save and retry the run. Never expose the app port publicly.
+
+If Bubblewrap cannot create a private namespace, check your Linux distribution and VPS policy. Use Docker if the host blocks unprivileged namespaces. If a package install fails, check the system package manager, registry access and lockfile. If the app fails to start, check the saved command and port on the run. Changing the default command only affects new runs.
+
 ## Required tests fail before the app starts
 
-Check **Settings → Run settings**. Setup may have enabled required tests after detecting your test script. Even local agents use Docker for this step. Start Docker and check the selected image with `docker image inspect node:24-bookworm-slim`, substituting your custom image if needed. A missing worker image in `doctor` is a separate check.
+Check **Settings → Run settings**. Setup may have enabled required tests after detecting your test script. For native checks, verify the [native dependencies](verification.md#native-previews-without-docker). For Docker, start the engine and check the selected image with `docker image inspect node:24-bookworm-slim`, substituting your custom image if needed. A missing worker image in `doctor` is a separate check.
 
-For a missing module or command, the [offline snapshot](verification.md#prepare-an-offline-test-image) contains committed files and the staged patch. It cannot use your laptop’s installed dependencies or fetch new ones. Rebuild the image with the needed packages. Retry only after checking which steps will repeat.
+For a missing module or command in Docker, the [offline snapshot](verification.md#prepare-an-offline-test-image) contains committed files and the staged patch. It cannot use your laptop’s installed dependencies or fetch new ones. Rebuild the image with the needed packages. Retry only after checking which steps will repeat.
 
 ## I can't see a video
 
