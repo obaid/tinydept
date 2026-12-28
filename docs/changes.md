@@ -2,6 +2,11 @@
 
 Tiny Dept. is in public beta. Check the sidebar for the running version. To try the latest release, finish active runs, back up [local project data](maintenance.md) and use the dashboard update action when available. Otherwise stop the existing process and run `npx tinydept@latest` in the project.
 
+## 0.9.0
+
+- [Today and the decision Inbox](review.md) group dependent runs behind the decision that can move them forward. The notification bell uses the same count.
+- Inspect the current revision, evidence, previous attempts and affected runs before deciding. All existing release conditions still apply.
+
 ## 0.8.1
 
 - [Install and sign in](setup.md#install-and-sign-in) to Codex, Claude Code and GitHub CLI in setup. Check versions and follow progress without restarting the dashboard.

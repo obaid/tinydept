@@ -2,7 +2,13 @@
 
 Use **Runs** to see everything in progress. Use **Inbox** when you want to know which decision will move a ticket forward. A run can pause several times. Each pause has a different purpose.
 
-From **Overview → Needs your attention**, select a run to open its Inbox thread. The current decision appears first. Expand earlier messages for context. To find a specific run, type its number with a hash, such as `#12`, in Search or on the Runs page.
+Open **Overview → Today**. Pick a run in **Needs you** to open its Inbox thread. **Working now** shows active tasks. **Handled today** uses your local day. Runs waiting on another run to finish or merge appear under **Waiting automatically**.
+
+If sign-in blocks voting and profiles, you should see one decision for sign-in. Check **Dependent runs** in that thread. Approving sign-in does not merge the PR. Each dependent still waits for its own release condition. Failed prerequisites, manual blockers and unexpected PR revisions need attention. Use **Inbox → All** or **Blocked** to inspect automatic waits.
+
+Open **Inbox → For you** to review the same decisions as the notification bell. Check the revision, required test output and browser evidence separately from agent reports. Expand **Work history** to inspect the sequence of checks and revisions.
+
+The current decision appears first. Expand earlier messages for context. To find a specific run, type its number with a hash, such as `#12`, in Search or on the Runs page.
 
 When Triage cannot validate a quoted outcome, it tries once more in read-only mode. Look in **Activity** for the validation reason. If the request is still unclear, answer the question in **Inbox** before the next stage starts.
 

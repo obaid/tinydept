@@ -1,4 +1,6 @@
-import { Findings } from './Review'
+import { Decision } from './Today'
+import { inInbox, brokenPR } from './attention'
+import { Findings, VerificationReport } from './Review'
 import { Preview } from './Preview'
 import { Discussion, Exchange, useDraft } from './Discussion'
 import Markdown from './Markdown'
@@ -19,7 +21,7 @@ import {
 import { api, useApp, ago, Select, statusIcons } from './common'
 import { shades } from './Machines'
 import AgentAvatar from './AgentAvatar'
-import { needsAttention, needsPr } from './delivery'
+import { needsPr } from './delivery'
 import { group } from './groups'
 import './inbox.css'
 
@@ -231,7 +233,7 @@ function History({ run, detail, retry }) {
     </section>
   )
   const count = entries.reduce((n, h) => n + (h.decisions?.length || 1), 0)
-  if (!needsAttention(run)) return messages
+  if (!inInbox(run)) return messages
   return (
     <details className="earlierThread">
       <summary>View {count} earlier messages</summary>
@@ -240,16 +242,16 @@ function History({ run, detail, retry }) {
   )
 }
 
-const categories = ['All', 'Questions', 'Approvals', 'Blocked', 'Failures', 'Answered']
+const categories = ['For you', 'All', 'Questions', 'Approvals', 'Blocked', 'Failures', 'Answered']
 function category(r) {
   if (r.status === 'Blocked') return 'Blocked'
   if (r.questions?.length) return 'Questions'
-  if (r.status === 'Failed' || r.shipError) return 'Failures'
+  if (r.status === 'Failed' || r.shipError || brokenPR(r)) return 'Failures'
   return 'Approvals'
 }
 
 function request(r) {
-  if (!needsAttention(r))
+  if (!inInbox(r))
     return {
       icon: statusIcons[r.status] || CheckCircle,
       label: r.status,
@@ -271,7 +273,10 @@ function request(r) {
         label: 'Needs attention',
         action: 'Inspect failure',
         tone: 'fail',
-        body: r.shipError || r.error || 'This run failed.',
+        body:
+          r.shipError ||
+          r.error ||
+          (brokenPR(r) ? 'Check the linked pull request before continuing.' : 'This run failed.'),
       }
     default: {
       if (r.intake && r.proposal) return { icon: Clock, label: 'Follow-up approval', action: 'Open run' }
@@ -476,6 +481,10 @@ function Thread({ run }) {
           <Time at={run.updated} />
         </div>
       )}
+      {inInbox(run) && <Decision run={run} detail={detail} />}
+      {detail?.id === run.id && detail.updated === run.updated && (ready || needsPr(run)) && (
+        <VerificationReport run={detail} />
+      )}
       {ready && <Findings run={detail} />}
       {category(run) === 'Questions' ? (
         <Questions key={run.updated} run={run}>
@@ -501,23 +510,29 @@ function Thread({ run }) {
 }
 
 export function Inbox() {
-  const { f, drafts, filters, setFilters } = useApp()
+  const { f, drafts, filters, setFilters, day } = useApp()
   const selected = filters.thread
-  const filter = categories.includes(filters.filter) ? filters.filter : 'All'
+  const filter = categories.includes(filters.filter)
+    ? filters.filter
+    : selected && day.all.some((r) => r.id === selected) && !day.decisions.some((r) => r.id === selected)
+      ? 'All'
+      : 'For you'
   const select = (thread, replace = false) =>
-    setFilters({ filter: filter === 'All' ? '' : filter, thread }, replace)
+    setFilters({ filter: filter === 'For you' ? '' : filter, thread }, replace)
   const show = (k) =>
     setFilters(
-      { filter: k === 'All' ? '' : k, thread: list(k).find((r) => r.id === selected)?.id },
+      { filter: k === 'For you' ? '' : k, thread: list(k).find((r) => r.id === selected)?.id },
       false,
     )
-  const items = f.runs.filter(needsAttention).sort((a, b) => b.updated - a.updated)
+  const items = day.all
   const list = (k) =>
-    k === 'Answered'
-      ? f.runs.filter((r) => r.answered)
-      : k === 'All'
-        ? items
-        : items.filter((r) => category(r) === k)
+    k === 'For you'
+      ? day.decisions
+      : k === 'Answered'
+        ? f.runs.filter((r) => r.answered)
+        : k === 'All'
+          ? items
+          : items.filter((r) => category(r) === k)
   const rows = list(filter)
   const current = rows.find((r) => r.id === selected) || rows[0]
   // A new incoming run must not replace a conversation in progress.
@@ -543,16 +558,18 @@ export function Inbox() {
         <div className="panel inboxEmpty">
           <Tray size={36} />
           <h2>
-            {filter === 'All'
+            {filter === 'All' || filter === 'For you'
               ? 'You’re all caught up'
               : filter === 'Answered'
                 ? 'No answers yet'
                 : 'No pending ' + filter.toLowerCase()}
           </h2>
           <p>
-            {filter === 'Answered'
-              ? 'Runs with your answers will appear here.'
-              : 'Agent questions, approval requests and failed runs appear here.'}
+            {filter === 'For you' && day.automatic.length
+              ? 'Open Blocked to inspect dependencies or Today for automatic waits.'
+              : filter === 'Answered'
+                ? 'Runs with your answers will appear here.'
+                : 'Agent questions, approval requests and failed runs appear here.'}
           </p>
         </div>
       )}

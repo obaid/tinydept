@@ -6,7 +6,9 @@ import { attribution } from './attribution'
 import AgentAvatar from './AgentAvatar'
 import { BuildGuide, showBuilder } from './BuildGuide'
 import { readRoute, routePath } from './routes'
-import { needsAttention, matchesRun, replayable } from './delivery'
+import { today } from './attention'
+import { Today } from './Today'
+import { matchesRun, replayable } from './delivery'
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -38,7 +40,7 @@ import {
   ArrowsClockwise,
 } from '@phosphor-icons/react'
 import { api, Context, useApp, Empty, Modal, Status } from './common'
-import { Attention, Metrics, Range, NewRun, Pipeline, Table, Runs } from './Overview'
+import { Metrics, Range, NewRun, Pipeline, Table, Runs } from './Overview'
 const Inbox = React.lazy(() => import('./Inbox').then((m) => ({ default: m.Inbox })))
 const QueueInfo = React.lazy(() => import('./Inbox').then((m) => ({ default: m.QueueInfo })))
 const Setup = React.lazy(() => import('./Setup'))
@@ -188,7 +190,7 @@ function Sidebar({ offline }) {
   )
 }
 function Search({ notifications }) {
-  const { f, open, go } = useApp()
+  const { f, open, go, day } = useApp()
   const [q, set] = useState('')
   const matches = (t) => t.toLowerCase().includes(q.toLowerCase())
   const foundPages = Object.entries(pages).filter(([name]) => matches(pageLabel(name)))
@@ -196,7 +198,7 @@ function Search({ notifications }) {
     !notifications && q.trim()
       ? f.config.agents.map((a, i) => ({ ...a, i })).filter((a) => matches(a.name))
       : []
-  const runs = f.runs.filter((r) => (notifications ? needsAttention(r) : matchesRun(r, q))).slice(0, 12)
+  const runs = (notifications ? day.decisions : f.runs.filter((r) => matchesRun(r, q))).slice(0, 12)
   return (
     <Modal title={notifications ? 'Notifications' : 'Search'}>
       {!notifications && (
@@ -561,7 +563,8 @@ function App() {
         )}
       </div>
     )
-  const waiting = f?.runs.filter(needsAttention).length || 0
+  const day = today(f?.runs || [])
+  const waiting = day.decisions.length
   const building = dismissed !== f?.id && showBuilder(f, root)
   const ctx = {
     ...attribution(root.actor),
@@ -574,6 +577,7 @@ function App() {
     f,
     root,
     waiting,
+    day,
     modal,
     open,
     close,
@@ -786,7 +790,7 @@ function App() {
                     )
                   ) : home ? (
                     <>
-                      <Attention />
+                      <Today />
                       <Metrics />
                       <Office key={f.id} />
                       <Table

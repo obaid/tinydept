@@ -102,6 +102,12 @@ try {
   await wait('Blocked')
   await click('Close')
   await page.locator('.nav').filter({ hasText: 'Inbox' }).click()
+  await page.getByRole('button', { name: /^For you\s*1/ }).waitFor()
+  await page
+    .locator('.decision')
+    .getByText(/#2 · Follow-up/)
+    .waitFor()
+  await page.getByRole('button', { name: /^All\s*2/ }).click()
   await page.getByRole('button', { name: /Run #2 .*Follow-up that needs/ }).click()
   await click('Review blocking run')
   await wait('Run #2 needs this PR to merge')

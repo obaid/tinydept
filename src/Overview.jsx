@@ -1,4 +1,4 @@
-import { deliveryStatus, needsApproval, needsPr, needsAttention, matchesRun } from './delivery'
+import { deliveryStatus, needsApproval, needsPr, matchesRun } from './delivery'
 import { together } from './groups'
 import React, { useState } from 'react'
 import {
@@ -51,76 +51,6 @@ export function NewRun() {
     </button>
   )
 }
-export function Attention() {
-  const { f, go } = useApp()
-  const items = f.runs
-    .filter(
-      (r) =>
-        needsAttention(r) &&
-        !(
-          r.status === 'Blocked' &&
-          (!r.mergeWait || /to publish a linked PR|is awaiting merge/.test(r.mergeWait)) &&
-          r.blockers?.every((b) => {
-            const parent = f.runs.find((item) => item.id === b.id)
-            return (
-              parent &&
-              !['Failed', 'Cancelled'].includes(parent.status) &&
-              !parent.shipError &&
-              b.until !== 'confirmed' &&
-              !(b.until === 'merged' && parent.status === 'Completed' && !parent.pr && !parent.shipping)
-            )
-          })
-        ),
-    )
-    .sort((a, b) => b.updated - a.updated)
-  if (!items.length) return null
-  return (
-    <section className="panel attention">
-      <div className="between">
-        <h2>
-          Needs your attention <small>{items.length}</small>
-        </h2>
-        <button className="link" onClick={() => go('Inbox')}>
-          View inbox <ArrowRight />
-        </button>
-      </div>
-      {items.slice(0, 3).map((r) => {
-        const count = r.questions?.length
-        const names = r.agentNames?.join(' + ')
-        const [info, action] =
-          r.status === 'Blocked'
-            ? ['Waiting for ' + r.blockers.map((b) => '#' + b.run).join(', '), 'Check blockers']
-            : count
-              ? [count + (count === 1 ? ' question' : ' questions'), 'Answer']
-              : r.shipError || r.status === 'Failed'
-                ? ['Needs attention', 'Inspect']
-                : needsPr(r)
-                  ? ['PR #' + r.pr.split('/').at(-1), 'Review PR']
-                  : r.intake
-                    ? [r.proposal ? 'Follow-up request' : 'External request', 'Review intake']
-                    : [(r.stages || [r.stage]).join(' + ') + ' approval', 'Review']
-        return (
-          <button key={r.id} className="attentionRow" onClick={() => go('Inbox', { thread: r.id })}>
-            <AgentAvatar name={r.agentNames?.[0] || 'Factory'} size={32} />
-            <span>
-              <b title={r.title}>
-                <span className="runId">#{r.number}</span> {r.title}
-              </b>
-              <small>
-                {names && !r.intake ? names + ' · ' : ''}
-                {info}
-              </small>
-            </span>
-            <span>
-              {action} <ArrowRight />
-            </span>
-          </button>
-        )
-      })}
-    </section>
-  )
-}
-
 function Chart({ values, id, large }) {
   const [hover, set] = useState(-1)
   const valid = values.filter((v) => v != null)

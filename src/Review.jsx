@@ -199,9 +199,10 @@ export function VerificationReport({ run: r }) {
   const current = r.review?.tree === r.previewTree ? r.review : null
   const tests = r.checks?.at(-1)
   const tested = tests && tests.tree === r.previewTree
-  if (!plan && !tests) return null
   const checks = latestChecks(r)
-  const failed = !!current?.blockers.length || (tested && tests.exit !== 0) || !!checks.at(-1)?.error
+  if (!plan && !tests && !checks.length) return null
+  const failed =
+    !!current?.blockers.length || (tested && tests.exit !== 0) || checks.some((item) => item.error)
   const phase = failed
     ? 'Changes needed'
     : current
@@ -271,7 +272,11 @@ export function VerificationReport({ run: r }) {
             <pre>{tests.output || 'No console output'}</pre>
           </details>
         ) : (
-          <p>Required test · {r.config.verification?.command}</p>
+          <p>
+            {r.config.verification?.command
+              ? 'Required test · ' + r.config.verification.command
+              : 'No required test run'}
+          </p>
         )}
         {checks.length ? (
           checks.map((item) => (
