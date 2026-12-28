@@ -13,6 +13,7 @@ if(process.argv.slice(2,4).join(' ')==='debug models'){
   process.exit(0)
 }
 const prompt=fs.readFileSync(0,'utf8')
+if(prompt.includes('Task: scoped memory fixture') && prompt.includes('Naming convention fixture')!==prompt.includes('Current stage: Spec.'))process.exit(29)
 if(prompt.includes('Task: reference fixture')){
   const {checkReferences}=await import('./read-reference.mjs')
   await checkReferences(JSON.parse(process.argv.find(a=>a.startsWith('mcp_servers.foundry.url=')).split('=')[1]),prompt)

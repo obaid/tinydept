@@ -1,6 +1,7 @@
 import { localListener } from './local-listener.js'
 import { installBrowserSockets } from './browser-rfb.js'
 import { hasReview, roomsFor } from './browser-room.js'
+import { applyRules, checkRules, ruleRoutes } from './rules.js'
 import { officeFeed, deskArtifact } from './office.js'
 import { dashboardUpdates } from './updates.js'
 import { releases } from './releases.js'
@@ -112,6 +113,8 @@ function enqueue(f, input, source = 'Manual', trial) {
     }
   }
   for (const binding of c.mcp) serverFor(db, f.workspace, binding.serverId)
+  const snapshot = { source, config: c, benchmark: trial, reviewOnly }
+  applyRules(f, snapshot)
   const target = primary(c, skipSpec)
   if (trial) {
     target.model = trial.model
@@ -133,6 +136,7 @@ function enqueue(f, input, source = 'Manual', trial) {
     scopeVersion: 1,
     resilient: !!project && !trial,
     config: c,
+    rules: snapshot.rules,
     step: -1,
     source,
     created: Date.now(),
@@ -310,6 +314,7 @@ app.param('rid', (req, res, next, id) => {
   req.r = requireItem(req.f.runs.find((r) => r.id === id))
   next()
 })
+ruleRoutes(app, save)
 const previewBusy = previewRoutes(app, save, db)
 function scoped(req) {
   const workspaces = workspaceList(db, req.actor)
@@ -445,10 +450,12 @@ app.get('/api/:fid', (req, res) => {
   if (f.revision && req.query.revision === f.revision) return res.json({ unchanged: true })
   res.json({
     ...f,
+    rules: f.rules?.map(({ history, ...row }) => row),
     automations: f.automations.map(({ secret, baseline, ...a }) => a),
     runs: f.runs.map(
       ({
         history,
+        rules,
         config,
         prompt,
         delivery,
@@ -471,6 +478,12 @@ app.get('/api/:fid', (req, res) => {
         const agentNames = agents.map((a) => a.name)
         return {
           ...r,
+          approvalRules:
+            !r.intake && r.status === 'Waiting'
+              ? rules?.filter(
+                  (rule) => rule.kind === 'approval' && agents.some((a) => a.stage === rule.stage),
+                )
+              : undefined,
           shipDraft: shipDraft ? { by: shipDraft.by, hash: shipDraft.hash } : undefined,
           costPartial: partialCost({ ...r, usage }),
           turns: discussion?.length || 0,
@@ -501,6 +514,7 @@ app.get('/api/:fid', (req, res) => {
 app.put('/api/:fid/config', (req, res) => {
   const f = req.f
   const next = config.parse(req.body.config)
+  checkRules(f.rules, next)
   for (const binding of next.mcp) serverFor(db, f.workspace, binding.serverId)
   const name = nonempty.max(42).parse(req.body.name)
   if ((f.version || 0) !== (req.body.version || 0))

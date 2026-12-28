@@ -2,6 +2,11 @@
 
 Tiny Dept. is in public beta. Check the sidebar for the running version. To try the latest release, finish active runs, back up [local project data](maintenance.md) and use the dashboard update action when available. Otherwise stop the existing process and run `npx tinydept@latest` in the project.
 
+## 0.11.0
+
+- [Save project memory and approval rules](design.md#save-project-memory-and-approval-rules) by stage and task source. Review an answer before making it reusable.
+- Inspect the rule history, archive or restore a rule, and see which version applied to each run. Rule changes apply to future runs.
+
 ## 0.10.0
 
 - Switch between the [office floor and work board](review.md#watch-the-team-work). Each run gets one card, including when several agents work on it.

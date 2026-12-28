@@ -166,6 +166,8 @@ Imagine a feedback board that forgets which request you were reading. Give the f
 | **Verify** · Lens and **Accessibility** · Echo | Two parallel reviews covering refresh behavior and keyboard focus. [Configure a browser check](https://tinydept.dev/docs/verification) to collect screenshots or video before approval. |
 | **Ship** · Comet | A change summary, rollout steps, and a rollback plan. [Apply the local patch](https://tinydept.dev/docs/shipping#apply-a-local-patch) or explicitly authorize a [draft GitHub PR](https://tinydept.dev/docs/shipping). |
 
+**Teach the team.** Turn a reviewed Inbox answer into [project memory](https://tinydept.dev/docs/design#save-project-memory-and-approval-rules) or require a human review after a specific stage.
+
 **Know what needs you.** Start in **Overview → Today**. When two runs wait for one PR, open the one decision, check the evidence and see what will unblock. **Inbox → All** keeps the full queue accessible.
 
 **See who’s working.** Open **Overview → Team office** and select a teammate. If Lens is reviewing two runs, select a run number to see its commands and checks. **Open run** takes you straight to the reports and decisions. [Follow live activity](https://tinydept.dev/docs/review#watch-the-team-work).

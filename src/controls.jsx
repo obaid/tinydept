@@ -1,3 +1,4 @@
+import { ProjectRules } from './ProjectRules'
 import { BrowserReview } from './Watch'
 import { VerificationReport, Findings, ChangeReview } from './Review'
 import Usage from './Usage'
@@ -154,6 +155,7 @@ function Settings() {
         ]
       : []),
     ['runs', 'Run settings'],
+    ['rules', 'Project rules'],
     ['previews', 'Previews'],
     ['provider', 'Default CLI'],
     ['instructions', 'Instructions'],
@@ -226,6 +228,7 @@ function Settings() {
         </button>
       </section>
       {root.project && root.actor.owner && <Integrations />}
+      <ProjectRules key={f.id} />
       <section className="panel pad" id="settings-runs" tabIndex={-1}>
         <h2>Run settings</h2>
         <Toggle
@@ -333,7 +336,7 @@ function Settings() {
           {access !== 'off' && (
             <p>
               Agents can read this project’s blueprint, run titles and recent stage events. To connect an
-              external MCP client, configure it to run <code>npx --yes tinydept@0.10.0 mcp</code> in this
+              external MCP client, configure it to run <code>npx --yes tinydept@0.11.0 mcp</code> in this
               project while the dashboard is running.{' '}
               <a
                 className="link"
@@ -2051,6 +2054,17 @@ export function Run({ id, full = false }) {
   const changes = r.hasPatch && <ChangeReview key={id + '-' + r.updated} path={path} number={r.number} />
   const decisions = (
     <>
+      {waiting &&
+        !r.intake &&
+        r.rules
+          ?.filter(
+            (x) => x.kind === 'approval' && group(r).some((i) => r.config.agents[i].stage === x.stage),
+          )
+          .map((x) => (
+            <p key={x.id} className="warning">
+              Approval required after {x.stage} · {x.text}
+            </p>
+          ))}
       {r.intake ? (
         <>
           <p className="warning">
@@ -2594,6 +2608,12 @@ export function Run({ id, full = false }) {
           )}
           <details className="entry">
             <summary>Run configuration</summary>
+            {!!r.rules?.length && (
+              <>
+                <b>Project rules at creation</b>
+                <pre>{stringify(r.rules)}</pre>
+              </>
+            )}
             <pre>{stringify(r.config)}</pre>
           </details>
         </div>
