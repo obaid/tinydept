@@ -1,3 +1,4 @@
+import { Remember } from './ProjectRules'
 import { Decision } from './Today'
 import { inInbox, brokenPR } from './attention'
 import { Findings, VerificationReport } from './Review'
@@ -216,6 +217,7 @@ function History({ run, detail, retry }) {
                   <Time at={h.at} />
                 </div>
                 <Markdown>{q.answer}</Markdown>
+                <Remember key={run.id + h.at + j} run={detail} entry={h} index={j} />
               </div>
             </Question>
           ))

@@ -14,6 +14,8 @@ When Triage cannot validate a quoted outcome, it tries once more in read-only mo
 
 For a ticket from a [GitHub conversation](integrations.md#run-a-project-from-github) or [Linear conversation](integrations.md#run-a-project-from-linear), you can answer questions and approve the same run on the issue.
 
+The owner can turn a submitted answer into [project memory](design.md#save-project-memory-and-approval-rules). Saving a preference is a separate decision from answering a question.
+
 ## Watch the team work
 
 1. Open **Overview → Team office**. Desks come from your current blueprint. For teams larger than six, use the arrows to change floors. On a phone, swipe across the office.

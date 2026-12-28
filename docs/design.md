@@ -41,6 +41,20 @@ End with the most important remaining risk and a recommendation.
 
 Enable **Allow edits in the run checkout** only where you expect changes. A writing stage must leave a patch. Give Triage permission to ask questions. Use **Require approval** when a bad decision would waste work or affect users. End with a recognizable result, such as a patch and a rollout plan.
 
+## Save project memory and approval rules
+
+A project memory is a preference the runner owner has reviewed. An approval rule makes the runner wait for a person. A note saying “always approve this change” has no authority to release a gate.
+
+1. In **Inbox → Answered**, open a submitted reply and select **Remember for future runs**. Alternatively, open **Settings → Project rules → Add memory**.
+2. Rewrite the reply as a reusable instruction. For example, “Keep keyboard focus on the selected request when filters clear.” Remove personal details and secrets. The text is visible to this factory and sent to the selected agents.
+3. Choose **All stages** or one stage. Limit the source to manual runs or automations and agent runs if needed. Select **Save memory**. The original answer stays on the run.
+4. For a mandatory pause, choose **Add approval rule**. Enter a reason, select the stage and source, then **Save approval rule**. A protected optional stage runs even when the task asks to skip it. Parallel reviewers pause once together.
+5. Start a new task. Open **Run configuration** to see the snapshot. Check the approval reason in the Inbox. Existing blueprint gates, verification and publishing permissions still apply.
+
+Rules save separately from the blueprint in this factory’s local database. They stay with this installation. Back up that database when moving machines. New runs use the rules in force when they enter the queue, including blocked runs. Benchmarks and read-only improvement reviews use their own workflows.
+
+Use **Edit rule** to revise or archive a rule. **Version history** shows up to 30 earlier versions. Under **Archived rules**, choose **Review and restore** to bring a rule back. Up to 32 rules can be active and 128 can be stored. Before removing or renaming a protected stage, edit or archive the matching approval rule. Update any stage-specific memories too.
+
 ## Use parallel work deliberately
 
 **Across tickets**, use **Settings → Run settings** to choose one to four concurrent runs. The default is two. By default, waiting for an answer or approval frees a slot. Use [blockers](dependencies.md) for real dependencies.

@@ -126,6 +126,12 @@ export function Decision({ run: r, detail }) {
   return (
     <div className="decision">
       <strong>{reason || decisionTitle(r)}</strong>
+      {!r.questions?.length &&
+        r.approvalRules?.map((x) => (
+          <p key={x.id}>
+            Approval required after {x.stage} · {x.text}
+          </p>
+        ))}
       {pr && (
         <p>
           {r.branch} · {pr.head?.slice(0, 10)} · {deliveryStatus(r)}. Marking ready does not merge the

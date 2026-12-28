@@ -1155,3 +1155,44 @@ test('issue approval validates all blockers atomically and preserves pre-checkou
   await api(path, { action: 'cancel' })
   await api(parent, { action: 'cancel' })
 })
+
+test('project rules are frozen at intake, stage scoped, audited and additive across restarts', async () => {
+  const { id } = await api('factories', { template: 'standard', name: 'Memory', repo, cli: 'codex' })
+  const f = await api(id)
+  for (const a of f.config.agents) a.gate = false
+  const settings = { config: f.config, name: f.name, version: f.version }
+  await api(id + '/config', settings, 'PUT')
+  const rules = id + '/rules'
+  const note = {
+    kind: 'memory',
+    version: 0,
+    text: 'Naming convention fixture',
+    source: 'manual',
+    stage: 'Spec',
+    archived: false,
+  }
+  const saved = await api(rules, note)
+  const gate = { ...note, kind: 'approval', text: 'Check the proposed scope' }
+  const savedGate = await api(rules, gate)
+  const run = await api(id + '/runs', { prompt: 'scoped memory fixture', skipSpec: true })
+  const trace = id + '/runs/' + run.id
+  const waiting = await until(trace, 'Waiting')
+  assert.equal(waiting.config.agents[waiting.step].stage, 'Spec')
+  assert.equal(waiting.rules.length, 2)
+  await api(rules, { ...note, ...saved, text: 'A replacement' })
+  await api(rules, { ...note, ...saved, text: 'Stale write' }, 'POST', 400)
+  await api(rules, { ...gate, ...savedGate, archived: true })
+  await stop()
+  await start()
+  assert.equal((await api(rules + '/' + saved.id)).history[0].text, note.text)
+  assert.equal((await api(trace)).rules.find((x) => x.kind === 'memory').text, note.text)
+  assert.equal((await api(trace)).status, 'Waiting')
+  await api(trace, { action: 'approve', expected: waiting.updated })
+  await until(trace, 'Completed')
+  const updated = await api(id + '/runs', { prompt: 'Verify later snapshots' })
+  const next = await until(id + '/runs/' + updated.id, 'Completed')
+  assert.deepEqual(
+    next.rules.map((x) => x.text),
+    ['A replacement'],
+  )
+})
