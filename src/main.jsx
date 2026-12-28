@@ -7,6 +7,7 @@ import AgentAvatar from './AgentAvatar'
 import { BuildGuide, showBuilder } from './BuildGuide'
 import { readRoute, routePath } from './routes'
 import { today } from './attention'
+import { Portfolio } from './Ownership'
 import { Today } from './Today'
 import { matchesRun, replayable } from './delivery'
 import React, { useState, useEffect, useCallback, useRef } from 'react'
@@ -119,6 +120,14 @@ function Sidebar({ offline }) {
             <>
               <div className="dismiss" onClick={() => set(false)} />
               <div className="menu">
+                <button
+                  onClick={() => {
+                    go('Overview', { view: 'factories' })
+                    set(false)
+                  }}
+                >
+                  <Stack /> All factories
+                </button>
                 {root.list
                   .filter((x) => x.workspace === f.workspace)
                   .map((x) => (
@@ -443,7 +452,7 @@ function App() {
   useEffect(() => {
     setDrafts({})
   }, [fid])
-  function change(id, workspace = '', page = 'Overview') {
+  function change(id, workspace = '', page = 'Overview', filters = {}) {
     ++counter.current
     if (fid !== id || workspace !== wid) {
       setF(null)
@@ -453,7 +462,7 @@ function App() {
     localStorage.workspace = workspace
     idSet(id)
     localStorage.factory = id
-    const next = { page, filters: {} }
+    const next = { page, filters }
     history.pushState(null, '', routePath(next, root?.project ? '' : id, workspace))
     setRoute(next)
     S(false)
@@ -601,6 +610,7 @@ function App() {
     toast,
   }
   const home = page === 'Overview'
+  const portfolio = home && !root.project && filters.view === 'factories'
   const currentRun = run && f?.runs.find((r) => r.id === run)
   const admin = root.actor.role === 'admin',
     viewer = root.actor.role === 'viewer'
@@ -721,10 +731,18 @@ function App() {
                         ? currentRun
                           ? 'Run #' + currentRun.number
                           : 'Run unavailable'
-                        : pageLabel(page)}
+                        : portfolio
+                          ? 'All factories'
+                          : pageLabel(page)}
                     </h1>
                     <div className="actions">
-                      {(home || page === 'Metrics') && <Range />}
+                      {portfolio ? (
+                        <button className="btn" onClick={() => go('Overview')}>
+                          Back to overview
+                        </button>
+                      ) : (
+                        (home || page === 'Metrics') && <Range />
+                      )}
                       {run && (
                         <button className="btn" onClick={() => go('Runs')}>
                           All runs
@@ -744,6 +762,7 @@ function App() {
                         </button>
                       )}
                       {!run &&
+                        !portfolio &&
                         !viewer &&
                         !(building && page === 'Blueprint') &&
                         ['Overview', 'Runs', 'Inbox', 'Blueprint'].includes(page) && <NewRun />}
@@ -779,15 +798,18 @@ function App() {
                         )}
                     </div>
                   </div>
-                  {building && !run && ['Overview', 'Skills', 'Agents', 'Runs'].includes(page) && (
-                    <BuildGuide />
-                  )}
+                  {building &&
+                    !run &&
+                    !portfolio &&
+                    ['Overview', 'Skills', 'Agents', 'Runs'].includes(page) && <BuildGuide />}
                   {run ? (
                     currentRun ? (
                       <RunPage key={run} id={run} full />
                     ) : (
                       <Empty>Check the run link or select a run in this factory.</Empty>
                     )
+                  ) : portfolio ? (
+                    <Portfolio />
                   ) : home ? (
                     <>
                       <Today />

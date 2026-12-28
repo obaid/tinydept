@@ -2,6 +2,11 @@
 
 Tiny Dept. is in public beta. Check the sidebar for the running version. To try the latest release, finish active runs, back up [local project data](maintenance.md) and use the dashboard update action when available. Otherwise stop the existing process and run `npx tinydept@latest` in the project.
 
+## 0.12.0
+
+- Open [multiple factories](cli.md#run-several-factories) with `npx tinydept team`. View queues and decisions across your authorized workspaces.
+- [Delegate reviews](review.md#delegate-a-review) to an operator or administrator. Choose a factory default or reassign a waiting run. Revoked keys fall back to the runner owner.
+
 ## 0.11.0
 
 - [Save project memory and approval rules](design.md#save-project-memory-and-approval-rules) by stage and task source. Review an answer before making it reusable.

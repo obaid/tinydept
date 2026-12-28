@@ -29,6 +29,24 @@ npx tinydept --no-open --port 4174
 
 Use `--no-open` to print the address without opening a browser. A new server normally tries port 4173 and falls back to a free port. An explicit `--port` must be free. It cannot move an existing server. Keep the launcher terminal open. Press Ctrl+C there to stop the server when agents are idle.
 
+## Run several factories
+
+Use the team server to manage multiple repositories or different pipelines for the same repository. Start from a trusted directory on the machine that holds those repositories.
+
+```sh
+npx tinydept team
+```
+
+1. Open the address printed in the terminal. The default is `http://127.0.0.1:4174`. Use `--port 4175` if needed or `--no-open` for an SSH tunnel.
+2. Select **New factory**. Enter an absolute path to a local Git repository with a commit. Choose a pipeline and coding tool. Add another repository from the factory menu.
+3. Open the factory menu and select **All factories**. Check the counts for work in progress, queues and automatic waits. Open a factory name for its dashboard or **For you** for its Inbox.
+4. Before sharing, prepare Docker with `npx tinydept build-worker`, then enable sign-in under **Workspaces**, save your owner key privately and verify the isolated worker sign-ins. [Assign a reviewer](review.md#delegate-a-review) to route decisions.
+5. Stop the server with Ctrl+C. Run the same command to return to these factories.
+
+The team server uses its own database under `~/.foundry` by default. Set `FOUNDRY_HOME` to an absolute private directory to keep a separate instance. Existing standalone servers use the same default storage. Stop the previous server before opening that database. Team mode does not import individual `.tinydept` folders. Regular `npx tinydept` and managed VPS deployments remain tied to one project.
+
+Keep the team server on loopback. A fresh team dashboard starts with local owner access. Use a private SSH tunnel for remote access and enable sign-in before granting anyone else access.
+
 ## Inspect work in a second terminal
 
 Finish setup first. Open another terminal in the same project. Use the number from **Runs** in place of `1`.

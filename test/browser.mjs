@@ -673,7 +673,30 @@ try {
   await dialog.getByLabel('Member name').fill('QA viewer')
   await click('Issue workspace key')
   await dialog.getByText('Save this key privately. It is shown once.').waitFor()
-  console.log('Verified owner activation and key issuance')
+  await click('Close')
+  await click('Settings')
+  await click('Choose default reviewer')
+  await page.getByLabel('Reviewer', { exact: true }).waitFor()
+  assert.equal(await page.locator('.reviewOwner option').count(), 2, 'viewer keys are excluded')
+  await page.getByLabel('Reviewer', { exact: true }).selectOption('owner')
+  await click('Save reviewer')
+  await page.getByText('Default reviewer saved').waitFor()
+  await page.locator('.switch').click()
+  await click('All factories')
+  const cards = page.locator('.factoryGrid article')
+  await cards.first().waitFor()
+  assert.ok((await cards.count()) >= 2)
+  await page.setViewportSize({ width: 390, height: 844 })
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await cards
+    .first()
+    .getByRole('button', { name: /For you/ })
+    .click()
+  await page.waitForURL(/inbox.*factory=/)
+  await page.locator('.inboxTabs').waitFor()
+  console.log(
+    'Verified owner activation, viewer exclusion, default review routing and multi-factory Inbox navigation',
+  )
   assert.deepEqual(
     errors.filter((x) => !x.includes('401')),
     [],

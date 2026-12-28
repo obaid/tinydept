@@ -1,3 +1,4 @@
+import { ownershipRoutes, routing, reviewFor } from './ownership.js'
 import { localListener } from './local-listener.js'
 import { installBrowserSockets } from './browser-rfb.js'
 import { hasReview, roomsFor } from './browser-room.js'
@@ -137,6 +138,7 @@ function enqueue(f, input, source = 'Manual', trial) {
     resilient: !!project && !trial,
     config: c,
     rules: snapshot.rules,
+    reviewOwner: f.reviewOwner && { ...f.reviewOwner },
     step: -1,
     source,
     created: Date.now(),
@@ -314,6 +316,7 @@ app.param('rid', (req, res, next, id) => {
   req.r = requireItem(req.f.runs.find((r) => r.id === id))
   next()
 })
+ownershipRoutes(app, db, scoped)
 ruleRoutes(app, save)
 const previewBusy = previewRoutes(app, save, db)
 function scoped(req) {
@@ -450,6 +453,7 @@ app.get('/api/:fid', (req, res) => {
   if (f.revision && req.query.revision === f.revision) return res.json({ unchanged: true })
   res.json({
     ...f,
+    reviewRouting: routing(db, f.workspace, f.reviewOwner, req.actor),
     rules: f.rules?.map(({ history, ...row }) => row),
     automations: f.automations.map(({ secret, baseline, ...a }) => a),
     runs: f.runs.map(
@@ -478,6 +482,7 @@ app.get('/api/:fid', (req, res) => {
         const agentNames = agents.map((a) => a.name)
         return {
           ...r,
+          reviewRouting: reviewFor(db, r, req.actor),
           approvalRules:
             !r.intake && r.status === 'Waiting'
               ? rules?.filter(
@@ -751,6 +756,7 @@ app.get('/api/:fid/runs/:rid', async (req, res) => {
   const available = r.pr && (await feedbackPlan(home, req.f, r).catch(() => null))
   res.json({
     ...r,
+    reviewRouting: reviewFor(db, r, req.actor),
     browserSessions: req.actor.role === 'viewer' ? [] : roomsFor(r),
     browserReviews: req.actor.role === 'viewer' ? undefined : r.browserReviews,
     costPartial: partialCost(r),
@@ -778,6 +784,16 @@ app.post('/api/:fid/runs/:rid', async (req, res) => {
 async function runAction(f, r, actor, body, guard = () => {}) {
   if (hasReview(r)) throw Error('End the live walkthrough before changing this run.')
   const { action, feedback } = body
+  if (r.reviewOwner && !['ask', 'stop-asking', 'sync-pr'].includes(action)) {
+    const route = routing(db, f.workspace, r.reviewOwner, actor)
+    if (!route.allowed)
+      return { error: 'Only the assigned reviewer or runner owner can decide in the dashboard.' }
+    if (
+      ['approve', 'answer', 'retry', 'recheck', 'cancel'].includes(action) &&
+      body.expected !== r.updated
+    )
+      throw Error('Review changed. Reopen this run.')
+  }
   const origin = actor.source
     ? { source: actor.source, userId: actor.userId, commentId: actor.commentId, url: actor.url }
     : {}
@@ -1023,6 +1039,7 @@ async function runAction(f, r, actor, body, guard = () => {}) {
         step: r.step,
         at: Date.now(),
         approvedGroup: actionGroup,
+        reviewer: actor.member,
         text: 'Approved',
       })
       if (r.intake) {

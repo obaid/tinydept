@@ -126,6 +126,15 @@ try {
   await page.getByRole('button', { name: 'Work board', exact: true }).click()
   assert.match(page.url(), /view=board/)
   assert.equal(await page.locator('.workBoard article').count(), 2)
+  assert.ok(
+    await page
+      .locator('.boardTask, .dayRun')
+      .evaluateAll((items) =>
+        items.every(
+          (el) => getComputedStyle(el).whiteSpace === 'normal' && el.scrollWidth <= el.clientWidth + 1,
+        ),
+      ),
+  )
   const card = page.locator('.workBoard article').filter({ hasText: 'Keep keyboard focus' })
   assert.equal(await card.locator('.boardChips button').count(), 2)
   await card.getByRole('button', { name: /Lens/ }).click()

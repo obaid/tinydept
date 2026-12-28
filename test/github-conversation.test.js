@@ -344,3 +344,15 @@ test('App token is scoped to one repository and does not carry the PEM', async (
   })
   assert(!JSON.stringify([calls, result]).includes('PRIVATE KEY'))
 })
+
+test('assigned review requires dashboard identity even for the connected GitHub user', async () => {
+  const { r, t, sync, create, rows, actions } = fixture()
+  r.reviewOwner = { id: 'member', name: 'Internal reviewer' }
+  await sync()
+  assert.match(rows.at(-1).body, /dashboard/)
+  assert.doesNotMatch(rows.at(-1).body, /Internal reviewer|\/dept approve/)
+  create('/dept approve ' + t.gate.ref)
+  await sync()
+  assert.equal(actions.length, 0)
+  assert.equal(r.status, 'Waiting')
+})

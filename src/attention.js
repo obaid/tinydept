@@ -55,6 +55,7 @@ export function today(runs, now = new Date()) {
   const start = new Date(now).setHours(0, 0, 0, 0)
   const all = [],
     decisions = [],
+    delegated = [],
     automatic = [],
     working = [],
     handled = []
@@ -70,13 +71,14 @@ export function today(runs, now = new Date()) {
       if (reason) {
         automatic.push(r)
         reasons.set(r.id, reason)
-      } else decisions.push(r)
+      } else if (r.reviewRouting && !r.reviewRouting.mine) delegated.push(r)
+      else decisions.push(r)
     } else if (r.status === 'Running' || r.shipping || r.asking === 'running') working.push(r)
     else if (r.pr && r.pull?.state !== 'MERGED' && r.approval) {
       automatic.push(r)
       reasons.set(r.id, 'PR approved. Waiting for a verified merge.')
     } else if (r.status === 'Completed' && r.updated >= start) handled.push(r)
   }
-  for (const list of [all, decisions, automatic, working, handled]) list.sort(byUpdate)
-  return { all, decisions, automatic, working, handled, reasons, dependents }
+  for (const list of [all, decisions, delegated, automatic, working, handled]) list.sort(byUpdate)
+  return { all, decisions, delegated, automatic, working, handled, reasons, dependents }
 }

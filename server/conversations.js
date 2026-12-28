@@ -90,6 +90,11 @@ const signature = (f, r) =>
   ])
 function gateText(f, r, g) {
   const intro = heading(r) + ' · '
+  if (r.reviewOwner)
+    return (
+      intro +
+      'Review assigned in Tiny Dept. The reviewer or runner owner must decide in the dashboard. Issue comments can still ask questions.'
+    )
   const approve = '`/dept approve ' + g.ref + '`'
   if (r.intake) {
     const deps = issueDependencies(f, r).map((d) => '#' + d.issue.split('#').at(-1))
@@ -290,6 +295,8 @@ export function conversations({ current, save, record, runAction, patchHash, cli
         }
       }
       async function handle() {
+        if (r.reviewOwner && !['ask', 'status'].includes(verb))
+          return 'This review is assigned in Tiny Dept. Open the dashboard to decide.'
         if (verb === 'status' && !arg) return summary(r)
         if (r.asking) return 'A follow-up is in progress. Wait for the reply and send a new comment.'
         if (verb === 'ask' && live() && r.status === 'Waiting' && !r.intake) {

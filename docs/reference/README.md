@@ -43,7 +43,7 @@ In **New run → Advanced options**, choose **Review for improvements only** to 
 
 To use the same factory from another session, keep the dashboard running and [connect Claude Code or Codex once per project](../setup.md#connect-claude-code-or-codex-to-this-factory). The guide covers `.mcp.json`, `.codex/config.toml`, project trust and a read-only test.
 
-For a local stdio MCP client, use command `npx` and arguments `["--yes", "tinydept@0.11.0", "mcp"]` in the project directory with the dashboard running. The tools are `factory_list_runs`, `factory_get_run`, `factory_get_logs`, `factory_get_blueprint`, `factory_create_run` and `factory_propose_improvement`. Supply `title`, `task`, `reason` and optionally a project run number in `dependsOn` when requesting a follow-up. See [reviewing follow-ups and choosing access](../review.md#ask-an-agent-to-find-the-next-task).
+For a local stdio MCP client, use command `npx` and arguments `["--yes", "tinydept@0.12.0", "mcp"]` in the project directory with the dashboard running. The tools are `factory_list_runs`, `factory_get_run`, `factory_get_logs`, `factory_get_blueprint`, `factory_create_run` and `factory_propose_improvement`. Supply `title`, `task`, `reason` and optionally a project run number in `dependsOn` when requesting a follow-up. See [reviewing follow-ups and choosing access](../review.md#ask-an-agent-to-find-the-next-task).
 
 ### Naming agents
 
@@ -141,6 +141,8 @@ Open [Tiny Dept.](http://127.0.0.1:4173). Use `npm run dev` for development inst
 ## Run a team project
 
 ### Workspaces and access
+
+Run `npx tinydept team` for a standalone [multi-factory dashboard](../cli.md#run-several-factories). **All factories** lists only workspaces available to your account. With team sign-in enabled, the owner can [assign reviews](../review.md#delegate-a-review) per factory and per waiting run.
 
 Open **Workspaces** from the factory menu, Settings, or the start page. The runner owner can create a workspace, switch to it and attach a trusted local repository through **New factory**. Additional factories can point to that same source. The team name in Skills is a label. Access follows workspace membership.
 

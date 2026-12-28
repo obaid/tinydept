@@ -1,3 +1,4 @@
+import { ReviewOwner } from './Ownership'
 import { ProjectRules } from './ProjectRules'
 import { BrowserReview } from './Watch'
 import { VerificationReport, Findings, ChangeReview } from './Review'
@@ -228,6 +229,7 @@ function Settings() {
         </button>
       </section>
       {root.project && root.actor.owner && <Integrations />}
+      <ReviewOwner key={f.id + '-owner'} />
       <ProjectRules key={f.id} />
       <section className="panel pad" id="settings-runs" tabIndex={-1}>
         <h2>Run settings</h2>
@@ -336,7 +338,7 @@ function Settings() {
           {access !== 'off' && (
             <p>
               Agents can read this project’s blueprint, run titles and recent stage events. To connect an
-              external MCP client, configure it to run <code>npx --yes tinydept@0.11.0 mcp</code> in this
+              external MCP client, configure it to run <code>npx --yes tinydept@0.12.0 mcp</code> in this
               project while the dashboard is running.{' '}
               <a
                 className="link"
@@ -1969,6 +1971,8 @@ export function Run({ id, full = false }) {
             old?.updated === data.updated &&
             old?.status === 'Waiting' &&
             old.asking === data.asking &&
+            old.reviewRouting?.fallback === data.reviewRouting?.fallback &&
+            old.reviewRouting?.allowed === data.reviewRouting?.allowed &&
             old.browserReviews?.at(-1)?.id === data.browserReviews?.at(-1)?.id &&
             old.browserError?.session === data.browserError?.session &&
             old.evidence?.at(-1)?.id === data.evidence?.at(-1)?.id &&
@@ -2040,8 +2044,8 @@ export function Run({ id, full = false }) {
     <p className="warning">Record a passing browser check with video to continue.</p>
   ) : null
   const stageLabel = steps.map((i) => r.config.agents[i].stage).join(' + ')
-  const operator = root.actor.role !== 'viewer'
-  const target = root.actor.role === 'admin' && failedTarget(r)
+  const operator = root.actor.role !== 'viewer' && r.reviewRouting?.allowed !== false
+  const target = operator && root.actor.role === 'admin' && failedTarget(r)
   const asking = !!r.questions?.length
   const waiting = operator && !asking && r.status === 'Waiting',
     retry = operator && ['Failed', 'Cancelled'].includes(r.status) && !r.intake,
@@ -2372,6 +2376,7 @@ export function Run({ id, full = false }) {
           )}
         </section>
       )}
+      {r.status === 'Waiting' && <ReviewOwner key={r.id} run={r} onChange={refresh} />}
       {!reviewing && <VerificationReport run={r} />}
       {reviewing && (
         <section className="reviewDesk panel pad" aria-label="Review and decide">

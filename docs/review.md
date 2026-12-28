@@ -16,6 +16,18 @@ For a ticket from a [GitHub conversation](integrations.md#run-a-project-from-git
 
 The owner can turn a submitted answer into [project memory](design.md#save-project-memory-and-approval-rules). Saving a preference is a separate decision from answering a question.
 
+## Delegate a review
+
+On a signed-in Docker deployment or the [team server](cli.md#run-several-factories), the runner owner can route a factory’s decisions or delegate one waiting run. Native VPS deployments stay single-owner.
+
+1. Open **Settings → Team access** or **Workspaces**. Issue an operator or administrator key for the correct workspace. Give each reviewer a separate key. Viewer keys cannot approve work.
+2. In the factory’s **Settings**, select **Choose default reviewer**. Choose a workspace key, **Runner owner only**, or **Team**. **Team** keeps the existing permissions, including authorized issue commands. Select **Save reviewer**. New runs inherit the selection.
+3. To change a waiting run, open it and select **Assign review**. Save the reviewer. This change applies to the rest of this run. The activity log records the reassignment. A stale approval must be refreshed.
+4. The reviewer opens **Inbox → For you** to answer questions, request changes or approve a stage. **All** includes decisions assigned to others. The owner retains access and handles publication, PR approval and merge.
+5. If the assigned key is revoked, the runner owner takes over. To hand off to a replacement key, reassign any waiting runs and update the factory default.
+
+Assigned reviews require the dashboard. A GitHub or Linear identity cannot stand in for a workspace key. Status and follow-up questions still work on the issue. Delegation does not change repository access, test requirements or release gates.
+
 ## Watch the team work
 
 1. Open **Overview → Team office**. Desks come from your current blueprint. For teams larger than six, use the arrows to change floors. On a phone, swipe across the office.

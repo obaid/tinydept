@@ -300,3 +300,14 @@ test('Linear baseline, pinned publisher, reviewer checks, deduplication and stat
   assert.equal(updates[0][2], 'started')
   assert.equal(f.runs.length, 1)
 })
+
+test('assigned Linear reviews cannot be cleared by a ticket comment', async () => {
+  const { r, t, sync, comment, rows, actions } = setup()
+  r.reviewOwner = { id: 'member', name: 'Internal reviewer' }
+  await sync()
+  assert.match(rows.at(-1).body, /dashboard/)
+  comment('/dept approve ' + t.gate.ref)
+  await sync()
+  assert.equal(actions.length, 0)
+  assert.equal(r.status, 'Waiting')
+})

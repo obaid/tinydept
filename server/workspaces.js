@@ -99,6 +99,12 @@ export function workspaceRoutes(app, db, home) {
     const member = get(req, req.params.key, 'member')
     if (member.id === req.actor.member) throw Error('Another administrator must revoke your key.')
     db.remove(member.id)
+    for (const f of db.factories)
+      if (
+        f.workspace === member.workspace &&
+        (f.reviewOwner?.id === member.id || f.runs.some((r) => r.reviewOwner?.id === member.id))
+      )
+        db.save(f)
     accessEvent('member_key_revoked', req.actor, member)
     res.json({ ok: true })
   })

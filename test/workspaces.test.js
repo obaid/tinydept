@@ -167,6 +167,24 @@ test('scoped access, member revocation, MCP approval, immutable stage history an
     const path = 'workspaces/' + w.id
     const { token } = await owner(path + '/members', { name: 'Team lead', role: 'admin' })
     const member = await login(token)
+    const reviewer = await owner(path + '/members', { name: 'Reviewer', role: 'operator' })
+    const viewer = await owner(path + '/members', { name: 'Reader', role: 'viewer' })
+    const reviewerId = (await owner(path)).members.find((m) => m.name === 'Reviewer').id
+    const readerId = (await owner(path)).members.find((m) => m.name === 'Reader').id
+    const operator = await login(reviewer.token)
+    const reader = await login(viewer.token)
+    assert.equal((await owner('portfolio')).length, 2)
+    assert.deepEqual(
+      (await operator('portfolio')).map((f) => f.id),
+      [id],
+    )
+    await member(id + '/reviewers', null, 'GET', 403)
+    await member(id + '/rules', {}, 'POST', 403)
+    await owner(secret + '/reviewer', { reviewer: reviewerId, expected: 0 }, 'POST', 400)
+    await owner(id + '/reviewer', { reviewer: readerId, expected: 0 }, 'POST', 400)
+    await member(id + '/reviewer', { reviewer: reviewerId, expected: 0 }, 'POST', 403)
+    await owner(id + '/reviewer', { reviewer: reviewerId, expected: 0 })
+    await owner(id + '/reviewer', { reviewer: 'team', expected: 0 }, 'POST', 400)
     await member(path + '/sign-ins', { provider: 'claude' }, 'POST', 403)
     const attempt = await owner(path + '/sign-ins', { provider: 'codex' })
     await member(path + '/sign-ins/' + attempt.id, null, 'GET', 403)
@@ -276,13 +294,35 @@ test('scoped access, member revocation, MCP approval, immutable stage history an
     assert.ok(r.activity.some((e) => e.text === 'Completed · Context · project_context'))
     assert.doesNotMatch(JSON.stringify(r), /fixture-secret/)
     assert.match(await member(url + '/patch'), /Success/)
-    await member(url, { action: 'retry', feedback: 'fix output' })
+    assert.equal(r.reviewRouting.allowed, false)
+    assert.equal((await operator(url)).reviewRouting.allowed, true)
+    assert.equal((await operator('portfolio'))[0].decisions, 1)
+    assert.equal((await member('portfolio'))[0].decisions, 0)
+    assert.equal((await member('portfolio'))[0].team, 1)
+    await member(url, { action: 'approve', expected: r.updated }, 'POST', 403)
+    await reader(url, { action: 'approve', expected: r.updated }, 'POST', 403)
+    await member(url, { action: 'retry', feedback: 'no', expected: r.updated }, 'POST', 403)
+    await operator(url, { action: 'retry', feedback: 'fix output', expected: r.updated })
     const again = await until(url, 'Waiting')
     assert.deepEqual(
       again.history.filter((h) => !h.user).map((h) => h.step),
       [0, 2, 3, 4, 2, 3, 4],
     )
-    await member(url, { action: 'approve' })
+    await owner(id + '/reviewer', { run: run.id, reviewer: 'owner', expected: r.updated }, 'POST', 400)
+    await owner(id + '/reviewer', { run: run.id, reviewer: 'owner', expected: again.updated })
+    await operator(url, { action: 'approve', expected: again.updated }, 'POST', 403)
+    const assigned = await owner(url)
+    await owner(id + '/reviewer', { run: run.id, reviewer: reviewerId, expected: assigned.updated })
+    const final = await operator(url)
+    await operator(url, { action: 'approve', expected: again.updated }, 'POST', 400)
+    await operator(url, { action: 'approve', expected: final.updated })
+    assert.equal((await member(url)).history.at(-1).reviewer, reviewerId)
+    await operator(url, { action: 'publish' }, 'POST', 403)
+    await owner(path + '/members/' + reviewerId, null, 'DELETE')
+    await operator('factories', null, 'GET', 401)
+    assert.equal((await member(id)).reviewRouting.fallback, true)
+    assert.equal((await member(id)).reviewRouting.allowed, false)
+    assert.equal((await owner(id)).reviewRouting.allowed, true)
     assert.equal((await member(url)).status, 'Completed')
     const edited = await member(id)
     edited.config.agents = [{ ...read, stage: 'Assess' }]

@@ -60,6 +60,14 @@ export function Today() {
           View inbox <ArrowUpRight />
         </button>
       </div>
+      {!!day.delegated.length && (
+        <button
+          className="link"
+          onClick={() => go('Inbox', { filter: 'All', thread: day.delegated[0].id })}
+        >
+          {day.delegated.length} assigned to others <ArrowUpRight />
+        </button>
+      )}
       <div className="dayGrid">
         <Lane
           label={root.actor.role === 'viewer' ? 'Needs the team' : 'Needs you'}
@@ -126,6 +134,12 @@ export function Decision({ run: r, detail }) {
   return (
     <div className="decision">
       <strong>{reason || decisionTitle(r)}</strong>
+      {r.reviewRouting && (
+        <small>
+          Review owner · {r.reviewRouting.name}
+          {r.reviewRouting.fallback ? ' · Previous key revoked' : ''}
+        </small>
+      )}
       {!r.questions?.length &&
         r.approvalRules?.map((x) => (
           <p key={x.id}>

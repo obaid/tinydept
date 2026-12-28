@@ -109,6 +109,7 @@ async function main() {
     return console.log(`Tiny Dept. · Project dashboard
 
   npx tinydept [init] [--no-open] [--port 4174]
+  npx tinydept team               Open a separate multi-factory dashboard on this machine
   npx tinydept deploy             Install a private Linux service in this checkout
   npx tinydept deploy --pair      Install a new service with private browser setup
   npx tinydept deploy --native --pair  Owner-only service with host CLIs, no Docker required
@@ -146,7 +147,9 @@ Agent setup: https://tinydept.dev/docs/agent-setup · Plain text: https://tinyde
     return
   }
   if (
-    !['deploy', 'init', 'start', 'doctor', 'run', 'status', 'mcp', 'logs', 'worktrees'].includes(command)
+    !['team', 'deploy', 'init', 'start', 'doctor', 'run', 'status', 'mcp', 'logs', 'worktrees'].includes(
+      command,
+    )
   )
     throw Error('Unknown command. Try npx tinydept --help.')
   if (
@@ -158,6 +161,21 @@ Agent setup: https://tinydept.dev/docs/agent-setup · Plain text: https://tinyde
     throw Error('These server options require npx tinydept deploy.')
   if (opts.port && (!/^\d+$/.test(opts.port) || +opts.port < 1 || +opts.port > 65535))
     throw Error('Invalid port.')
+  if (command === 'team') {
+    if (words.length || opts.follow) throw Error('Use tinydept team [--port 4174] [--no-open].')
+    if (process.env.TINYDEPT_SERVER_DIR || process.env.FOUNDRY_PROJECT || process.env.FOUNDRY_SUPERVISED)
+      throw Error('Start team mode outside an existing runner process.')
+    const port = await choosePort(opts.port ? Number(opts.port) : 4174)
+    process.env.PORT = String(port)
+    console.log('Tiny Dept. v' + currentVersion + ' · Team server · Ctrl+C to stop')
+    const { server } = await import('../server/index.js')
+    if (!opts['no-open']) {
+      const launch = () => show('http://127.0.0.1:' + port + '/')
+      if (server.listening) launch()
+      else server.once('listening', launch)
+    }
+    return
+  }
   let root = realpathSync(process.cwd())
   try {
     root = realpathSync(

@@ -74,7 +74,7 @@ function Question({ q, agent, at, index, count, children }) {
 export function Questions({ run, after, children }) {
   const { f, perform, busy, root } = useApp()
   const [draft, save] = useDraft(run)
-  const editable = root.actor.role !== 'viewer'
+  const editable = root.actor.role !== 'viewer' && run.reviewRouting?.allowed !== false
   const answers = run.questions.map((_, i) => draft.values?.[i] || '')
   const stages = run.stages ?? group(run).map((i) => run.config.agents[i].stage)
   const ready = answers.filter((v) => v.trim()).length
@@ -327,6 +327,7 @@ function Threads({ rows, selected, select, drafts }) {
                   <span className="clip"> · {r.agentNames.join(' + ')}</span>
                 )}
               </span>
+              {r.reviewRouting && <small>Review · {r.reviewRouting.name}</small>}
               {drafts[r.id]?.updated === r.updated &&
                 (drafts[r.id].message || drafts[r.id].values?.some(Boolean)) && <small>Draft</small>}
             </button>
@@ -428,7 +429,7 @@ function Proposal({ run, detail }) {
       </section>
       <footer className="askFooter">
         <span>Approval queues {run.stage} in a new worktree. Your review gates still apply.</span>
-        {root.actor.role !== 'viewer' && (
+        {root.actor.role !== 'viewer' && run.reviewRouting?.allowed !== false && (
           <div className="actions wrap">
             <button className="btn" disabled={busy || !ready} onClick={() => decide('cancel')}>
               Decline
@@ -567,11 +568,13 @@ export function Inbox() {
                 : 'No pending ' + filter.toLowerCase()}
           </h2>
           <p>
-            {filter === 'For you' && day.automatic.length
-              ? 'Open Blocked to inspect dependencies or Today for automatic waits.'
-              : filter === 'Answered'
-                ? 'Runs with your answers will appear here.'
-                : 'Agent questions, approval requests and failed runs appear here.'}
+            {filter === 'For you' && day.delegated.length
+              ? 'Open All to see reviews assigned to teammates.'
+              : filter === 'For you' && day.automatic.length
+                ? 'Open Blocked to inspect dependencies or Today for automatic waits.'
+                : filter === 'Answered'
+                  ? 'Runs with your answers will appear here.'
+                  : 'Agent questions, approval requests and failed runs appear here.'}
           </p>
         </div>
       )}

@@ -3,6 +3,7 @@
   container-type: inline-size;
 }
 .today h2 {
+  margin: 0;
   font-size: 21px;
 }
 .dayGrid {
@@ -26,6 +27,7 @@
   color: var(--amber);
 }
 .dayRun {
+  white-space: normal;
   display: grid;
   grid-template-columns: 26px minmax(0, 1fr) 14px;
   gap: 9px;
