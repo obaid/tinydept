@@ -1,0 +1,101 @@
+.boardSwitch,
+.boardChips {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.boardSwitch button,
+.boardChips button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: normal;
+  text-align: left;
+  border: 1px solid var(--edge);
+  padding: 6px 9px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--soft);
+}
+.boardSwitch button:hover,
+.boardChips button:hover,
+.boardTask:hover {
+  color: var(--ink);
+  background: var(--hover);
+}
+.boardSwitch [aria-pressed='true'],
+.boardChips [aria-pressed='true'] {
+  color: var(--lime);
+  background: var(--accent-bg);
+  border-color: var(--accent-edge);
+}
+.workBoard {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  background: var(--field);
+  padding: 16px 18px;
+  border-block: 1px solid var(--edge);
+}
+.workBoard h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+.workBoard h3 small {
+  margin-left: 4px;
+}
+.workBoard article {
+  padding: 13px;
+  margin-bottom: 10px;
+  display: grid;
+  gap: 9px;
+  background: var(--control);
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+}
+.boardTask {
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 550;
+}
+.workBoard article small {
+  font-size: 12px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.deskScreen {
+  display: grid;
+  gap: 9px;
+  border-radius: 8px;
+  border: 1px solid var(--accent-edge);
+  padding: 15px;
+  background: var(--field);
+  color: var(--lime);
+  font:
+    13px ui-monospace,
+    monospace;
+}
+.deskScreen pre {
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  margin: 0;
+  line-height: 1.55;
+}
+.deskScreen button {
+  justify-self: start;
+}
+@container (max-width:710px) {
+  .workBoard {
+    grid-template-columns: 1fr;
+  }
+  .boardSwitch {
+    order: 4;
+    width: 100%;
+  }
+}

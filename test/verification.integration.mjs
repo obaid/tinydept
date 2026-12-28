@@ -393,7 +393,11 @@ async function checkSession(page, browser, runId, id, token) {
     headers: { Authorization: 'Bearer ' + token, 'X-Foundry': '1' },
   })
   assert(login.ok())
-  await observer.goto(new URL('/runs/' + runId + '?watch=' + room, url).href)
+  await observer.goto(new URL('/overview?view=board', url).href)
+  const card = observer.locator('.workBoard article').filter({ hasText: /· Browser/ })
+  await card.getByRole('button', { name: /Lens · Verify/ }).click()
+  await button(observer, 'Watch live').click()
+  assert.equal(new URL(observer.url()).searchParams.get('watch'), room)
   const canvas = live.locator('canvas')
   try {
     await observer.locator('.watchFeed canvas').waitFor({ timeout: 32000 })

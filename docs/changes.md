@@ -2,6 +2,11 @@
 
 Tiny Dept. is in public beta. Check the sidebar for the running version. To try the latest release, finish active runs, back up [local project data](maintenance.md) and use the dashboard update action when available. Otherwise stop the existing process and run `npx tinydept@latest` in the project.
 
+## 0.10.0
+
+- Switch between the [office floor and work board](review.md#watch-the-team-work). Each run gets one card, including when several agents work on it.
+- Select an assignment for the latest command, report or browser check. Authorized operators can join a live browser session from the agent screen.
+
 ## 0.9.0
 
 - [Today and the decision Inbox](review.md) group dependent runs behind the decision that can move them forward. The notification bell uses the same count.

@@ -1,7 +1,7 @@
 import { localListener } from './local-listener.js'
 import { installBrowserSockets } from './browser-rfb.js'
 import { hasReview, roomsFor } from './browser-room.js'
-import { officeFeed } from './office.js'
+import { officeFeed, deskArtifact } from './office.js'
 import { dashboardUpdates } from './updates.js'
 import { releases } from './releases.js'
 import { partialCost } from './usage.js'
@@ -426,6 +426,15 @@ app.post('/api/factories', async (req, res) => {
   res.json({ id: f.id })
 })
 app.get('/api/:fid/office', office.read)
+app.get('/api/:fid/runs/:rid/desk/:step', (req, res) => {
+  const allowed =
+    process.env.TINYDEPT_SERVER_DIR &&
+    !req.actor.control &&
+    ['admin', 'operator'].includes(req.actor.role)
+  const screen = deskArtifact(req.r, Number(req.params.step), allowed ? roomsFor(req.r) : [])
+  if (!screen) return res.sendStatus(404)
+  res.set('Cache-Control', 'no-store').json(screen)
+})
 app.get('/api/:fid/models/:provider', async (req, res) => {
   const provider = cli.parse(req.params.provider)
   const profile = workerProfile(requireItem(db.resources.get(req.f.workspace)))

@@ -420,8 +420,8 @@ function App() {
       S(false)
     }
   }
-  function fullRun(id) {
-    navigate({ page: 'Runs', run: id, filters: {} }, modal?.type === 'Run')
+  function fullRun(id, watch) {
+    navigate({ page: 'Runs', run: id, filters: watch ? { watch } : {} }, modal?.type === 'Run')
     window.scrollTo(0, 0)
   }
   function setFilters(options, replace = true) {

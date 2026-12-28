@@ -14,6 +14,7 @@ import AgentAvatar, { avatarStyle } from './AgentAvatar'
 import { useEffects } from './SetupTerminal'
 import { useApp, ago } from './common'
 import { attribution } from './attribution'
+import { WorkBoard, DeskScreen } from './WorkBoard'
 import './office.css'
 
 const working = (job) => ['Working', 'Replying'].includes(job.state)
@@ -83,6 +84,7 @@ function useOffice(id) {
       stop()
       controller = null
       revision = null
+      set((old) => ({ ...old, state: 'Connecting' }))
       if (!document.hidden) read()
     }
     document.addEventListener('visibilitychange', visibility)
@@ -132,10 +134,10 @@ function OfficeArt({ rows, live, motion, pet }) {
   return <canvas ref={ref} width="516" height="144" aria-hidden="true" />
 }
 
-function DeskDetails({ desk, dismiss }) {
+function DeskDetails({ desk, dismiss, assignment }) {
   const { fullRun, root, go, refresh, f } = useApp()
   const { activityText } = attribution(root.actor)
-  const [pinned, pin] = useState(null)
+  const [pinned, pin] = useState(assignment)
   const job = desk.jobs.find((j) => j.id === pinned) || lead(desk)
   const item = job || desk.recent
   return (
@@ -158,7 +160,7 @@ function DeskDetails({ desk, dismiss }) {
           <X />
         </button>
       </div>
-      {desk.jobs.length > 1 && (
+      {!assignment && desk.jobs.length > 1 && (
         <div className="deskAssignments" aria-label="Assignments">
           {desk.jobs.map((j) => (
             <button key={j.id} aria-pressed={j === job} onClick={() => pin(j.id)}>
@@ -186,6 +188,7 @@ function DeskDetails({ desk, dismiss }) {
               Open run <ArrowUpRight />
             </button>
           </div>
+          <DeskScreen key={item.id + '-' + item.step} item={item} step={item.step} />
           {job?.detail && (
             <p>
               {job.state === 'Blocked' ? 'Waiting on ' : ''}
@@ -295,7 +298,14 @@ function Floor({ desks, live, selection, select, motion, play }) {
 }
 
 export function Office() {
-  const { f, go, offline, activityText } = useApp()
+  const { f, go, offline, activityText, filters, setFilters } = useApp()
+  const board = filters.view === 'board'
+  const [assignment, choose] = useState(null)
+  function switchView(view) {
+    choose(null)
+    setSelected(null)
+    setFilters({ view }, false)
+  }
   const { desks, state } = useOffice(f.id)
   const { motion, sound, play, toggleSound, toggleMotion } = useEffects()
   const [page, turn] = useState(null),
@@ -305,7 +315,9 @@ export function Office() {
   const pages = Math.ceil(desks.length / 6)
   const floor = Math.max(0, Math.min(pages - 1, page ?? Math.floor(desks.indexOf(active[0]) / 6)))
   const visible = desks.slice(floor * 6, floor * 6 + 6)
-  const desk = visible.find((d) => d.key === selected)
+  const desk = board
+    ? desks.find((d) => d.key === assignment?.desk && d.jobs.some((j) => j.id === assignment.id))
+    : visible.find((d) => d.key === selected)
   const ref = useRef(null)
   const [collapsed, collapse] = useState(() => localStorage.getItem('office.collapsed') === 'yes')
   function select(key) {
@@ -314,7 +326,10 @@ export function Office() {
     setSelected(key === selected ? null : key)
   }
   function dismiss() {
-    ref.current.querySelector('.deskButton[aria-pressed=true]')?.focus({ preventScroll: true })
+    choose(null)
+    ref.current
+      .querySelector('.deskButton[aria-pressed=true],.boardChips [aria-pressed=true]')
+      ?.focus({ preventScroll: true })
     setSelected(null)
   }
   const newest = active
@@ -346,8 +361,18 @@ export function Office() {
           <i />
           {live ? count + ' working' : offline ? 'Offline' : state}
         </span>
+        {!collapsed && (
+          <div className="boardSwitch">
+            <button aria-pressed={!board} onClick={() => switchView(undefined)}>
+              Floor
+            </button>
+            <button aria-pressed={board} onClick={() => switchView('board')}>
+              Work board
+            </button>
+          </div>
+        )}
         <div className="officeTools">
-          {pages > 1 && (
+          {!board && pages > 1 && (
             <>
               <button
                 disabled={!floor}
@@ -387,7 +412,14 @@ export function Office() {
       </div>
       {!collapsed && (
         <>
-          {desks.length > 0 && (
+          {board && live && (
+            <WorkBoard
+              desks={desks}
+              selection={assignment}
+              select={(a) => choose(a.desk === assignment?.desk && a.id === assignment.id ? null : a)}
+            />
+          )}
+          {!board && desks.length > 0 && (
             <Floor
               key={floor}
               desks={visible}
@@ -407,7 +439,14 @@ export function Office() {
                   : 'Live activity paused. Reconnecting…'}
             </div>
           ) : desk ? (
-            <DeskDetails key={desk.key} desk={desk} dismiss={dismiss} />
+            <DeskDetails
+              key={desk.key + (board ? assignment.id : '')}
+              desk={desk}
+              assignment={board ? assignment.id : null}
+              dismiss={dismiss}
+            />
+          ) : board ? (
+            <div className="officeHint">Select an agent to inspect their work.</div>
           ) : newest ? (
             <button
               className="officeTicker"

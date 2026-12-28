@@ -21,6 +21,10 @@ For a ticket from a [GitHub conversation](integrations.md#run-a-project-from-git
 3. If the agent has several assignments, choose a run number. Check the task, stage, provider and latest recorded events. Some commands take time without producing new events. An idle desk shows its last handoff when one is available.
 4. Choose **Open run** for full reports, evidence or the next decision. Opening a desk leaves the run and all approvals unchanged.
 
+Select **Work board** to group assignments by run. Choose an agent on the card to see the latest recorded item and its age. Select **Floor** to return to the desks. If the feed disconnects, live indicators pause until a fresh snapshot arrives.
+
+During a self-hosted browser check, an authorized operator can choose **Watch live** on the agent screen. A saved screenshot or an earlier check has no live session. Select **Open run** to inspect the original evidence.
+
 If you rename a teammate during a run, the original agent stays on the floor until that assignment ends. You can pause the animation, mute sounds or collapse **Team office** while work continues.
 
 ## Decide what kind of response to give

@@ -90,17 +90,15 @@ export function officeSnapshot(f) {
             ? run.progress
             : undefined
       if (!desks.has(key)) desks.set(key, desk(agent, true))
-      desks
-        .get(key)
-        .jobs.push({
-          ...summary,
-          step,
-          state,
-          cli: agent.cli || 'codex',
-          model: agent.model || undefined,
-          events,
-          detail,
-        })
+      desks.get(key).jobs.push({
+        ...summary,
+        step,
+        state,
+        cli: agent.cli || 'codex',
+        model: agent.model || undefined,
+        events,
+        detail,
+      })
     }
     // A single recent handoff per configured desk keeps idle agents useful
     // without sending entire transcripts to the overview.
@@ -110,7 +108,7 @@ export function officeSnapshot(f) {
       if (!a) continue
       const row = desks.get(identity(a))
       if (row && (!row.recent || row.recent.at < report.at))
-        row.recent = { ...summary, at: report.at, duration: report.duration }
+        row.recent = { ...summary, step: report.step, at: report.at, duration: report.duration }
     }
   }
   return { revision: f.revision, desks: [...desks.values()] }
@@ -146,4 +144,41 @@ export function officeFeed() {
     for (const clients of waiting.values()) for (const notify of clients) notify()
   }
   return { changed, read, close }
+}
+
+// Read the selected assignment separately. The shared office feed never
+// carries report text, screenshots, raw tool results or session identifiers.
+export function deskArtifact(r, step, sessions = []) {
+  const agent = r.config.agents[step]
+  if (!agent) return null
+  const room = sessions.find((s) => s.step === step && (!s.expires || s.expires > Date.now()))
+  const options = []
+  function add(label, text, at, tree) {
+    if (text && at) options.push({ label, text: text.slice(0, 480), at, tree })
+  }
+  add('Assignment', r.githubIssue || r.originTicket?.url || r.title, r.created)
+  const h = r.history?.findLast((h) => !h.user && h.step === step)
+  if (h) add('Stage report', h.text, h.at)
+  const question = pending(r).find((q) => q.step === step)
+  if (question) add('Question', question.question, r.updated)
+  const record = recentEvents(r, step, agent).find((e) =>
+    ['tool', 'mcp', 'plan', 'test', 'visual', 'skill'].includes(e.kind),
+  )
+  if (record)
+    add(record.kind === 'tool' ? 'Tool activity' : record.kind.toUpperCase(), record.text, record.at)
+  const evidence = r.evidence?.findLast(
+    (e) => e.stage === agent.stage && e.by === agent.name && e.tree && e.tree === r.previewTree,
+  )
+  if (evidence)
+    add(
+      'Browser check',
+      evidence.error || (evidence.plan.steps ? 'Passed' : 'Captured') + ' · ' + evidence.plan.path,
+      evidence.at,
+      evidence.tree,
+    )
+  if (agent.stage === 'Ship' && r.pr)
+    add('Pull request', r.pr + ' · ' + (r.pull?.state || 'Published'), r.updated, r.pull?.head)
+  if (room) add('Live browser', room.label || room.phase, Date.now())
+  const latest = options.sort((a, b) => b.at - a.at)[0]
+  return { ...latest, room: room?.id }
 }

@@ -123,6 +123,23 @@ try {
     .getByText(/Keep keyboard focus after clearing filters/)
     .first()
     .waitFor()
+  await page.getByRole('button', { name: 'Work board', exact: true }).click()
+  assert.match(page.url(), /view=board/)
+  assert.equal(await page.locator('.workBoard article').count(), 2)
+  const card = page.locator('.workBoard article').filter({ hasText: 'Keep keyboard focus' })
+  assert.equal(await card.locator('.boardChips button').count(), 2)
+  await card.getByRole('button', { name: /Lens/ }).click()
+  await page
+    .locator('.deskScreen')
+    .getByText(/git diff --check/)
+    .waitFor()
+  assert.equal(await page.getByText('Watch live', { exact: true }).count(), 0)
+  await card.getByRole('button', { name: /Echo/ }).click()
+  await page
+    .locator('.deskScreen')
+    .getByText(/git status --short/)
+    .waitFor()
+  await page.getByRole('button', { name: 'Floor', exact: true }).click()
   await pause(1400)
   await desk('Lens').click()
   const pick = (n) =>

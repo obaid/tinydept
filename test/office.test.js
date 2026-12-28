@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
-import { officeSnapshot, officeFeed } from '../server/office.js'
+import { officeSnapshot, officeFeed, deskArtifact } from '../server/office.js'
 
 const agents = [
   { name: 'Lens', stage: 'Verify', enabled: true, cli: 'claude' },
@@ -133,4 +133,24 @@ test('Office subscriptions notify only the right factory and release closed conn
   } finally {
     feed.close()
   }
+})
+
+test('agent screens use matching activity and session without copying other desks or raw results', () => {
+  const r = run(1, {
+    created: 1,
+    history: [],
+    activity: [
+      { step: 0, at: 2, kind: 'mcp', agent: 'Lens', text: 'Git MCP · diff · private payload' },
+      { step: 1, at: 3, kind: 'tool', agent: 'Echo', text: 'git status' },
+    ],
+  })
+  const session = { step: 1, id: 'live', phase: 'Checking', controller: 'private' }
+  const lens = deskArtifact(r, 0, [session])
+  assert.equal(lens.text, 'Git MCP · diff')
+  assert.equal(lens.room, undefined)
+  const echo = deskArtifact(r, 1, [session])
+  assert.equal(echo.room, 'live')
+  assert.ok(!JSON.stringify(echo).includes('private'))
+  assert.equal(deskArtifact(r, 1, [{ ...session, expires: 1 }]).room, undefined)
+  assert.equal(deskArtifact(r, 9), null)
 })

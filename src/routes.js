@@ -1,5 +1,6 @@
 const uuid = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i
 const fields = {
+  Overview: ['view'],
   Runs: ['stage', 'status', 'source', 'q'],
   Inbox: ['filter', 'thread'],
   Activity: ['run', 'kind', 'q'],

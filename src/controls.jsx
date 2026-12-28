@@ -333,7 +333,7 @@ function Settings() {
           {access !== 'off' && (
             <p>
               Agents can read this project’s blueprint, run titles and recent stage events. To connect an
-              external MCP client, configure it to run <code>npx --yes tinydept@0.9.0 mcp</code> in this
+              external MCP client, configure it to run <code>npx --yes tinydept@0.10.0 mcp</code> in this
               project while the dashboard is running.{' '}
               <a
                 className="link"
