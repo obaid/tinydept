@@ -540,12 +540,25 @@ form:has(> .settingsNav) > footer,
 }
 .brandRow {
   justify-content: space-between;
+  gap: 4px;
 }
 .brandRow .brand {
-  gap: 7px;
-  padding-left: 4px;
-  font-size: 25px;
+  gap: 6px;
+  padding-left: 0;
+  font-size: 24px;
   white-space: nowrap;
+}
+@media (min-width: 901px) and (max-width: 1200px) {
+  .brandRow {
+    margin-inline: -4px;
+  }
+  .brandRow .brand {
+    font-size: 21px;
+    gap: 4px;
+  }
+  .brandRow .brand img {
+    width: 26px;
+  }
 }
 .releaseVersion {
   min-width: 0;
@@ -562,6 +575,9 @@ form:has(> .settingsNav) > footer,
     monospace;
   color: var(--soft);
   background: var(--control);
+}
+.releaseVersion {
+  padding-inline: 4px;
 }
 .releaseVersion:hover,
 .releaseNotice {

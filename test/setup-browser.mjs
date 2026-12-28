@@ -274,7 +274,18 @@ async function verifySetup(custom) {
         assert.equal(await page.locator('.brand img').getAttribute('src'), '/mark.svg')
         const { version } = JSON.parse(readFileSync('package.json'))
         const badge = button('Tiny Dept. v' + version)
-        assert.ok(await badge.evaluate((el) => el.scrollWidth <= el.clientWidth && el.clientHeight < 32))
+        await page.evaluate(() => document.fonts.ready)
+        for (const width of [1366, 1024]) {
+          await page.setViewportSize({ width, height: 800 })
+          const size = await badge.evaluate((el) => ({
+            fits: el.scrollWidth <= el.clientWidth && el.clientHeight < 32,
+            inside: el.getBoundingClientRect().right <= el.closest('aside').getBoundingClientRect().right,
+            width: el.clientWidth,
+            height: el.clientHeight,
+          }))
+          assert.ok(size.fits && size.inside, `Version badge at ${width}px: ${JSON.stringify(size)}`)
+        }
+        await page.setViewportSize({ width: 1366, height: 800 })
         await badge.click()
         await page.getByText('Running v' + version, { exact: true }).waitFor()
         assert.ok(await button('Update and restart').isEnabled())
