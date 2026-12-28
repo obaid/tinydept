@@ -8,6 +8,10 @@ In your project, open **Settings → Integrations** as the factory owner. A conn
 4. Select **Enabled → Save changes**. Every new request from these services waits in **Inbox → Approvals**. Check the original ticket and review the instructions before approving. Treat incoming text as untrusted. Approval starts the current project pipeline in a worktree.
 5. Review **Automation history** below the rules. Select a run number to see what happened. Test with disposable work and choose **Cancel run** to avoid starting an agent.
 
+**Where can I approve?** For a connected project with issue conversations enabled, leave review routing on **Team** to use eligible issue commands. If the owner assigns a reviewer or chooses **Runner owner only**, use the dashboard for decisions. Only `/dept status` and `/dept ask` remain available as commands on the assigned ticket. [Review routing](review.md#delegate-a-review) is independent of the issue author’s access.
+
+**Using the team launcher?** Account connections and polling here belong to single-project mode. On the standalone [team server](team.md), use the available [webhooks or schedules](automations.md).
+
 Already running a factory? Existing GitHub polling, signed webhooks, prompt webhooks and schedules keep their settings. You can still [set up a webhook or schedule](automations.md). Avoid watching the same queue with multiple integrations.
 
 ## Connect GitHub
@@ -15,17 +19,19 @@ Already running a factory? Existing GitHub polling, signed webhooks, prompt webh
 1. From the checkout, run `git remote get-url origin` and confirm the GitHub.com repository. Use [Connect GitHub](setup.md#install-and-sign-in) in setup or **CLI sign-ins** on the dashboard to install GitHub CLI and verify your account. If you already use issue polling, it continues with your current CLI account.
 2. Open **Settings → Integrations → GitHub**. Keep **GitHub CLI** selected. Alternatively, choose **Fine-grained token** and enter a token limited to this repository with Issues read access. Add Issues write access only if posting comments. Both modes require the `gh` executable. A saved token applies to integrated issue access. Shipping still uses the existing Git and CLI sign-ins.
 3. Choose **Verify and connect**. Check the account. Open **Automations** and edit your existing GitHub poller, or choose **New automation → GitHub issues · Local polling**. One poller watches the project origin.
-4. Choose a check interval and optional issue labels. For approvals in Linear, follow [Run a project from Linear](#run-a-project-from-linear). Select **All issues** for new open issues, or **Specific labels** to require any selected label. To triage manually, create a label such as `factory` on GitHub and select it here.
+4. Choose a check interval and optional issue labels. Select **All issues** for new open issues, or **Specific labels** to require any selected label. To triage manually, create a label such as `factory` on GitHub and select it here.
 5. Choose **Test automation**. The sample filters the first 50 open items, skipping pull requests. Existing matches shown in the preview will not be imported on activation. Save.
 6. Add a selected label to an open issue or create a new matching issue. Select **Check now** and confirm one Inbox request. Repeating the check does not duplicate it.
 
 ## Run a project from GitHub
 
+The command examples below assume **Team** review routing. For an assigned run, [decide in the dashboard](review.md#delegate-a-review).
+
 In Tiny Dept. 0.4.0 and later, a GitHub issue can be the place you review work. A teammate opens an issue, Scout asks for missing details, and you decide whether to let the agents build and publish a draft. You can do the whole review from GitHub on your phone. Use the dashboard for setup, local evidence and troubleshooting.
 
 ### Set up the connection once
 
-1. In a trusted checkout of the repository, sign in to GitHub CLI, confirm Git can push a new branch and sign in to the coding CLIs your blueprint uses. Run `npx tinydept doctor` to check the project. On a VPS, run all commands as the service user and keep `npx tinydept --no-open` running. Polling uses outbound connections. Keep the local server on loopback.
+1. In a trusted checkout of the repository, sign in to GitHub CLI, confirm Git can push a new branch and sign in to the coding CLIs your blueprint uses. Run `npx tinydept doctor` to check the project. On a managed VPS, run project checks as the service user and confirm `npx tinydept deploy status` shows the existing service running. Polling uses outbound connections. Keep the local server on loopback.
 2. Open **Settings → Integrations → GitHub**. Choose **GitHub CLI**, then **Verify and connect**. Reconnect once if you verified before 0.4.0. The operator needs repository write access. If you choose a fine-grained token, give it Issues read and write access for this repository. Use the same GitHub identity for the issue connection and local CLI to authorize publishing.
 3. For a distinct bot identity, choose **GitHub App** instead. Register an app in GitHub developer settings, turn off webhooks, give it repository Issues read and write access, install it on the project and generate a private key. Enter the App ID or client ID and PEM key in Settings, then select **Verify and connect**. For local installations, unlock the operating system credential store first. The app posts comments under its own name. The locally signed-in GitHub CLI user is still the operator for decisions and Ship. See [GitHub App installation tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app).
 4. Set delivery to draft PRs in Settings. In Blueprint, choose your agents and review gates. A useful starting point is approval after Spec and after Verify, followed by one read-only Ship stage without a gate. Configure required tests before enabling external work.
@@ -67,6 +73,8 @@ Ordinary comments from authorized participants are context for later stages. The
 5. Move a different ticket into the selected status. Choose **Check now**, then verify the ticket in **Inbox → Approvals**.
 
 ## Run a project from Linear
+
+These commands assume **Team** review routing. An additional Linear reviewer cannot approve a [dashboard assignment](review.md#delegate-a-review) by comment.
 
 With Tiny Dept. 0.5.0, you can review a ticket, answer an agent and authorize a draft GitHub PR in the same Linear issue. The runner must be online. After setup you can close the dashboard. Existing rules stay in their current mode until you opt in.
 

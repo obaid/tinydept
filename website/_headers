@@ -23,3 +23,6 @@
   Content-Type: text/markdown; charset=utf-8
 /docs/*.md
   Content-Type: text/markdown; charset=utf-8
+
+/examples/*.yaml
+  Content-Type: text/plain; charset=utf-8

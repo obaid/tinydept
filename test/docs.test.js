@@ -76,9 +76,11 @@ test('agent setup prompts match the README and cover the shipped guide', () => {
   assert.match(prompts.vps, /npx tinydept deploy --check/)
   assert.match(prompts.vps, /npx tinydept deploy --pair/)
   assert.match(prompts.vps, /npx tinydept deploy approve CODE/)
-  for (const prompt of Object.values(prompts)) {
+  assert.match(prompts.team, /npx tinydept team --no-open/)
+  assert.doesNotMatch(prompts.team, /npx tinydept status/)
+  for (const [mode, prompt] of Object.entries(prompts)) {
     assert.ok(read('README.md').includes('```text\n' + prompt + '\n```'))
-    assert.ok(prompt.includes('npx tinydept status'))
+    if (mode !== 'team') assert.ok(prompt.includes('npx tinydept status'))
   }
   const chapters = sections.flatMap(([, items]) => items.map(([name]) => name + '.md'))
   assert.deepEqual(
@@ -92,6 +94,10 @@ test('agent setup prompts match the README and cover the shipped guide', () => {
 test('copying Markdown preserves terminal examples and resolves guide links', () => {
   const contact = '[Contact](mailto:obaidahmed@gmail.com) [Dashboard](http://127.0.0.1:4173)'
   assert.equal(portableMarkdown(contact, 'docs/feedback.md'), contact)
+  assert.equal(
+    portableMarkdown('![Today](images/today.webp)', 'docs/review.md'),
+    '![Today](https://tinydept.dev/images/today.webp)',
+  )
   const example = '```sh\necho "[link](sample.md)"\n```'
   const source = '[Setup](setup.md#walk-through-setup) [Here](#local-setup)\n' + example
   assert.equal(

@@ -1,24 +1,35 @@
 # Review work in the Inbox
 
-Use **Runs** to see everything in progress. Use **Inbox** when you want to know which decision will move a ticket forward. A run can pause several times. Each pause has a different purpose.
+Use **Overview → Today** to decide where to start. **Inbox** holds one thread per run. **Runs** includes the full history, even when a ticket needs no action.
 
-Open **Overview → Today**. Pick a run in **Needs you** to open its Inbox thread. **Working now** shows active tasks. **Handled today** uses your local day. Runs waiting on another run to finish or merge appear under **Waiting automatically**.
+## Start with Today
 
-If sign-in blocks voting and profiles, you should see one decision for sign-in. Check **Dependent runs** in that thread. Approving sign-in does not merge the PR. Each dependent still waits for its own release condition. Failed prerequisites, manual blockers and unexpected PR revisions need attention. Use **Inbox → All** or **Blocked** to inspect automatic waits.
+Imagine five runs on a feedback board. Quill needs a decision on sign-in. Voting and profiles depend on that change. Lens and Echo are checking a separate fix. Scout has finished reviewing the backlog. Only one decision needs your attention.
 
-Open **Inbox → For you** to review the same decisions as the notification bell. Check the revision, required test output and browser evidence separately from agent reports. Expand **Work history** to inspect the sequence of checks and revisions.
+![Today shows a sign-in plan awaiting review, two tickets waiting for its merge, a keyboard check in progress and a completed backlog review.](images/today.webp)
 
-The current decision appears first. Expand earlier messages for context. To find a specific run, type its number with a hash, such as `#12`, in Search or on the Runs page.
+1. Choose **Add member sign-in** under **Needs you** to open the thread. A viewer sees **Needs the team**. The bell and **Inbox → For you** count the same decisions.
+2. Check **Dependent runs**. Here, both tickets need the sign-in code. Approving the plan lets the team continue. The two dependent tickets wait until Tiny Dept. [verifies the merge](dependencies.md#walk-through-auth-and-voting).
+3. Check **Working now** for active work and **Waiting automatically** for conditions the runner checks. Failed prerequisites, manual blockers and unexpected PR revisions need attention. **Handled today** uses the start of your local day.
+4. Use **Inbox → All** to include other reviewers’ decisions, or **Blocked** to inspect dependencies. Search for a run by number, such as `#12`.
+
+## Read a decision
+
+![A sign-in review with two dependent runs, work history and Ask Quill.](images/decision.webp)
+
+Open the report under the decision. Ask “Can signed-out visitors still read the board?” with **Ask Quill**. The run stays paused while you talk. Expand earlier messages for context. Use the answer or review buttons when you are ready to decide.
+
+For a patch, check the revision next to the test result. A test **from an earlier revision** tells you the code has changed since that check. Read the agent report, test output and [browser evidence](verification.md#read-the-evidence) separately. **Work history** shows up to 12 recent events. Select **All run activity** for the full sequence.
 
 When Triage cannot validate a quoted outcome, it tries once more in read-only mode. Look in **Activity** for the validation reason. If the request is still unclear, answer the question in **Inbox** before the next stage starts.
 
-For a ticket from a [GitHub conversation](integrations.md#run-a-project-from-github) or [Linear conversation](integrations.md#run-a-project-from-linear), you can answer questions and approve the same run on the issue.
+With **Team** review routing and issue conversations enabled, authorized participants can also answer and approve on [GitHub](integrations.md#run-a-project-from-github) or [Linear](integrations.md#run-a-project-from-linear). Assigned reviews require the dashboard.
 
-The owner can turn a submitted answer into [project memory](design.md#save-project-memory-and-approval-rules). Saving a preference is a separate decision from answering a question.
+Only the owner can save a submitted answer as [project memory](design.md#save-project-memory-and-approval-rules). Answering a question on its own keeps that decision within this run.
 
 ## Delegate a review
 
-On a signed-in Docker deployment or the [team server](cli.md#run-several-factories), the runner owner can route a factory’s decisions or delegate one waiting run. Native VPS deployments stay single-owner.
+On a signed-in Docker deployment or the [team server with sign-in enabled](team.md#invite-a-reviewer), the runner owner can route a factory’s decisions or delegate one waiting run. Native VPS deployments stay single-owner.
 
 1. Open **Settings → Team access** or **Workspaces**. Issue an operator or administrator key for the correct workspace. Give each reviewer a separate key. Viewer keys cannot approve work.
 2. In the factory’s **Settings**, select **Choose default reviewer**. Choose a workspace key, **Runner owner only**, or **Team**. **Team** keeps the existing permissions, including authorized issue commands. Select **Save reviewer**. New runs inherit the selection.
@@ -35,7 +46,11 @@ Assigned reviews require the dashboard. A GitHub or Linear identity cannot stand
 3. If the agent has several assignments, choose a run number. Check the task, stage, provider and latest recorded events. Some commands take time without producing new events. An idle desk shows its last handoff when one is available.
 4. Choose **Open run** for full reports, evidence or the next decision. Opening a desk leaves the run and all approvals unchanged.
 
-Select **Work board** to group assignments by run. Choose an agent on the card to see the latest recorded item and its age. Select **Floor** to return to the desks. If the feed disconnects, live indicators pause until a fresh snapshot arrives.
+Select **Work board** to switch from people to tickets. Each active run has one card. **In progress** shows work under way, **Up next** includes queued or blocked assignments, and **In review** shows runs waiting for a decision. Select **Floor** to return to the desks.
+
+![Lens and Echo working in parallel on run 4. The open Lens screen shows git diff --check.](images/board.webp)
+
+On the card, select **Lens** for the latest command, report or check and its age. Select **Echo** to inspect the accessibility review on the same run. A command can be quiet for a while. If the feed disconnects, live indicators pause until a fresh snapshot arrives.
 
 During a self-hosted browser check, an authorized operator can choose **Watch live** on the agent screen. A saved screenshot or an earlier check has no live session. Select **Open run** to inspect the original evidence.
 

@@ -1,6 +1,6 @@
 # Use Tiny Dept. from the terminal
 
-Use these commands inside your project. The launcher finds the Git root from a subfolder. A linked worktree reuses its main checkout’s existing factory. Use [project setup](setup.md) for sign-in, account choices and project configuration.
+Use project commands inside your checkout. The [standalone team server](#run-several-factories) runs separately. The launcher finds the Git root from a subfolder. A linked worktree reuses its main checkout’s existing factory. Use [project setup](setup.md) for sign-in, account choices and project configuration.
 
 [Give your agent a setup prompt](agent-setup.md) or use the [plain-text topic index](https://tinydept.dev/llms.txt) to find a command or procedure.
 
@@ -31,7 +31,7 @@ Use `--no-open` to print the address without opening a browser. A new server nor
 
 ## Run several factories
 
-Use the team server to manage multiple repositories or different pipelines for the same repository. Start from a trusted directory on the machine that holds those repositories.
+Follow the [team walkthrough](team.md) or [copy a setup prompt](agent-setup.md#team-setup). Use the team server to manage multiple repositories or different pipelines for the same repository. Start from a trusted directory on the machine that holds those repositories.
 
 ```sh
 npx tinydept team
@@ -49,7 +49,7 @@ Keep the team server on loopback. A fresh team dashboard starts with local owner
 
 ## Inspect work in a second terminal
 
-Finish setup first. Open another terminal in the same project. Use the number from **Runs** in place of `1`.
+These commands address a project dashboard. For a team server, use **All factories** and open the run in the dashboard. For a project, finish setup first and open another terminal in the same checkout. Use the number from **Runs** in place of `1`.
 
 ```sh
 npx tinydept status

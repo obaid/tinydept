@@ -28,7 +28,7 @@ You can attach six files, up to 5 MB each and 10 MB combined. Use PNG, JPEG, Web
 2. If this change needs another ticket's code, use **Add blocker** before submitting. Choose [When the PR merges](dependencies.md).
 3. Select **Create run**. The factory uses each agent's saved provider and model. A queued run starts automatically when capacity is available and its blockers clear.
 
-Open the run to see the current stage, agent and live activity. **Command activity** shows recorded actions, including tool calls. Stage reports show what the agents concluded. Save the full run link if you'll return later.
+Go to **Overview → Team office → Work board** to [follow the agents](review.md#watch-the-team-work). Open the run to see the current stage, agent and live activity. **Command activity** shows recorded actions, including tool calls. Stage reports show what the agents concluded. Save the full run link if you'll return later.
 
 ## When to use Advanced options
 
@@ -37,12 +37,12 @@ Leave this section closed for an ordinary task. The available choices depend on 
 - **Queue multiple tasks** — Enter one independent task per line, up to 12. Each gets its own run and checkout. Attachments and blockers apply to every task. A multiline specification would become multiple runs, so use a single task for that.
 - **Review for improvements only** — In a project that allows proposals, [ask for one read-only review](review.md#ask-an-agent-to-find-the-next-task). A proposed follow-up waits in the Inbox for your approval.
 - **Run with** — Switch every stage and scorer for one run. Use **Default** or **Use stage settings** to return to the saved assignments. Batches use the factory settings.
-- **Skip optional stages** — Use this only if the team marked a stage optional and its output is unnecessary for this task.
+- **Skip optional stages** — Use this only if the team marked a stage optional and its output is unnecessary for this task. A matching [approval rule](design.md#save-project-memory-and-approval-rules) makes the protected stage mandatory.
 
 Collapsing Advanced options keeps your choices. Check the summary and the number of runs on the button before submitting.
 
 ## Recognize the first checkpoint
 
-A question or approval in **Inbox** means the factory is waiting for you. It can be a sign that the process worked exactly as intended. If Scout asks whether selection should sync between devices, answer that question before the team spends time building account sync.
+Open [Today](review.md#start-with-today) or **Inbox → For you** to see which questions and approvals need you. Check **All** for reviews assigned to someone else. If Scout asks whether selection should sync between devices, answer that question before the team spends time building account sync.
 
 [Review the run and decide what happens next](review.md).

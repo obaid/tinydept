@@ -15,7 +15,8 @@ export const sections = [
     [
       ['integrations', 'Integrations'],
       ['automations', 'Automations'],
-      ['review', 'Review in the Inbox'],
+      ['review', 'Today and the Inbox'],
+      ['team', 'Teams and factories'],
       ['verification', 'Browser verification'],
       ['dependencies', 'Dependent tickets'],
       ['shipping', 'Ship and follow up'],
@@ -44,7 +45,12 @@ export function portableMarkdown(markdown, file) {
     (match, href) => {
       if (!href || /^(https?:\/\/|mailto:)/.test(href)) return match
       const url = new URL(href, base)
-      if (!url.pathname.startsWith('/docs/') && url.pathname !== '/README.md')
+      if (url.pathname.startsWith('/docs/images/')) url.pathname = url.pathname.slice(5)
+      if (
+        !url.pathname.startsWith('/images/') &&
+        !url.pathname.startsWith('/docs/') &&
+        url.pathname !== '/README.md'
+      )
         return '](' + 'https://github.com/obaid/tinydept/blob/main' + url.pathname + url.hash + ')'
       return '](' + url.href + ')'
     },
@@ -59,5 +65,5 @@ export function setupPrompts(chapter) {
     if (!text) throw Error('Missing setup prompt for ' + title)
     return text
   }
-  return { local: read('Local setup'), vps: read('VPS setup') }
+  return { local: read('Local setup'), vps: read('VPS setup'), team: read('Team setup') }
 }

@@ -4,6 +4,10 @@ An automation turns an event into a task for your existing pipeline. Start with 
 
 For local account setup, status updates and private Slack delivery, follow [Connect your tools](integrations.md). Existing signed webhooks remain available as separate triggers.
 
+**Before enabling a trigger**, check [project rules](design.md#save-project-memory-and-approval-rules). Choose **Automations and agent runs** to scope a memory or require a human review at a particular stage for incoming work. An intake approval accepts the request. It leaves stage approvals and publication permissions in force.
+
+Project polling uses the account connections of a single-project dashboard. For a [standalone team server](team.md), use schedules or supported webhook triggers. Keep the dashboard private.
+
 ## Choose a trigger
 
 | Trigger | Use it for | First stop |

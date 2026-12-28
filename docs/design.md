@@ -4,6 +4,8 @@ Start with a change your team shipped recently. Write down who clarified it, wha
 
 ## Build the smallest useful loop
 
+[Read the starter blueprint](https://tinydept.dev/examples/factory-loop.yaml) or open **Blueprint → Definition** in your factory.
+
 | Kind of work | A starting loop | Where a person decides |
 | --- | --- | --- |
 | Investigate a bug | Reproduce → Investigate → Report | Accept a diagnosis before commissioning a fix. Keep all stages read-only. |
@@ -51,6 +53,12 @@ A project memory is a preference the runner owner has reviewed. An approval rule
 4. For a mandatory pause, choose **Add approval rule**. Enter a reason, select the stage and source, then **Save approval rule**. A protected optional stage runs even when the task asks to skip it. Parallel reviewers pause once together.
 5. Start a new task. Open **Run configuration** to see the snapshot. Check the approval reason in the Inbox. Existing blueprint gates, verification and publishing permissions still apply.
 
+![Project rules for Relay with a sign-in preference and a required review after Spec.](images/rules.webp)
+
+For the feedback board, save “Keep the public board readable without signing in. Only members can vote.” Choose **Spec → All runs** to give Quill that context. For a separate approval rule, select **Pause after → Spec** and **Source → Automations and agent runs**. A new issue from an automation must now pause after Spec, even if you remove that pause from the blueprint. A manual task keeps its normal blueprint approvals.
+
+**Check the result.** Compare the rules in **Run configuration** on an earlier run and a new one. The memory supplies guidance. The approval rule decides when to pause. [Review ownership](review.md#delegate-a-review) decides who can respond.
+
 Rules save separately from the blueprint in this factory’s local database. They stay with this installation. Back up that database when moving machines. New runs use the rules in force when they enter the queue, including blocked runs. Benchmarks and read-only improvement reviews use their own workflows.
 
 Use **Edit rule** to revise or archive a rule. **Version history** shows up to 30 earlier versions. Under **Archived rules**, choose **Review and restore** to bring a rule back. Up to 32 rules can be active and 128 can be stored. Before removing or renaming a protected stage, edit or archive the matching approval rule. Update any stage-specific memories too.
@@ -74,7 +82,7 @@ In **Skills & MCP**, connect an approved server, select **Discover tools**, choo
 
 ## Share and improve the process
 
-For a folder-based project, review the shared YAML in Git. To share a **live queue** with teammates, use a team server and workspace membership. A team name in **Skills & MCP** is only a label. On a team server, an admin can save a loop in **Blueprint → Workspace loops** and make it the default for new factories. Existing factories keep their own settings.
+For a folder-based project, review the shared YAML in Git. To share a **live queue** with teammates, [choose a deployment and issue workspace keys](team.md#invite-a-reviewer). A team name in **Skills & MCP** is only a label. On a team server, an admin can save a loop in **Blueprint → Workspace loops** and make it the default for new factories. Existing factories keep their own settings.
 
 Change one thing at a time. If reviews keep finding missing tests, add a regression-test requirement to the builder's instructions. Compare a few similar runs before and after.
 

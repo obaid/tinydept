@@ -10,6 +10,7 @@ import {
   Robot,
   Desktop,
   HardDrives,
+  Stack,
   Moon,
   Sun,
   Play,
@@ -20,6 +21,7 @@ import {
   Pause,
 } from '@phosphor-icons/react'
 import AgentAvatar from '../src/AgentAvatar'
+import GuideScreen from '../src/GuideScreen'
 import agentSetup from '../docs/agent-setup.md?raw'
 import { setupPrompts } from '../src/guideContent.js'
 import CopyText from '../src/CopyText'
@@ -35,28 +37,33 @@ function AgentSetup() {
     <>
       <small>SETUP &nbsp; / &nbsp; V{__VERSION__}</small>
       <h2>Set up with your agent</h2>
-      <p>
-        Open your project in Claude Code or Codex. Choose where Tiny Dept. will run, then paste the
-        prompt into chat.
-      </p>
+      <p>Choose a setup, then paste the prompt into Claude Code or Codex.</p>
       <div className="setupTargets" role="group" aria-label="Where to run Tiny Dept.">
         <button aria-pressed={local} onClick={() => setTarget('local')}>
-          <Desktop /> This computer
+          <Desktop /> Local
         </button>
-        <button aria-pressed={!local} onClick={() => setTarget('vps')}>
+        <button aria-pressed={target === 'vps'} onClick={() => setTarget('vps')}>
           <HardDrives /> Linux VPS
+        </button>
+        <button aria-pressed={target === 'team'} onClick={() => setTarget('team')}>
+          <Stack /> Team
         </button>
       </div>
       <div className="setupSnippet" key={target}>
         <pre tabIndex={0} aria-label="Setup prompt">
           {prompts[target]}
         </pre>
-        <CopyText text={prompts[target]} label={local ? 'Copy local prompt' : 'Copy VPS prompt'} />
+        <CopyText
+          text={prompts[target]}
+          label={'Copy ' + (target === 'vps' ? 'VPS' : target) + ' prompt'}
+        />
       </div>
       <p className="setupNote">
         {local
-          ? 'You sign in privately. Your agent checks that the dashboard is ready.'
-          : 'Your agent installs the service. Share only your browser’s pairing code, then set your passphrase privately.'}
+          ? 'Run one project on this computer. Sign in privately while your agent waits.'
+          : target === 'team'
+            ? 'Run several factories in a separate dashboard. Existing project histories stay in their original folders.'
+            : 'Your agent installs the service. Share only your browser’s pairing code, then set your passphrase privately.'}
       </p>
       <a href={'/docs/agent-setup#' + target + '-setup'}>
         Step-by-step guide <ArrowRight />
@@ -106,15 +113,66 @@ const team = [
 const active = [[0], [1], [2], [3, 4], [5]]
 const download = 'https://tinydept.dev/v0.3.0.tgz'
 const tabs = [
-  ['01', 'Plan', 'Pick a workflow or build your own.', 'setup', 'Onboarding pipeline selector'],
-  [
-    '02',
-    'Build',
-    'Select a teammate to see live work.',
-    'overview',
-    'Team office with Lens and Echo working on two runs',
-  ],
-  ['03', 'Review', 'Ask a follow-up before you approve.', 'question', 'Inbox discussion with an agent'],
+  {
+    label: 'Today',
+    name: 'today',
+    agent: 'Quill',
+    heading: 'What needs me first?',
+    text: 'Review the sign-in plan first. Voting and profiles both depend on it. Tiny Dept. tracks the merge for you, so those tickets can wait quietly.',
+    alt: 'Today shows one sign-in review, two automatic waits, one active check and one completed run.',
+    link: 'Find your next decision',
+    href: '/docs/review#start-with-today',
+  },
+  {
+    label: 'Work board',
+    name: 'board',
+    agent: 'Lens',
+    heading: 'Who’s working on what?',
+    text: 'While sign-in waits, Lens and Echo check a keyboard fix in parallel. Open either agent on the same card to see their latest command, report or browser check.',
+    alt: 'Lens and Echo share the card for run 4. Lens is running git diff --check.',
+    link: 'Follow a live run',
+    href: '/docs/review#watch-the-team-work',
+  },
+  {
+    label: 'Inbox',
+    name: 'decision',
+    agent: 'Quill',
+    heading: 'Can visitors still read the board?',
+    text: 'Ask Quill before approving the sign-in plan. The run stays paused while you talk. See which tickets depend on the answer, then approve the plan or send it back.',
+    alt: 'Quill’s sign-in plan with a follow-up button and links to the voting and profile runs.',
+    link: 'Review a proposal',
+    href: '/docs/review#decide-what-kind-of-response-to-give',
+  },
+  {
+    label: 'Project rules',
+    name: 'rules',
+    agent: 'Scout',
+    heading: 'Will they remember next time?',
+    text: 'Save “Anyone can read. Only members can vote.” for future specs. Add a separate rule to pause incoming tickets for a human review before anyone edits code.',
+    alt: 'Project rules showing a saved sign-in preference and an approval after Spec for automated and agent requests.',
+    link: 'Set memory and approvals',
+    href: '/docs/design#save-project-memory-and-approval-rules',
+  },
+  {
+    label: 'Reviewers',
+    name: 'assign',
+    agent: 'Patch',
+    heading: 'Who gets the next call?',
+    text: 'Hand the sign-in review to Sam in a shared workspace. Sam can ask for changes or approve the stage from the dashboard. The runner owner keeps control of publishing.',
+    alt: 'The review owner picker shows Sam, an operator, selected for this run and later stages.',
+    link: 'Delegate a review',
+    href: '/docs/review#delegate-a-review',
+  },
+  {
+    label: 'All factories',
+    name: 'factories',
+    agent: 'Comet',
+    heading: 'What about the docs?',
+    text: 'Give Relay and its docs separate pipelines on one team server. See both queues together, then jump straight to the decisions waiting for you in either factory.',
+    alt: 'The team dashboard shows Relay and Relay docs with separate queues, decisions and default reviewers.',
+    link: 'Run multiple factories',
+    href: '/docs/team',
+  },
 ]
 let audio
 function chime(notes) {
@@ -449,7 +507,7 @@ function App() {
     [revision, revise] = useState(false),
     [autoMode, mode] = useState(false)
   const [copied, setCopy] = useState(''),
-    [tab, setTab] = useState(1)
+    [tab, setTab] = useState(0)
   const entered = useRef(false),
     dialog = useRef(),
     timer = useRef(),
@@ -508,6 +566,9 @@ function App() {
             Tiny Dept.
           </a>
           <div className="navLinks">
+            <a href="#inside" className="tourLink">
+              Product tour
+            </a>
             <a href="/docs">
               Docs <ArrowUpRight weight="bold" />
             </a>
@@ -556,7 +617,7 @@ function App() {
               <p>
                 Your own engineering department.
                 <br />
-                From GitHub issue to draft PR with Claude Code or Codex.
+                From GitHub issue to draft PR <span>with Claude Code or Codex.</span>
               </p>
               <div className="actions">
                 <button
@@ -600,55 +661,61 @@ function App() {
             {stage < 0 ? '6 demo agents' : 'Demo in progress'}
           </span>
           <span className="hint">
-            <span className="swipe">Swipe to explore · </span>Meet the team at their desks
+            <span className="swipe">Swipe to meet the team</span>
+            <span className="meet">Meet the team at their desks</span>
           </span>
-          <a aria-label="Inside the app" href="#inside">
-            Inside the app <CaretDown weight="bold" />
+          <a href="#inside">
+            Product tour <CaretDown weight="bold" />
           </a>
         </div>
       </div>
-      <section id="inside">
+      <section id="inside" aria-labelledby="tour-heading">
         <div className="explore">
-          <div>
-            <small>THE REAL THING &nbsp; / &nbsp; 0{tab + 1}</small>
-            <h2>
-              From your <br />
-              terminal<span>.</span>
-            </h2>
-            <p>
-              Start in a Git repo. Tiny Dept. opens a local dashboard and gives each run its own
-              worktree. You decide what ships.
-            </p>
-            <div className="tabs">
-              {tabs.map(([id, name, description], i) => (
-                <button
-                  key={name}
-                  onClick={() => {
-                    setTab(i)
-                    play()
-                  }}
-                  aria-pressed={tab === i}
-                >
-                  <b>{id}</b>{' '}
-                  <span>
-                    <strong>{name}</strong>
-                    {description}
-                  </span>
-                  <ArrowRight />
-                </button>
-              ))}
+          <div className="tourHeader">
+            <div>
+              <small>INSIDE THE APP &nbsp; / &nbsp; RELAY EXAMPLE</small>
+              <h2 id="tour-heading">
+                Five runs. One decision<span>.</span>
+              </h2>
             </div>
             <a href="/docs/quickstart">
               Try a practice run <ArrowUpRight />
             </a>
           </div>
-          <button
-            className="capture"
-            aria-label="Enlarge dashboard screenshot"
-            onClick={() => show('capture')}
-          >
-            <img src={'/images/' + tabs[tab][3] + '.webp'} loading="lazy" alt={tabs[tab][4]} />
-          </button>
+          <div className="tabs" role="group" aria-label="Explore the dashboard">
+            {tabs.map(({ label }, i) => (
+              <button
+                key={label}
+                onClick={() => {
+                  setTab(i)
+                  play()
+                }}
+                aria-pressed={tab === i}
+                aria-controls="tour-panel"
+              >
+                <b>0{i + 1}</b>
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="tourPanel" id="tour-panel">
+            <div className="tourCopy" aria-live="polite" aria-atomic="true">
+              <AgentAvatar name={tabs[tab].agent} size={50} />
+              <h3>{tabs[tab].heading}</h3>
+              <p>{tabs[tab].text}</p>
+              <a href={tabs[tab].href}>
+                {tabs[tab].link} <ArrowRight />
+              </a>
+            </div>
+            <button
+              className="capture"
+              aria-label="Enlarge dashboard screenshot"
+              aria-haspopup="dialog"
+              onClick={() => show('capture')}
+            >
+              <GuideScreen key={tab} name={tabs[tab].name} alt={tabs[tab].alt} />
+            </button>
+          </div>
         </div>
       </section>
       <section className="fieldTest" aria-labelledby="field-heading">
@@ -699,6 +766,45 @@ function App() {
           </div>
         </div>
       </section>
+      <section className="getStarted" aria-labelledby="get-started-title">
+        <div>
+          <small>GET STARTED &nbsp; / &nbsp; V{__VERSION__}</small>
+          <h2 id="get-started-title">
+            Bring your own repo<span>.</span>
+          </h2>
+          <p>
+            Start with a small fix you can check yourself. The wizard can install Claude Code, Codex and
+            GitHub CLI. Sign in privately and choose when the team should pause for you.
+          </p>
+          <button onClick={() => show('agent')} aria-haspopup="dialog">
+            <Robot weight="bold" /> Copy a setup prompt <ArrowRight />
+          </button>
+        </div>
+        <div className="setupLinks">
+          <a href="/docs/setup">
+            <Desktop />
+            <span>
+              <strong>On your computer</strong>Run <code>npx tinydept</code> in a trusted Git project.
+            </span>
+            <ArrowUpRight />
+          </a>
+          <a href="/docs/self-hosting">
+            <HardDrives />
+            <span>
+              <strong>On a Linux VPS</strong>Keep one project running when your laptop is closed.
+            </span>
+            <ArrowUpRight />
+          </a>
+          <a href="/docs/team">
+            <Stack />
+            <span>
+              <strong>Across projects</strong>Use <code>npx tinydept team</code> for a separate dashboard
+              with several factories.
+            </span>
+            <ArrowUpRight />
+          </a>
+        </div>
+      </section>
       <footer>
         <a href="/" className="brand">
           <img src="/mark.svg" width="36" alt="" />
@@ -706,6 +812,7 @@ function App() {
         </a>
         <a href="/docs/setup">Setup</a>
         <a href="/docs/cli">CLI</a>
+        <a href="/docs/team">Teams</a>
         <a href="/docs/changes">Release notes</a>
         <a href="/docs/feedback">Feedback</a>
         <a href="/docs/feedback#report-a-security-issue-privately">Security</a>
@@ -717,16 +824,24 @@ function App() {
       <dialog
         ref={dialog}
         className={
-          modal === 'film' || modal === 'capture' ? 'media' : modal === 'agent' ? 'setupDialog' : ''
+          modal === 'capture'
+            ? 'media tourZoom'
+            : modal === 'film'
+              ? 'media'
+              : modal === 'agent'
+                ? 'setupDialog'
+                : ''
         }
         aria-label={
           typeof modal === 'number'
             ? team[modal][0]
             : modal === 'film'
               ? 'How Tiny Dept. works'
-              : modal === 'agent'
-                ? 'Set up with your agent'
-                : 'Tiny Dept.'
+              : modal === 'capture'
+                ? tabs[tab].label + ' screenshot'
+                : modal === 'agent'
+                  ? 'Set up with your agent'
+                  : 'Tiny Dept.'
         }
         onClose={(e) => {
           if (e.target === e.currentTarget) show(null)
@@ -743,7 +858,7 @@ function App() {
             {modal === 'film' ? (
               <LaunchFilm />
             ) : modal === 'capture' ? (
-              <img src={'/images/' + tabs[tab][3] + '.webp'} alt={tabs[tab][4]} />
+              <GuideScreen name={tabs[tab].name} alt={tabs[tab].alt} loading="eager" />
             ) : modal === 'agent' ? (
               <AgentSetup />
             ) : modal === 'install' ? (
@@ -764,10 +879,16 @@ function App() {
                 <a href="/docs/self-hosting#native-agents-for-one-owner">
                   Set up a personal VPS <ArrowRight />
                 </a>
-                <a href={download} download>
-                  Original v0.3.0 archive <ArrowRight />
+                <a href="/docs/team">
+                  Run multiple factories <ArrowRight />
                 </a>
-                <a href={download + '.sha256'}>SHA-256 checksum</a>
+                <details>
+                  <summary>Legacy downloads</summary>
+                  <a href={download} download>
+                    Original v0.3.0 archive <ArrowRight />
+                  </a>
+                  <a href={download + '.sha256'}>SHA-256 checksum</a>
+                </details>
               </>
             ) : (
               <>

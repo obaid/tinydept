@@ -6,6 +6,8 @@ Set up Tiny Dept. **on the server, inside a new Git checkout**. Choose native ag
 
 [Copy the VPS setup prompt](agent-setup.md#vps-setup) to have an agent install the service, set up the connection and approve your browser. Use a trusted agent and server. Anyone with the deployment account’s SSH access can administer the service.
 
+**Several repos?** A managed service runs one checkout. Use Docker here to share that project and [delegate reviews](review.md#delegate-a-review). For one view across several factories, compare the [standalone team dashboard](team.md#choose-where-to-run). It uses separate storage and does not collect running VPS services.
+
 ## Prepare the server
 
 1. Start with a dedicated Linux VPS with systemd, SSH key access, a non-root account and room for Git worktrees, tools, logs and any recordings or Docker images. Start with one active run on smaller machines. A single Docker worker can use up to 3 GB of RAM and two CPUs. Parallel stages need additional capacity.

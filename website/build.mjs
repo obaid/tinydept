@@ -22,7 +22,7 @@ await writeFile(
     await readFile('dist/index.html', 'utf8'),
     '/',
     'Tiny Dept. — GitHub issues to draft PRs',
-    'Run Claude Code or Codex in your Git repo. Watch agents work in parallel, answer questions and review the patch before opening a draft PR.',
+    'Run Claude Code or Codex in your Git repo. Follow parallel work, see which decision unblocks a ticket and share reviews across projects.',
   ),
 )
 await buildGuide(version)
@@ -30,6 +30,7 @@ for (const file of ['favicon.svg', 'mark.svg']) await copy('../public/' + file, 
 for (const file of (await readdir('../launch/assets')).filter((x) => x.endsWith('LICENSE.txt')))
   await copy('../launch/assets/' + file, file)
 await copy('../docs/images', 'images')
+await copy('../server/factory-loop.yaml', 'examples/factory-loop.yaml')
 await copy('../launch/Tiny-Dept-Launch.mp4', 'launch.mp4')
 await import('./preserve.mjs')
 await copy('social', 'social')

@@ -4,6 +4,8 @@ A completed run, a merged pull request, a live deployment and a better product a
 
 ## Choose what approval means
 
+A [delegated review](review.md#delegate-a-review) lets the reviewer accept a stage or request changes. Publication, marking a draft ready and merging through Tiny Dept. stay with the runner owner. Check the current revision again before publishing.
+
 | Your goal | What to select |
 | --- | --- |
 | Keep the change local | **Approve** or **Approve without PR**. Inspect it under **Review changes → Download patch**. |

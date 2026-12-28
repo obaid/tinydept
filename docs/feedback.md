@@ -13,6 +13,8 @@ What happened instead
 How to reproduce with a disposable project
 Dashboard version and launcher version
 Operating system, Node version, local or Docker, provider CLI
+Project, managed VPS or team dashboard
+For review issues, your role and whether the run was assigned
 ```
 
 Find the running version in the sidebar and the launcher version with `npx tinydept --version`. They can differ if an older server is running. Include the chapter URL for a documentation issue. [Troubleshooting](troubleshooting.md) covers common setup problems.

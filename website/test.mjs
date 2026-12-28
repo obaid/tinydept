@@ -31,6 +31,7 @@ try {
     return response.text()
   }
   const index = await checkText('/llms.txt', 'text/plain')
+  assert.equal(await (await get('/examples/factory-loop.yaml')).text(), read('server/factory-loop.yaml'))
   assert.ok(index.startsWith('# Tiny Dept. ' + JSON.parse(read('package.json')).version))
   const full = await checkText('/llms-full.txt', 'text/plain')
   const prompts = setupPrompts(read('docs/agent-setup.md'))
@@ -48,9 +49,12 @@ try {
     assert.ok(index.includes('https://tinydept.dev/' + path), path)
     const raw = await checkText('/' + path, 'text/markdown')
     assert.ok(raw === portableMarkdown(read(path), path), path + ' is out of date')
+    for (const [, asset] of raw.matchAll(/https:\/\/tinydept\.dev(\/images\/[a-z-]+\.webp)/g)) {
+      assert.deepEqual(Buffer.from(await (await get(asset)).arrayBuffer()), readFileSync('dist' + asset))
+    }
     if (path !== 'README.md') assert.ok(full.includes(raw.trim()), path + ' missing from full guide')
   }
-  console.log('Markdown, index, full guide and both agent prompts passed')
+  console.log('Markdown, index, full guide and all three agent prompts passed')
   for (const [asset, width, height] of [
     ['preview', 1200, 630],
     ['x', 1200, 600],
@@ -101,7 +105,7 @@ try {
   }
   await crawler.close()
   console.log('Homepage and chapter previews verified without JavaScript')
-  for (const width of [1440, 390, 320]) {
+  for (const width of [1440, 810, 390, 320]) {
     const page = await browser.newPage({
       viewport: { width, height: 844 },
       reducedMotion: width === 1440 ? 'no-preference' : 'reduce',
@@ -174,9 +178,10 @@ try {
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'npx tinydept')
     await click('Set up with your agent')
     const dialog = page.getByRole('dialog', { name: 'Set up with your agent' })
-    for (const target of ['local', 'vps']) {
+    for (const target of ['local', 'vps', 'team']) {
       if (target === 'vps') await click('Linux VPS')
-      const label = target === 'vps' ? 'Copy VPS prompt' : 'Copy local prompt'
+      if (target === 'team') await click('Team')
+      const label = 'Copy ' + (target === 'vps' ? 'VPS' : target) + ' prompt'
       assert.equal(await dialog.locator('pre').textContent(), prompts[target])
       await click(label)
       assert.equal(await page.evaluate(() => navigator.clipboard.readText()), prompts[target])
@@ -190,7 +195,7 @@ try {
       )
     }
     if (width === 390) {
-      await click('This computer')
+      await click('Local')
       await page.evaluate(() =>
         Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }),
       )
@@ -222,11 +227,38 @@ try {
     await click('Approve draft PR')
     await page.getByText('Draft PR opened!').waitFor()
     await click('Back to office')
-    for (const tab of await page.locator('.tabs button').all()) {
+    await page.locator('.ticker a').click()
+    await page.waitForURL(site + '/#inside')
+    const stops = await page.locator('.tabs button').all()
+    const destinations = new Set()
+    assert.equal(stops.length, 6)
+    for (const tab of stops) {
       await tab.click()
+      assert.equal(await tab.getAttribute('aria-pressed'), 'true')
+      assert.equal(
+        await tab.evaluate((el) => getComputedStyle(el).backgroundColor),
+        'rgb(185, 250, 147)',
+      )
+      destinations.add(await page.locator('.tourCopy a').getAttribute('href'))
       await page.locator('.capture img').evaluate((im) => im.decode())
+      assert.equal(
+        await page.locator('.capture img').evaluate((im) => im.naturalWidth),
+        width < 600 ? 698 : 1459,
+      )
+      await fits()
+      await click('Enlarge dashboard screenshot')
+      await page.locator('dialog img').evaluate((im) => im.decode())
+      await click('Close')
     }
-    await click('Enlarge dashboard screenshot')
+    assert.equal(destinations.size, stops.length)
+    assert.deepEqual(
+      await page
+        .locator('.setupLinks a')
+        .evaluateAll((links) => links.map((a) => a.getAttribute('href'))),
+      ['/docs/setup', '/docs/self-hosting', '/docs/team'],
+    )
+    await click('Copy a setup prompt')
+    await dialog.waitFor()
     await click('Close')
     await click('Install')
     assert.equal(await page.locator('dialog code').innerText(), 'npx tinydept')
@@ -235,30 +267,36 @@ try {
       'All desks, demo, keyboard revision, approval, install, film and screenshots passed at',
       width,
     )
-    if (width !== 320)
-      for (const name of chapters) {
-        const path = name === 'README.md' ? '' : '/' + name.slice(0, -3)
-        await page.goto(site + '/docs' + path)
-        assert.equal(
-          await page.locator('link[rel="alternate"][type="text/markdown"]').getAttribute('href'),
-          'https://tinydept.dev/docs/' + name,
-        )
-        assert.equal(
-          await page.locator('article h1').innerText(),
-          readFileSync('../docs/' + name, 'utf8')
-            .split('\n')[0]
-            .slice(2),
-        )
-        if (name === 'feedback.md')
-          assert.equal(await page.locator('article a[href^="mailto:obaidahmed@gmail.com"]').count(), 2)
-        const hrefs = [
-          ...read('README.md').matchAll(/https:\/\/tinydept\.dev(\/docs\/[a-z-]+)#([a-z0-9-]+)/g),
-        ]
-        for (const [, chapter, anchor] of hrefs)
-          if (chapter === '/docs' + path)
-            assert.equal(await page.locator('article #' + anchor).count(), 1, chapter + '#' + anchor)
-        await fits()
+    for (const name of chapters) {
+      const path = name === 'README.md' ? '' : '/' + name.slice(0, -3)
+      await page.goto(site + '/docs' + path)
+      assert.equal(
+        await page.locator('link[rel="alternate"][type="text/markdown"]').getAttribute('href'),
+        'https://tinydept.dev/docs/' + name,
+      )
+      assert.equal(
+        await page.locator('article h1').innerText(),
+        readFileSync('../docs/' + name, 'utf8')
+          .split('\n')[0]
+          .slice(2),
+      )
+      if (name === 'feedback.md')
+        assert.equal(await page.locator('article a[href^="mailto:obaidahmed@gmail.com"]').count(), 2)
+      const hrefs = [
+        ...read('README.md').matchAll(/https:\/\/tinydept\.dev(\/docs\/[a-z-]+)#([a-z0-9-]+)/g),
+      ]
+      for (const dest of destinations) {
+        const [pathname, anchor] = dest.split('#')
+        if (pathname !== '/docs' + path) continue
+        if (anchor) assert.equal(await page.locator('article #' + anchor).count(), 1, dest)
+        destinations.delete(dest)
       }
+      for (const [, chapter, anchor] of hrefs)
+        if (chapter === '/docs' + path)
+          assert.equal(await page.locator('article #' + anchor).count(), 1, chapter + '#' + anchor)
+      await fits()
+    }
+    assert.deepEqual([...destinations], [], 'Every product tour link must lead to a guide chapter')
     await page.close()
   }
   assert.deepEqual(errors, [])

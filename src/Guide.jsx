@@ -1,5 +1,8 @@
 import Appearance from './Appearance'
 import React, { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
+import { version } from '../package.json'
+import GuideScreen from './GuideScreen'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { ArrowLeft, ArrowRight, ArrowUpRight, List, MagnifyingGlass, X } from '@phosphor-icons/react'
@@ -100,7 +103,42 @@ function Walkthrough({ children }) {
     </div>
   )
 }
+function GuideImage({ src, alt }) {
+  const dialog = useRef()
+  const name = src.match(/^images\/(.+)\.webp$/)?.[1]
+  if (!name) return alt
+  return (
+    <>
+      <button
+        type="button"
+        className="guideImage"
+        aria-haspopup="dialog"
+        aria-label={'Enlarge screenshot. ' + alt}
+        onClick={() => dialog.current.showModal()}
+      >
+        <GuideScreen name={name} alt={alt} />
+      </button>
+      {createPortal(
+        <dialog
+          ref={dialog}
+          className="guideZoom"
+          aria-label={alt}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) dialog.current.close()
+          }}
+        >
+          <button type="button" onClick={() => dialog.current.close()} aria-label="Close screenshot">
+            <X size={20} />
+          </button>
+          <GuideScreen name={name} alt={alt} />
+        </dialog>,
+        document.body,
+      )}
+    </>
+  )
+}
 const components = {
+  img: GuideImage,
   pre: CodeBlock,
   a: ({ href, children }) => {
     if (chapter.topics.some((topic) => href === '#' + topic.id)) return <a href={href}>{children}</a>
@@ -260,11 +298,11 @@ export default function Guide({ website = false }) {
           </button>
           <a className="guideLogo" href="/docs">
             <img width={29} src="/mark.svg" alt="" />
-            Tiny Dept. <span>Guide</span>
+            Tiny Dept. <span>Guide · v{version}</span>
           </a>
           <Appearance />
           <a className="guideDashboard" href="/">
-            {website ? 'Tiny Dept.' : 'Dashboard'} <ArrowUpRight />
+            {website ? 'Home' : 'Dashboard'} <ArrowUpRight />
           </a>
         </div>
       </div>

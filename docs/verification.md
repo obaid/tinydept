@@ -102,7 +102,9 @@ The last three checks matter. An interface can briefly show a vote without savin
 
 ## Watch a browser check
 
-On a [self-hosted server](self-hosting.md), open the run while a visual check is running and choose **Watch**. Use **Take control** to try an interaction, then **Hand back** to resume. Any assisted check repeats in a fresh browser before its result can count toward a gate. To ask for an extra check after the stage ends, choose **Walkthrough with Lens** on the run. These recordings stay separate from approval evidence.
+On a [self-hosted server](self-hosting.md), open the run while a visual check is running and choose **Watch**. An authorized operator can also open **Overview → Team office → Work board**, select the agent on the run and choose **Watch live**. The button appears only during an active browser session. Afterward, open the run to find the saved evidence.
+
+Use **Take control** to try an interaction, then **Hand back** to resume. Any assisted check repeats in a fresh browser before its result can count toward a gate. To ask for an extra check after the stage ends, choose **Walkthrough with Lens** on the run. These recordings stay separate from approval evidence.
 
 ## Read the evidence
 

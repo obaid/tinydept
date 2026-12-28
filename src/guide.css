@@ -37,7 +37,8 @@
   letter-spacing: -0.6px;
 }
 .guideLogo span {
-  font-size: 15px;
+  font-family: Geist, sans-serif;
+  font-size: 14px;
   color: var(--soft);
   font-weight: 450;
   letter-spacing: -0.25px;
@@ -456,5 +457,69 @@
   }
   .guideLogo span {
     display: none;
+  }
+}
+
+.guideImage,
+.guideImage picture,
+.guideImage img,
+.guideZoom picture,
+.guideZoom img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.guideImage {
+  padding: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+.guideImage:is(:hover, :focus-visible) {
+  outline: 2px solid var(--lime);
+  outline-offset: 3px;
+}
+.guideZoom {
+  width: min(1100px, 95vw);
+  padding: 0 10px 10px;
+}
+.guideZoom button {
+  position: sticky;
+  top: 0;
+  display: flex;
+  width: 100%;
+  height: 44px;
+  background: var(--card);
+  justify-content: flex-end;
+  align-items: center;
+  padding: 8px;
+}
+.guideZoom img {
+  border-radius: 8px;
+}
+@media (max-width: 430px) {
+  .guideBar > div {
+    gap: 6px;
+    padding-inline: 12px;
+  }
+  .guideLogo {
+    font-size: 23px;
+  }
+  .guideLogo img {
+    width: 23px;
+  }
+  .guideDashboard {
+    font-size: 11px;
+  }
+  .guideMeta {
+    align-items: flex-start;
+  }
+  .guideKicker {
+    font-size: 10.5px;
+    padding-top: 6px;
+  }
+  .guideMeta button {
+    font-size: 12px;
+    padding: 5px 8px;
   }
 }

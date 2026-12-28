@@ -2,13 +2,11 @@
 
 A software factory is a repeatable way to turn a request into a tested change, release it, and learn whether it helped. In Tiny Dept., you set the process for your project. Agents do specific jobs within it. You decide what counts as success and where work needs your approval.
 
-Want your agent to do the setup? Copy the [local prompt](agent-setup.md#local-setup) or the [VPS prompt](agent-setup.md#vps-setup) into your project chat.
+Want your agent to do the setup? Copy the [local prompt](agent-setup.md#local-setup), [VPS prompt](agent-setup.md#vps-setup) or [team prompt](agent-setup.md#team-setup) into your project chat. [Compare the three modes](team.md#choose-where-to-run) if you are unsure.
 
 New to the public beta? [Try a practice run](quickstart.md), [read the Relay field test](relay.md) or [send feedback](feedback.md).
 
 ## Why use one?
-
-For a factory that runs while your laptop is closed, [set up a Linux server](self-hosting.md).
 
 Imagine a customer reports that refreshing a feedback board loses their place. You could ask an agent to fix it. But who decides whether the selection should survive a refresh, a new session, or a shared link? Who checks the result on a phone? How will you know the deployed fix worked?
 
@@ -37,7 +35,11 @@ After release, repeat the original steps on the deployed version. If the board r
 | Reuse your team's review checklist | A **skill**, instructions you assign to selected stages |
 | Supply a screenshot or brief for one change | A **reference** attached to the task |
 | See the work on one ticket | A **run**, one execution with a checkout, history and result |
-| Answer a question or make a decision | The **Inbox**, with one thread per run |
+| See which decision will unblock other tickets | [Today and the Inbox](review.md#start-with-today) |
+| Watch two agents check one change | The [work board](review.md#watch-the-team-work) |
+| Reuse a decision from an earlier ticket | [Project memory](design.md#save-project-memory-and-approval-rules) for the relevant stages |
+| Require human approval for automated requests | An [approval rule](design.md#save-project-memory-and-approval-rules) for that source |
+| Give a reviewer responsibility for a run | [Review ownership](review.md#delegate-a-review) on a shared installation |
 
 ## How to tell whether it helps
 
@@ -53,6 +55,7 @@ If every spec needs the same clarification, improve the task template. If the sa
 - **Connecting GitHub, Linear, Jira or Slack?** [Connect your tools](integrations.md).
 - **Want tasks to arrive automatically?** [Set up a webhook, schedule or polling rule](automations.md).
 - **Organizing a backlog?** [Connect dependent tickets](dependencies.md) and [design a team pipeline](design.md).
+- **Managing several projects?** [Open a team dashboard](team.md) or [keep one project running on a VPS](self-hosting.md).
 - **In a terminal?** [Check commands and flags](cli.md).
 - **Moving or retiring a project?** [Manage project data and backups](maintenance.md).
 - **Stuck?** [Find the next step](troubleshooting.md).

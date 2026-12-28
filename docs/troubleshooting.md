@@ -78,3 +78,15 @@ npx tinydept worktrees
 ```
 
 Press Ctrl+C in the log terminal to stop following. Share the run link, failing stage, error and reproduction steps with a teammate who has access. Remove private data from screenshots and logs.
+
+## I cannot see a factory or approve a review
+
+- **No All factories menu.** Check how you started Tiny Dept. The [team launcher](team.md) uses its own database. A normal project or a managed VPS shows one project. To recover a familiar queue, start the same launcher in the same location as before. On a team server, also check the workspace and `FOUNDRY_HOME`.
+- **The bell shows fewer items than All.** Open **Inbox → For you** for your decisions. **Blocked** includes automatic waits. **All** includes other reviewers’ work. A new project shows **Today** after its first run.
+- **Missing Approve button.** Check the review owner and your workspace role. Viewers can read the evidence. A named reviewer or the runner owner must act on assigned reviews. If the key was revoked, the owner can [assign a replacement](review.md#delegate-a-review). Reopen a stale review before deciding.
+- **A ticket command says the review is assigned.** Use the dashboard. A GitHub or Linear identity cannot approve for a workspace key. Status and follow-up questions remain available on the issue.
+- **No Watch live button.** Look for a [running browser check](verification.md#watch-a-browser-check) on a self-hosted Docker service. Check that you have operator access. For a finished check, open the run and inspect its evidence instead.
+
+## An agent missed a saved preference
+
+Open **Run configuration** and check the rule version, source and stage. A queued or blocked run keeps its original rules. For a new task, have the owner check **Settings → Project rules** for an archived rule, a renamed stage or a source mismatch. A [memory](design.md#save-project-memory-and-approval-rules) gives agents instructions. Use an approval rule to require a human decision and a required test to verify behavior.

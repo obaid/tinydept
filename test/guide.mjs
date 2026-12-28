@@ -74,11 +74,27 @@ try {
   for (const file of chapters) {
     const md = readFileSync(join('docs', file), 'utf8')
     const url = base + '/docs' + (file === 'README.md' ? '' : '/' + file.slice(0, -3))
-    const links = [...md.matchAll(/\]\(([^)]+)\)/g)].map(([, link]) => link)
+    const links = [...md.replace(/!\[[^\]]*\]\([^)]+\)/g, '').matchAll(/\]\(([^)]+)\)/g)].map(
+      ([, link]) => link,
+    )
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 860 })
       await page.goto(url)
       await page.locator('article h1').waitFor()
+      const images = page.locator('article .guideImage')
+      assert.equal(await images.count(), [...md.matchAll(/!\[/g)].length)
+      for (const image of await images.all()) {
+        await image.scrollIntoViewIfNeeded()
+        await image.locator('img').evaluate((img) => img.decode())
+        assert.equal(
+          await image.locator('img').evaluate((img) => img.naturalWidth),
+          width < 600 ? 698 : 1459,
+        )
+        await image.click()
+        const zoom = page.locator('dialog.guideZoom[open]')
+        await zoom.locator('img').evaluate((img) => img.decode())
+        await zoom.getByRole('button', { name: 'Close screenshot' }).click()
+      }
       const expected = links.map((link) => {
         if (link.startsWith('mailto:')) {
           assert.equal(file, 'feedback.md')

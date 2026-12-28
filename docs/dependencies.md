@@ -4,6 +4,10 @@ A worktree is a separate working folder for a Git revision. It lets one agent ed
 
 **Choose a dependency based on what the next task needs.** A finished ticket may have a reviewed patch that nobody has merged yet.
 
+## Find the run that needs you
+
+[Today](review.md#start-with-today) groups automatic waits under their prerequisite. If two runs need one sign-in PR, open the sign-in review and check **Dependent runs** before deciding. Each dependency keeps its own condition. **Inbox → Blocked** keeps the individual tickets visible while they wait. For a failed prerequisite or a closed or changed PR, inspect the blocker before releasing anything.
+
 ## Start from GitHub issues
 
 1. Connect [GitHub issue intake](automations.md) and submit the prerequisite first. Approve its intake so it has a run.

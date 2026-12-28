@@ -1,6 +1,6 @@
 # Set up Tiny Dept. with your agent
 
-Open Claude Code, Codex or another terminal agent in the project you want to work on. Copy one prompt into the chat. You can use it as written. Choose **Local** for a dashboard on this computer or **VPS** to keep work running after you close your laptop.
+Open Claude Code, Codex or another terminal agent in the project you want to work on. Copy one prompt into the chat. You can use it as written. Choose **Local** for one project on this computer, **VPS** for an always-on project, or **Team** for a separate dashboard with several factories.
 
 ## Local setup
 
@@ -77,6 +77,35 @@ Don't start tasks, enable triggers or publish.
 **Your part takes place in your browser.** Open the agent’s `/pair` link. Choose **Get pairing code** and send just that short code to your agent in the same private conversation. Keep the tab open. After approval, enter and confirm a new passphrase privately. Save it in your password manager. [Connect GitHub and your coding providers](setup.md#install-and-sign-in) in setup and tell the agent you're done. Never send your passphrase, SSH key, access key or provider codes to the agent.
 
 [See the pairing steps](self-hosting.md#pair-your-browser) if the code expires. Already have an owner key? You can keep it or [switch to a passphrase](self-hosting.md#change-your-owner-passphrase) after signing in.
+
+## Team setup
+
+Use this on the machine holding the repositories. The team dashboard has its own history. [Compare the three modes](team.md#choose-where-to-run) before switching.
+
+```text
+Help me start a Tiny Dept. team dashboard on this machine.
+Read https://tinydept.dev/docs/team.md first. Confirm that
+I want a separate multi-factory server, not an upgrade of
+a single project. Ask which local repositories to include.
+
+Check macOS or Linux, Node 24+, npm, Git, tar and the
+committed revision of each trusted checkout. Check for an
+existing team server and its data directory. Preserve it.
+Check that npx tinydept --help lists the team command.
+Ask before installing software or changing any settings.
+
+For a new server, run npx tinydept team --no-open in a
+persistent terminal. Give me its loopback URL and the
+verified repository paths. Guide me through New factory
+and All factories. Keep ports private. Let me enter
+credentials, enable sign-in and issue keys privately.
+
+If sharing, explain Docker requirements and the switch
+to isolated CLI sign-ins. Do not read keys, start tasks,
+enable automations, migrate data or publish anything.
+```
+
+Open **All factories** to check the names, queues and access. Sign in to the provider for each workspace before requesting work. The project status commands below apply to Local and VPS setup.
 
 ## Check the result
 

@@ -138,6 +138,12 @@ Open [Tiny Dept.](http://127.0.0.1:4173). Use `npm run dev` for development inst
 5. **Ship** prepares release notes. Enabled scorers grade the change and supply feedback. A failed grade is advisory. Open a failed grade to consider appending the recommendation to future builder instructions. **Benchmarks** lets you replay a completed pipeline task at the original Git commit with current instructions and a selectable primary agent CLI and model. Replays skip approval gates and cannot publish. You can’t replay an improvement review or another benchmark.
 6. Use **Review changes → Download patch** or authorize the [GitHub delivery flow](#github-delivery-and-production-feedback). For GitHub publishing, the source repository must have a recognized GitHub origin and an existing named base branch. Configure a Git identity, HTTPS push credentials, and the GitHub CLI on the runner. Publishing creates a new branch and then invokes `gh pr create --draft`. If the PR step fails after push, check GitHub for the branch before retrying. Nothing auto-merges.
 
+## Project rules and review routing
+
+[Project memory and approval rules](../design.md#save-project-memory-and-approval-rules) are owner-managed records stored per factory in SQLite. Normal runs snapshot matching rules at queue time. Approval rules add gates and protect matching optional stages. Improvement reviews and benchmark replays use their own workflows. Preserve the data directory to keep rules, version history, review ownership and individual run snapshots.
+
+[Reviewer assignment](../review.md#delegate-a-review) uses the workspace member key identity. Assigned runs allow status and follow-up questions on a connected issue. The reviewer or owner must make decisions in the dashboard. Revocation returns responsibility to the owner. Publication controls remain with the owner.
+
 ## Run a team project
 
 ### Workspaces and access
@@ -201,7 +207,7 @@ Use **Capture baseline** while the PR is open. After confirming deployment, choo
 
 ### Blueprint
 
-Each factory has 1–24 stages arranged in ordered groups. Choose **Build your own → Build team** during folder setup to design a pipeline, or pick a starting blueprint. **Blueprint library** lets you preview and append a team to a configured factory. Use **Blueprint → Add agent** or click a stage to set the name, instructions, model, CLI, edit access, approval and whether it can be skipped. Move stages with the up and down controls. One enabled stage must remain required. **Skip optional stages** skips all optional stages for one run. Removing a stage detaches its skill and tool assignments. Renaming a stage in the editor preserves those assignments.
+Each factory has 1–24 stages arranged in ordered groups. Choose **Build your own → Build team** during folder setup to design a pipeline, or pick a starting blueprint. **Blueprint library** lets you preview and append a team to a configured factory. Use **Blueprint → Add agent** or click a stage to set the name, instructions, model, CLI, edit access, approval and whether it can be skipped. Move stages with the up and down controls. One enabled stage must remain required. **Skip optional stages** skips optional stages except those protected by a matching approval rule. Removing a stage detaches its skill and tool assignments. Renaming a stage in the editor preserves those assignments.
 
 **Parallel stages.** Open a stage after the first one and enable **Run in parallel with**. That stage joins the previous group. For example, use Plan → Frontend + Backend → Review. Set `parallel: true` on Backend in YAML. A group can have up to four stages. Arrows swap the agents occupying two execution slots. Optional and disabled stages are filtered after grouping. A single enabled stage in a group runs normally.
 
@@ -340,4 +346,4 @@ Run `npm run test:live -- claude codex` to exercise both real sign-ins or specif
 
 ## Compatibility boundary
 
-Warp's [workflow](https://docs.warp.dev/factories/how-factories-work/), [blueprints](https://docs.warp.dev/factories/blueprints/) and [dashboard](https://docs.warp.dev/factories/factory-dashboard/) informed the workflow. Tiny Dept. uses its own YAML and configurable pipelines with parallel groups. Warp definitions cannot be imported directly. This implementation does not include Warp-hosted compute, arbitrary workflow graphs, multi-repository routing, hosted MCP or OAuth delegation, two-way provider conversations, automatic skill PRs or distributed scheduling. Validate the real model, Git host, proxy and provider setup in a dedicated staging environment before operating it for a team.
+Warp's [workflow](https://docs.warp.dev/factories/how-factories-work/), [blueprints](https://docs.warp.dev/factories/blueprints/) and [dashboard](https://docs.warp.dev/factories/factory-dashboard/) informed the workflow. Tiny Dept. uses its own YAML and configurable pipelines with parallel groups. Warp definitions cannot be imported directly. This implementation does not include Warp-hosted compute, arbitrary workflow graphs, automatic routing of a single job across repositories, hosted MCP or OAuth delegation, automatic skill PRs or distributed scheduling. The team dashboard can manage multiple repositories. Connected project dashboards support [two-way GitHub and Linear conversations](../integrations.md). Validate the real model, Git host, proxy and provider setup in a dedicated staging environment before operating it for a team.

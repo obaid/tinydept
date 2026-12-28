@@ -10,15 +10,19 @@ If you replace the film, update the duration in `main.jsx` and `test.mjs`. Choos
 ffmpeg -i launch/Tiny-Dept-Launch.mp4 -vf "select='eq(n,178)+eq(n,310)+eq(n,440)+eq(n,901)',scale=176:99:flags=lanczos,tile=1x4" -frames:v 1 -c:v libwebp -quality 89 website/film-frames.webp
 ```
 
+## Product tour
+
+The six tour stops use dashboard screenshots of illustrative Relay runs with simulated providers. The historical field test below the tour is separate. Capture only a disposable project, without private paths, credentials or customer data. Update the desktop and mobile WebP pairs in `docs/images` together. Keep dimensions in [GuideScreen](../src/GuideScreen.jsx) in sync. The site, in-app guide and exported Markdown share these examples. Check each link against a real guide heading.
+
 ## Share previews
 
 Run `npm run cards --prefix website` after changing the artwork in `social.mjs`. Check both generated PNGs at phone size and commit them. The build injects canonical URLs, Open Graph and X metadata into the initial HTML of every chapter and the homepage. The original /office.png URL resolves to the new preview. The website tests compare the film and card bytes with the build and visit every page with JavaScript disabled.
 
 ## Maintain the agent guides
 
-Edit the two setup prompts in [the agent setup chapter](../docs/agent-setup.md) and mirror the fenced examples in the [project README](../README.md#set-up-with-your-agent). The documentation test checks that they match. The landing page and plain-text downloads read the chapter directly.
+Edit the three setup prompts in [the agent setup chapter](../docs/agent-setup.md) and mirror the fenced examples in the [project README](../README.md#set-up-with-your-agent). The documentation test checks that they match. The landing page and plain-text downloads read the chapter directly.
 
-Register new chapters in [the shared navigation](../src/guideContent.js). The build generates a Markdown alternative for each page, the topic index at `/llms.txt`, the complete guide at `/llms-full.txt`, and the two prompts at `/prompts/local.txt` and `/prompts/vps.txt`. The dashboard uses bundled Markdown so users can copy instructions from their installed version offline.
+Register new chapters in [the shared navigation](../src/guideContent.js). The build generates a Markdown alternative for each page, the topic index at `/llms.txt`, the complete guide at `/llms-full.txt`, and the three prompts at `/prompts/local.txt`, `/prompts/vps.txt` and `/prompts/team.txt`. The dashboard uses bundled Markdown so users can copy instructions from their installed version offline.
 
 ## Build and test from the repository root
 

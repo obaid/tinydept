@@ -6,6 +6,8 @@ Start in a Git project you trust. Your first milestone is a dashboard that point
 
 Prefer a guided install? [Copy the local setup prompt](agent-setup.md#local-setup) for Claude Code, Codex or another terminal agent.
 
+**Managing more than one repo?** Each project launcher keeps its own history. [Compare single-project and team mode](team.md#choose-where-to-run) before choosing where to create a factory.
+
 ## Prepare your machine
 
 Use macOS or Linux with Git, tar, Node.js 24 and npm. The wizard can install Codex, Claude Code and GitHub CLI for you. For GitHub delivery, check that you can push to the intended repository. Local coding can run without Docker. Isolated agents, mandatory test commands and previews require Docker. For a first run without Docker, [try the practice project](quickstart.md).
@@ -189,7 +191,7 @@ git diff --cached -- .tinydept
 
 If Git tracked the old blueprint, review `git status --short` first. When the only tracked changes under `.factory` are the two expected deletions, use `git add -u -- .factory` to stage those deletions. Review the combined move with `git diff --cached -- .factory .tinydept`. Leave the local `.factory` symlink untracked. If your team also tracks skills or other files, review and stage those moves separately.
 
-Dashboard edits update the main checkout's YAML. Restart Tiny Dept. after editing that file by hand. A teammate who clones the repository gets the shared settings and connects their own accounts and tools.
+Dashboard edits update the main checkout's YAML. Restart Tiny Dept. after editing that file by hand. A teammate who clones the repository gets the shared settings and connects their own accounts and tools. Project memory, mandatory approval rules from Settings, review assignments and run history stay in the [private database](maintenance.md#know-what-lives-where). They do not travel with the YAML.
 
 Ready to try it? [Create a small first run](first-run.md).
 

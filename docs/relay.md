@@ -10,6 +10,10 @@ In Relay, focus fell back to the page body. A keyboard user had to find the cont
 
 For your own queue, add this to the ticket. “Use only Tab, Enter and Shift+Tab. Move from first to last and back. After every transition, check which element owns focus, including when a button becomes disabled.”
 
+## Try the same review today
+
+Use the [work board](review.md#watch-the-team-work) to follow Lens and Echo on the same ticket. In the [Inbox](review.md#read-a-decision), check that their evidence covers the current patch. Try both ends of the queue yourself. Save the keyboard requirement as [project memory](design.md#save-project-memory-and-approval-rules) for future checks. For a shared project, [assign a reviewer](review.md#delegate-a-review) to repeat the test before approval.
+
 ## How we ran it
 
 1. We chose independent changes with different files. GitHub polling admitted each issue once. The operator approved intake and paused polling after the batch.

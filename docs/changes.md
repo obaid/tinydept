@@ -1,11 +1,11 @@
 # What changed in Tiny Dept.
 
-Tiny Dept. is in public beta. Check the sidebar for the running version. To try the latest release, finish active runs, back up [local project data](maintenance.md) and use the dashboard update action when available. Otherwise stop the existing process and run `npx tinydept@latest` in the project.
+Tiny Dept. is in public beta. Check the sidebar for the running version. To try the latest release, finish active runs, back up [local project data](maintenance.md) and use the dashboard update action when available. For a single local project, stop the existing process and run `npx tinydept@latest` in the project. For a [team server](team.md#return-to-the-same-dashboard), restart with `npx tinydept@latest team` using the same data directory. For a [managed VPS](self-hosting.md#update-or-stop-the-service), use the service upgrade steps.
 
 ## 0.12.0
 
-- Open [multiple factories](cli.md#run-several-factories) with `npx tinydept team`. View queues and decisions across your authorized workspaces.
-- [Delegate reviews](review.md#delegate-a-review) to an operator or administrator. Choose a factory default or reassign a waiting run. Revoked keys fall back to the runner owner.
+- Open [multiple factories](team.md) with `npx tinydept team`. View queues and decisions across your authorized workspaces. Team mode keeps a separate database. Existing project dashboards keep their own history.
+- [Delegate reviews](review.md#delegate-a-review) to an operator or administrator. Choose a factory default or reassign a waiting run. Assigned decisions require the dashboard. If a key is revoked, the runner owner takes over.
 
 ## 0.11.0
 
@@ -15,11 +15,11 @@ Tiny Dept. is in public beta. Check the sidebar for the running version. To try 
 ## 0.10.0
 
 - Switch between the [office floor and work board](review.md#watch-the-team-work). Each run gets one card, including when several agents work on it.
-- Select an assignment for the latest command, report or browser check. Authorized operators can join a live browser session from the agent screen.
+- Select an assignment for the latest command, report or browser check. On a self-hosted Docker service, authorized operators can [join a live browser check](verification.md#watch-a-browser-check) from the agent screen.
 
 ## 0.9.0
 
-- [Today and the decision Inbox](review.md) group dependent runs behind the decision that can move them forward. The notification bell uses the same count.
+- [Today and the decision Inbox](review.md#start-with-today) group dependent runs behind the decision that can move them forward. The notification bell uses the same count.
 - Inspect the current revision, evidence, previous attempts and affected runs before deciding. All existing release conditions still apply.
 
 ## 0.8.1

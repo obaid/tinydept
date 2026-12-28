@@ -56,7 +56,7 @@ Leave check.mjs unchanged. The acceptance check is node check.mjs.
 If you cannot run it, say so and let me verify it locally.
 ```
 
-Watch the stage name on the run. If an agent asks a question, open **Inbox**, answer it and return to the run. Your dashboard uses the configured providers, so wording and timing can vary.
+Open **Overview → Team office → Work board** to watch the stage change. When the team pauses, select the task under **Today → Needs you** or open **Inbox → For you**. Answer any questions and check the current stage before approving. Your dashboard uses the configured providers, so wording and timing can vary.
 
 1. At **Spec approval**, check that the plan creates just one file and preserves the check. Select **Approve** if the scope is right.
 2. At **Verify + Accessibility approval**, open **Review changes**. Expect one new file, `result.txt`, with one line. If the check itself changed, use **Request changes**.
