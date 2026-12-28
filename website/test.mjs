@@ -15,7 +15,9 @@ try {
   if (!site) {
     const app = express()
     app.get('/docs', (_req, res) => res.sendFile(resolve('dist/docs.html')))
-    server = app.use(express.static('dist', { extensions: ['html'] })).listen(0, '127.0.0.1')
+    app.use(express.static('dist', { extensions: ['html'] }))
+    app.use((_req, res) => res.status(404).sendFile(resolve('dist/404.html')))
+    server = app.listen(0, '127.0.0.1')
     await once(server, 'listening')
     site = 'http://127.0.0.1:' + server.address().port
   }
@@ -25,6 +27,9 @@ try {
     return r
   }
   const read = (file) => readFileSync('../' + file, 'utf8')
+  const missing = await fetch(site + '/docs/unknown-chapter')
+  assert.equal(missing.status, 404)
+  assert.equal(await missing.text(), readFileSync('dist/404.html', 'utf8'))
   const checkText = async (url, type) => {
     const response = await get(url)
     assert.ok(response.headers.get('content-type')?.startsWith(type), url + ' content type')
