@@ -6,6 +6,16 @@ Start with the run’s status and most recent event. Open the full run, read **C
 
 From the project root, run `npx tinydept doctor`. If the command isn't available, follow the [setup instructions](setup.md). Start the dashboard with `npx tinydept --no-open` and visit the printed address. Each project can have its own port. Confirm the repository name before creating a run.
 
+## An agent cannot see a repository or a note
+
+1. Check the factory name and running version. **Knowledge** is available from 0.14.0. The owner connects a trusted checkout on the machine running Tiny Dept. Use an absolute path that the server can see.
+2. In **Knowledge → Agent access**, check the row for the stage doing the work. New repos start with **No access**. A stage needs **Read** or **Write** to receive a file from that repo. Renaming a stage clears its assignments. Reassign any unused sources.
+3. If **Write** is missing, check **Blueprint → Allow edits in the run checkout**. Enable it only for an editor. Return to **Knowledge**, choose the writable repo and select **Save knowledge**.
+4. For file sources, check the committed path relative to the selected repo root. Use a regular UTF-8 text file up to 8,000 characters. Uncommitted edits and symlinks are excluded.
+5. Open **Repositories & knowledge** on the run to check its saved version. New assignments apply to new runs. To stop a pending run from using old permissions, cancel it.
+
+**Can't publish a draft?** A run that edits a linked repo delivers a patch for each changed repo. [Review them together](design.md#review-a-change-across-repos) and publish each branch separately.
+
 ## npm says the launcher is deprecated
 
 Both `dev-factory` and `@obaidahmed/foundry` stopped at 0.3.3. Your runs and settings are stored in the project. [Switch launchers in the same checkout](setup.md#upgrade-an-existing-project) and leave the data folder in place. If you still see the warning when Claude Code or Codex starts, [update its MCP entry](setup.md#connect-claude-code-or-codex-to-this-factory).

@@ -634,7 +634,7 @@ footer {
 .tabs {
   display: grid;
   gap: 6px;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   border-block: 1px solid #ffffff38;
   margin: 36px 0 24px;
   padding-block: 8px;
@@ -713,9 +713,9 @@ dialog details a {
 dialog summary {
   cursor: pointer;
 }
-@media (max-width: 1020px) {
+@media (max-width: 1240px) {
   .tabs {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .tourPanel {
     gap: 4%;
@@ -755,7 +755,7 @@ dialog summary {
     min-height: 0;
   }
 }
-@media (max-width: 540px) {
+@media (max-width: 640px) {
   .tabs {
     grid-template-columns: repeat(2, 1fr);
   }

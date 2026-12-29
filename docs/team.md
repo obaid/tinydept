@@ -8,7 +8,8 @@ Say you maintain Relay and its documentation. You want a code review before a si
 | --- | --- |
 | One repo on this computer, with local history, project MCP and issue polling | Run [`npx tinydept`](setup.md) in the project. Use **All factories → New factory** for additional pipelines in that checkout. |
 | One always-on project on a Linux server | Use [managed deployment](self-hosting.md). Native mode is for one owner. Choose Docker to share access and delegate reviews. |
-| Several repositories in one dashboard | Start a standalone team server with `npx tinydept team`. You can use it on your own before inviting anyone. |
+| One task spans a web app and an API | [Connect repositories in Knowledge](design.md#connect-repositories-and-knowledge) and give each stage the access it needs. |
+| Separate projects in one dashboard | Start a standalone team server with `npx tinydept team`. You can use it on your own before inviting anyone. |
 
 **Keep existing projects intact.** Team mode uses a separate database. Adding the path of an existing project creates a new factory and leaves the original history, Inbox and configuration in place. Reopen them with `npx tinydept` in the original checkout. Project MCP, saved account polling and managed VPS installation belong to single-project mode.
 

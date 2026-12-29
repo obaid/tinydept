@@ -46,7 +46,7 @@ Owners can design a pipeline with a temporary Claude Code or Codex session. The 
 3. You can use keyboard dictation. If **Add voice note** appears, choose a recording of up to three minutes and 24 MB. The browser decodes the recording and sends audio samples to your Tiny Dept. host for transcription. Review or edit the transcript before continuing.
 4. Select **Draft blueprint**. The designer gets the description in a temporary directory without the project checkout or project MCP tools. Review the proposed stages, shared instructions and outstanding setup tasks. Discard the draft to go back to a starter.
 5. In onboarding, choose **Review draft**. Check each agent’s name, instructions and worktree edit permission, continue, then check approval gates. Use **Approve and start factory** to save. When adding another factory use **Approve and create factory**. The saved blueprint opens for editing. Creating a factory starts no jobs.
-6. Complete any manual connections and run a small test. The designer cannot grant credentials, attach additional repositories, install services or enable triggers. Configure automations, parallel stages and required checks separately.
+6. Complete any manual connections and run a small test. The designer cannot grant credentials, attach additional repositories, install services or enable triggers. For cross-repo work, use [Knowledge](design.md#connect-repositories-and-knowledge) to add checkouts, assign grants and attach reference documents. Configure automations, parallel stages and required checks separately.
 
 **Optional local voice transcription.** The Tiny Dept. server account needs a working OpenAI Whisper CLI named `whisper`, `ffmpeg` on PATH, and the multilingual base weights already at `~/.cache/whisper/base.pt`. These are host tools even when coding agents use Docker. The dashboard checks availability when you open the designer. It does not install them. If upload is unavailable, paste a transcript instead. Temporary audio and transcript files are removed after transcription. The edited text goes to the selected coding provider only when you request a draft.
 
@@ -120,14 +120,14 @@ Already working in another terminal? You can ask Claude Code or Codex to check w
 
 Finish setup with `npx tinydept` and keep that terminal running. Use the same release for the dashboard and the MCP command. In **Settings → Project MCP server**, keep **Suggest** for Inbox approvals or choose **Observe** for read-only access. Tiny Dept.'s own stage agents get their tools automatically. For other sessions, configure each client once from the repository root. Initializing a factory leaves your client configuration alone.
 
-**Already connected?** If your client still runs `@obaidahmed/foundry` or `dev-factory`, edit the existing `factory` entry in `.mcp.json` or `.codex/config.toml`. Keep the command as `npx` and set its arguments to `["--yes", "tinydept@0.13.0", "mcp"]`. Restart the client and check the tools below. A version pin keeps using that release until you change it.
+**Already connected?** If your client still runs `@obaidahmed/foundry` or `dev-factory`, edit the existing `factory` entry in `.mcp.json` or `.codex/config.toml`. Keep the command as `npx` and set its arguments to `["--yes", "tinydept@0.14.0", "mcp"]`. Restart the client and check the tools below. A version pin keeps using that release until you change it.
 
 ### Claude Code
 
 From the project root, run this once to add the server to the project's `.mcp.json` file.
 
 ```sh
-claude mcp add --transport stdio --scope project factory -- npx --yes tinydept@0.13.0 mcp
+claude mcp add --transport stdio --scope project factory -- npx --yes tinydept@0.14.0 mcp
 claude mcp get factory
 ```
 
@@ -140,7 +140,7 @@ Add the following table to `.codex/config.toml` under the repository root. Creat
 ```toml
 [mcp_servers.factory]
 command = "npx"
-args = ["--yes", "tinydept@0.13.0", "mcp"]
+args = ["--yes", "tinydept@0.14.0", "mcp"]
 ```
 
 Start Codex in this repository. Project configuration applies only to trusted projects. Review the repository and the command before trusting them. Run `codex mcp get factory` from the same folder to check the entry.
@@ -162,7 +162,7 @@ Look in **Inbox → Approvals** for a proposal from **External MCP client**. Rev
 - If the dashboard restarts, reconnect the server or restart the client. If the tools are missing, check that the dashboard is running, access is enabled and your session loaded the project configuration. Run `npx tinydept status` from the same directory to verify the target.
 - Linked worktrees can reach the main checkout's factory when the client configuration is available there. Run the client inside the worktree so the launcher can find the project. A separate clone needs its own running dashboard.
 - With several factories, use the exact command from the selected factory’s **Settings → Project MCP server**. Append `--factory` and its ID to the MCP launcher arguments to bind a client to that factory. Without it, existing clients still target the original project factory.
-- The examples pin the MCP launcher to 0.13.0. Update the pin deliberately when upgrading. Share reviewed `.mcp.json` and `.codex/config.toml` entries if the team wants the same setup. Keep secrets and `.tinydept/.local/` private. Each teammate connects to their own local history.
+- The examples pin the MCP launcher to 0.14.0. Update the pin deliberately when upgrading. Share reviewed `.mcp.json` and `.codex/config.toml` entries if the team wants the same setup. Keep secrets and `.tinydept/.local/` private. Each teammate connects to their own local history.
 
 See [reviewing follow-ups](review.md) for approval rules and limits.
 
@@ -217,7 +217,7 @@ git diff --cached -- .tinydept
 
 If Git tracked the old blueprint, review `git status --short` first. When the only tracked changes under `.factory` are the two expected deletions, use `git add -u -- .factory` to stage those deletions. Review the combined move with `git diff --cached -- .factory .tinydept`. Leave the local `.factory` symlink untracked. If your team also tracks skills or other files, review and stage those moves separately.
 
-Dashboard edits update the main checkout's YAML. Restart Tiny Dept. after editing that file by hand. A teammate who clones the repository gets the shared settings and connects their own accounts and tools. Project memory, mandatory approval rules from Settings, review assignments and run history stay in the [private database](maintenance.md#know-what-lives-where). They do not travel with the YAML.
+Dashboard edits update the main checkout's YAML. Restart Tiny Dept. after editing that file by hand. A teammate who clones the repository gets the shared settings and connects their own accounts and tools. Local repository paths, knowledge sources, grants, project memory, mandatory approval rules from Settings, review assignments and run history stay in the [private database](maintenance.md#know-what-lives-where). They do not travel with the YAML.
 
 Ready to try it? [Create a small first run](first-run.md).
 

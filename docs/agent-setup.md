@@ -1,6 +1,6 @@
 # Set up Tiny Dept. with your agent
 
-Open Claude Code, Codex or another terminal agent in the project you want to work on. Copy one prompt into the chat. You can use it as written. Choose **Local** for one project on this computer, **VPS** for an always-on project, or **Team** for a separate dashboard across repositories. For another workflow in the same repo, stay in your existing dashboard and [add a factory](team.md#add-a-factory-to-an-existing-project).
+Open Claude Code, Codex or another terminal agent in the project you want to work on. Copy one prompt into the chat. You can use it as written. Choose **Local** for one project on this computer, **VPS** for an always-on project, or **Team** for a separate dashboard across repositories. For **one task across multiple repos**, use Local or VPS, then [assign access in Knowledge](design.md#connect-repositories-and-knowledge). For another workflow in the same repo, stay in your existing dashboard and [add a factory](team.md#add-a-factory-to-an-existing-project).
 
 ## Local setup
 
@@ -24,6 +24,8 @@ For new setup, guide me through Local, CLI sign-in,
 Factory loop, both approvals and Patch only.
 Flag missing native or Docker test requirements.
 I'll sign in privately. Never ask for secrets.
+If one task spans repos, read https://tinydept.dev/docs/design.md
+and propose stage permissions and sources. Leave the grants to me.
 
 After I finish, run npx tinydept status and
 npx tinydept doctor in the same project.
@@ -70,6 +72,9 @@ Validate ten hex characters, ignoring the middle dash.
 Run npx tinydept deploy approve CODE on the VPS with that code.
 Leave the browser to me for passphrase and provider sign-in.
 Never watch, record or read those forms.
+For a task spanning repos, check the paths on the VPS with me.
+Read https://tinydept.dev/docs/design.md and propose which
+stages need each repo. Leave permissions and sources to me.
 
 After I finish, run npx tinydept deploy status,
 npx tinydept doctor and npx tinydept status on the VPS.
@@ -88,8 +93,12 @@ Use this on the machine holding the repositories. The team dashboard has its own
 ```text
 Help me start a Tiny Dept. team dashboard on this machine.
 Read https://tinydept.dev/docs/team.md first. Confirm that
-I want a separate multi-factory server, not an upgrade of
-a single project. Ask which local repositories to include.
+I want a separate dashboard for independent projects.
+If I need one factory to work across multiple repositories,
+show me Knowledge in the project dashboard instead.
+Read https://tinydept.dev/docs/design.md and propose stage
+permissions for my review. Leave the grants to me.
+For a team server, ask which local repositories to include.
 
 Check macOS or Linux, Node 24+, npm, Git, tar and the
 committed revision of each trusted checkout. Check for an

@@ -99,6 +99,7 @@ export function removeBlocker(r, number, by, automatic = false) {
     item.source === 'triage' &&
     r.base &&
     !r.hasPatch &&
+    !r.linkedChanges &&
     groups(r)[0].includes(r.step) &&
     !r.history.some((h) => h.approvedGroup && h.approvedGroup !== 'Intake')
   )

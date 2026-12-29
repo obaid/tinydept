@@ -67,7 +67,7 @@ function AgentSetup() {
         {local
           ? 'Run one project on this computer. Sign in privately while your agent waits.'
           : target === 'team'
-            ? 'Use a separate dashboard for multiple repositories. Existing project histories stay in their original folders.'
+            ? 'Use a separate dashboard for independent projects. For one task across repos, choose Local or VPS and link the repos in Knowledge.'
             : 'Your agent installs the service. Share only your browser’s pairing code, then set your passphrase privately.'}
       </p>
       <a href={'/docs/agent-setup#' + target + '-setup'}>
@@ -177,6 +177,26 @@ const tabs = [
     alt: 'The team dashboard shows Relay and Relay docs with separate queues, decisions and default reviewers.',
     link: 'Run multiple factories',
     href: '/docs/team',
+  },
+  {
+    label: 'Repo access',
+    name: 'access',
+    agent: 'Pixel',
+    heading: 'One ticket touches two repos. Who edits what?',
+    text: 'Pixel edits the web form and reads the API. Forge handles validation in the API repo. Lens reviews both patches. Each stage gets the access you choose.',
+    alt: 'Pixel can edit primary and read api. Forge can edit only api. Lens can read both repositories.',
+    link: 'Connect repositories',
+    href: '/docs/design#connect-repositories-and-knowledge',
+  },
+  {
+    label: 'Knowledge',
+    name: 'knowledge',
+    agent: 'Forge',
+    heading: 'How does Forge know which IDs to keep?',
+    text: 'Give Forge a note to preserve request IDs. Share the API contract with Pixel and Lens. Each run records the notes and file revisions the agents used.',
+    alt: 'A written note about request IDs for Backend and a committed file about the response format for Frontend and Inspect.',
+    link: 'Assign knowledge to stages',
+    href: '/docs/design#assign-knowledge-to-stages',
   },
 ]
 let audio
@@ -680,7 +700,7 @@ function App() {
             <div>
               <small>INSIDE THE APP &nbsp; / &nbsp; RELAY EXAMPLE</small>
               <h2 id="tour-heading">
-                Five runs. One decision<span>.</span>
+                Your team at work<span>.</span>
               </h2>
             </div>
             <a href="/docs/quickstart">
@@ -832,8 +852,8 @@ function App() {
           <a href="/docs/team">
             <Stack />
             <span>
-              <strong>Across projects</strong>Use <code>npx tinydept team</code> for one dashboard across
-              repositories.
+              <strong>Across projects</strong>Use <code>npx tinydept team</code> for one dashboard with
+              independent projects.
             </span>
             <ArrowUpRight />
           </a>

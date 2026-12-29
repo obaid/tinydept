@@ -19,6 +19,7 @@ import {
   Tray,
   Graph,
   Books,
+  Database,
   ListBullets,
   Robot,
   Lightning,
@@ -54,7 +55,10 @@ import './dashboard.css'
 const pageLabel = (name) => (name === 'Skills' ? 'Skills & MCP' : name)
 const groups = [
   ['Workspace', { Overview: SquaresFour, Runs: PlayCircle, Inbox: Tray, Activity: ListBullets }],
-  ['Factory', { Blueprint: Graph, Agents: Robot, Skills: Books, Automations: Lightning }],
+  [
+    'Factory',
+    { Blueprint: Graph, Agents: Robot, Knowledge: Database, Skills: Books, Automations: Lightning },
+  ],
   ['Evaluation', { Metrics: ChartBar, Scorers: Target, Benchmarks: Flask }],
 ]
 const pages = Object.assign({ Settings: GearSix }, ...groups.map((g) => g[1]))
@@ -816,7 +820,7 @@ function App() {
                         ['Overview', 'Runs', 'Inbox', 'Blueprint'].includes(page) && <NewRun />}
                       {(admin || (!viewer && page === 'Benchmarks')) &&
                         (!root.project || page !== 'Settings') &&
-                        (page !== 'Benchmarks' || f.runs.some(replayable)) &&
+                        (page !== 'Benchmarks' || (!f.knowledge?.managed && f.runs.some(replayable))) &&
                         ['Automations', 'Scorers', 'Benchmarks', 'Settings'].includes(page) && (
                           <button
                             className="btn primary"

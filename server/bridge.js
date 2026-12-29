@@ -20,9 +20,18 @@ export async function stageBridge({
   screenshot,
   references = [],
   project,
+  repositories,
 }) {
   const projectSpecs = project?.list() || []
-  if (!projectSpecs.length && !bindings.length && !gitTools.length && !screenshot && !references.length)
+  const repoSpecs = repositories?.list() || []
+  if (
+    !repoSpecs.length &&
+    !projectSpecs.length &&
+    !bindings.length &&
+    !gitTools.length &&
+    !screenshot &&
+    !references.length
+  )
     return
   const tools = new Map()
   const controller = new AbortController()
@@ -89,7 +98,10 @@ export async function stageBridge({
     })
   for (const spec of projectSpecs)
     tools.set(spec.name, { spec, label: 'Factory · ' + spec.name, project: true })
-  let used = 0
+  for (const spec of repoSpecs)
+    tools.set(spec.name, { spec, label: 'Repository · ' + spec.name, repository: true })
+  let used = 0,
+    repoCalls = 0
   const path = '/' + randomBytes(32).toString('hex')
   const listener = createServer(async (req, res) => {
     if (req.url !== path || req.method !== 'POST' || req.headers.origin || active.aborted)
@@ -107,7 +119,13 @@ export async function stageBridge({
       const target = tools.get(params.name)
       const args = JSON.stringify(params.arguments || {})
       const failure = (text) => ({ isError: true, content: [{ type: 'text', text }] })
-      if (!target || active.aborted || ++used > 32 || Buffer.byteLength(args) > 8192)
+      if (
+        !target ||
+        active.aborted ||
+        (target.repository
+          ? ++repoCalls > 120 || Buffer.byteLength(args) > 60000
+          : ++used > 32 || Buffer.byteLength(args) > 8192)
+      )
         return failure('Tool unavailable or call limit exceeded.')
       if (params.name === 'read_reference') {
         const { file, page = 1 } = params.arguments || {}
@@ -135,6 +153,18 @@ export async function stageBridge({
       const { binding, label } = target
       log('Started · ' + label)
       try {
+        if (target.repository) {
+          const result = await repositories.call(params.name, params.arguments)
+          active.throwIfAborted()
+          log(
+            'Completed · ' +
+              label +
+              ' · ' +
+              params.arguments.repo +
+              (params.arguments.path ? ' / ' + params.arguments.path : ''),
+          )
+          return { content: [{ type: 'text', text: JSON.stringify(result) }] }
+        }
         if (target.project) {
           const result = project.call(params.name, params.arguments)
           log('Completed · ' + label)

@@ -18,6 +18,50 @@ In **Blueprint**, choose **Add agent** or open an existing stage. **Agents** let
 
 Expand **Profile** under an agent to check its instructions, tools, skills and recent reports. Open a report to see the run it came from.
 
+## Connect repositories and knowledge
+
+Suppose your web app and API live in separate Git repositories. The frontend agent needs to read the API contract. The backend agent only needs the API. A reviewer needs to see both results. You can run all three in the same factory.
+
+1. Open the factory for the web app as the runner owner. Its existing checkout is called `primary`. Under **Blueprint**, create your stages. Enable **Allow edits in the run checkout** for each editor and put an approval gate on the review stage.
+2. Have a trusted Git clone of the API on the machine running Tiny Dept. Check out the revision you want. In **Knowledge → Add repository**, enter `api` and the absolute path to the clone, such as `/srv/projects/api`. Select **Add to matrix**. For Docker, use the path visible to the dashboard server. Tiny Dept. needs access to Git metadata to create detached worktrees.
+3. In **Agent access**, choose the permission for each stage and repo. A new linked repo starts with **No access**. **Read** allows listing and reading tracked text files. **Write** includes read access and lets the agent prepare edits in that run. Only editing stages can receive **Write**. Give each enabled editor at least one writable repo.
+
+| Agent and stage | primary | api |
+| --- | --- | --- |
+| Pixel · Frontend | Write | Read |
+| Forge · Backend | No access | Write |
+| Lens · Inspect | Read | Read |
+
+![Agent access for Relay. Pixel can edit the web app and read the API, Forge can edit only the API, and Lens can read both.](images/access.webp)
+
+Select **Save knowledge** to keep these assignments. To include a reference file in the next run, follow the steps below.
+
+## Assign knowledge to stages
+
+A file source supplies the committed text of an existing document. A written note records a decision that your team wants specific agents to remember. For a checklist that tells an agent how to work, use [a skill](#choose-instructions-skills-or-tools). For a required human decision, use [an approval rule](#save-project-memory-and-approval-rules).
+
+1. In **Knowledge → Knowledge sources**, select **Add source**. Choose **File · api**, enter “Response format” as the title and enter `docs/contract.md` as the path. The file must be committed in the API repo.
+2. Select **Frontend** and **Inspect**. Each recipient needs read or write access to `api`. Click **Add source** in the editor.
+3. Choose **Add source** again. Select **Written note**, name it “Request IDs” and enter “Preserve existing request IDs when a member edits a request.” Select **Backend**, then **Add source**.
+4. Select **Save knowledge**. Check the version at the bottom of the page. Open **Agents → Profile** to see each stage’s sources and permissions.
+
+![Knowledge sources for Relay. The Backend stage receives a written note, while Frontend and Inspect receive the committed response format.](images/knowledge.webp)
+
+## Review a change across repos
+
+1. Create a small run. Ask the web editor to update a form and the API editor to update validation. Editors in parallel see the same starting revisions. A later reviewer sees both sets of changes after the group succeeds. If edits conflict, the group stops without applying either result.
+2. Open the run and expand **Repositories & knowledge** for the grants, revisions, worktrees and reference material. The activity log shows repository tool calls.
+3. When a linked repo has changes, open **Review changes** for each alias and select **Download patch**. Apply each patch to a clean branch at its recorded commit. Previews and automated tests cover the primary repo. Run your integration checks on the combined changes and publish the branches separately.
+
+### What stays private and what travels
+
+- **One factory at a time.** Local paths, grants and notes stay in this installation’s database. Other factories in the same project need their own assignments. A shared YAML file or a generated blueprint cannot add a checkout. The owner manages the stage configuration once this library is saved. Permissions follow the stage name, including when its agent or model changes. Renaming a stage clears its assignments. Reassign its sources and access in **Knowledge**.
+- **Run snapshots.** Queueing freezes the permissions and written notes. When work begins, Tiny Dept. pins each used checkout’s committed revision and reads file sources at that revision. It ignores uncommitted edits. Update the local clones yourself before starting work. A reference file stays pinned even if an editor changes that file during the run. To revoke access for an existing run, cancel it and create a new one after saving.
+- **Scope.** Linked repositories or restricted primary access put the agents in an empty working directory with stage-specific file tools. Tiny Dept. checks each request. No direct shell is provided. Symlinks, submodules, binary content, environment files named `.env` or `.env.*`, Git metadata and Tiny Dept. state are excluded. Treat all other tracked content as shareable with the assigned provider. Keep secrets out of source control and notes.
+- **Shared context.** Stages can share reports, answers and evidence. Workspace members can view run content and sources. Separately connected MCP tools retain their own permissions. Use separate trusted workspaces for confidential projects. Existing single-repo factories keep their usual tools until you link a repo or restrict access.
+- **Limits.** Up to six extra repos and 24 sources per factory. Each source holds up to 8,000 characters with 32,000 total. File tools read UTF-8 text up to 512,000 bytes and replace complete files up to 48,000 characters within a 60,000-byte request. Stages have 120 repository tool calls. Scoped runs do not support benchmark replay.
+- **Delivery.** Preview and automated checks run on `primary`. Changes to a linked repo disable one-click GitHub publishing for the whole run. A read-only linked repo still allows normal primary-only publishing. Grants never authorize a push.
+
 ## Choose a model for one stage
 
 For example, you can give the planning stage a specific Codex model while keeping Claude Code for implementation.

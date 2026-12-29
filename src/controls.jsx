@@ -1,6 +1,7 @@
 import { ReviewOwner } from './Ownership'
 import { ProjectRules } from './ProjectRules'
 import { BrowserReview } from './Watch'
+import { Knowledge, RunKnowledge } from './Knowledge'
 import { VerificationReport, Findings, ChangeReview } from './Review'
 import Usage from './Usage'
 import {
@@ -369,7 +370,7 @@ function Settings() {
               Agents can read this project’s blueprint, run titles and recent stage events. To connect an
               external MCP client, configure it to run{' '}
               <code>
-                npx --yes tinydept@0.13.0 mcp{root.list.length > 1 ? ' --factory ' + f.id : ''}
+                npx --yes tinydept@0.14.0 mcp{root.list.length > 1 ? ' --factory ' + f.id : ''}
               </code>{' '}
               in this project while the dashboard is running.{' '}
               <a
@@ -605,6 +606,12 @@ function Definition() {
 function AgentProfile({ agent }) {
   const { f, fullRun, go } = useApp()
   const assigned = (items) => (items || []).filter((item) => item.stages.includes(agent.stage))
+  const repositories = f.knowledge?.managed
+    ? f.knowledge.grants
+        .filter((g) => g.stage === agent.stage)
+        .map((g) => g.repo + ' (' + g.access + ')')
+    : ['primary (' + (agent.write ? 'write' : 'read') + ')']
+  const notes = assigned(f.knowledge?.notes).map((n) => n.title)
   const skills = assigned(f.config.skills).map((x) => x.name)
   const tools = [
     ...assigned(f.config.tools).map((x) => 'git_' + x.name),
@@ -631,6 +638,11 @@ function AgentProfile({ agent }) {
           {agent.write ? 'Can edit' : 'Read only'}
         </b>
         <Markdown>{agent.instructions}</Markdown>
+        <p>Repository access · {repositories.join(', ') || 'No access'}</p>
+        <p>Knowledge · {notes.join(', ') || 'None assigned'}</p>
+        <button className="link" onClick={() => go('Knowledge')}>
+          Repositories &amp; knowledge <ArrowRight />
+        </button>
         <p>Skills · {skills.join(', ') || 'None assigned'}</p>
         <p>Tools · {tools.join(', ') || 'None assigned'}</p>
         <button className="link" onClick={() => go('Skills')}>
@@ -653,9 +665,9 @@ function AgentProfile({ agent }) {
   )
 }
 function Agents({ blueprint }) {
-  const { f, open, busy, root, building } = useApp()
+  const { f, open, busy, root, building, go } = useApp()
   const save = useConfig(true)
-  const admin = root.actor.role === 'admin'
+  const admin = root.actor.role === 'admin' && (!f.knowledge || root.actor.owner)
   const agents = f.config.agents
   function reorder(i, j) {
     const copy = [...agents]
@@ -670,6 +682,9 @@ function Agents({ blueprint }) {
         <div className="between wrap">
           <h2>{blueprint ? 'Stage configuration' : 'Factory agents'}</h2>
           <div className="actions loopButtons wrap">
+            <button className="btn" onClick={() => go('Knowledge')}>
+              Repository access
+            </button>
             {admin && (
               <button className="btn" onClick={() => open('Blueprint library')}>
                 Blueprint library
@@ -803,7 +818,7 @@ function EditAgent({ i, preset }) {
     },
   )
   const save = useConfig()
-  const admin = root.actor.role === 'admin'
+  const admin = root.actor.role === 'admin' && (!f.knowledge || root.actor.owner)
   const stages = agents.slice()
   stages[i] = a
   const separate = clarifies(a) || (i > 0 && agents[i - 1].enabled && clarifies(agents[i - 1]))
@@ -816,7 +831,7 @@ function EditAgent({ i, preset }) {
         !confirm(
           'Remove ' +
             old.stage +
-            ' and detach its skills and tools from this stage? Existing runs keep their configuration.',
+            ' and detach its skills, tools, repository access and knowledge? Existing runs keep their configuration.',
         )
       )
         return
@@ -938,6 +953,12 @@ function EditAgent({ i, preset }) {
           <Toggle value={a.write} set={(write) => S({ ...a, write })}>
             Allow edits in the run checkout
           </Toggle>
+          {f.knowledge?.managed && (
+            <p>
+              Choose writable repositories in Knowledge. Renaming a stage requires reassigning its access
+              and sources.
+            </p>
+          )}
           <Toggle value={!!a.visual} set={(v) => S({ ...a, visual: v ? defaultCheck : undefined })}>
             Run a visual check
           </Toggle>
@@ -1501,7 +1522,7 @@ function Grade({ s }) {
 }
 function Benchmark() {
   const { f, perform, open } = useApp()
-  const candidates = f.runs.filter(replayable)
+  const candidates = f.knowledge?.managed ? [] : f.runs.filter(replayable)
   const [runId, R] = useState(candidates[0]?.id),
     [cli, C] = useState(primary(f.config).cli || 'codex'),
     [model, M] = useState(primary(f.config).model)
@@ -1551,7 +1572,7 @@ function Benchmark() {
 function Benchmarks() {
   const { f, open } = useApp()
   const rows = f.runs.filter((r) => r.benchmark)
-  const ready = f.runs.some(replayable)
+  const ready = !f.knowledge?.managed && f.runs.some(replayable)
   return (
     <section className="panel">
       <div className="between">
@@ -1591,7 +1612,11 @@ function Benchmarks() {
               Choose a task
             </button>
           ) : (
-            <p>Complete an original pipeline run first. Improvement reviews can’t be replayed.</p>
+            <p>
+              {f.knowledge?.managed
+                ? 'Benchmarks need a single repo with default permissions.'
+                : 'Complete an original pipeline run first. Improvement reviews can’t be replayed.'}
+            </p>
           )}
         </Empty>
       )}
@@ -1599,13 +1624,14 @@ function Benchmarks() {
   )
 }
 export function Page() {
-  const { page } = useApp()
+  const { page, f } = useApp()
   const save = useConfig()
   return {
     Skills: <Team save={save} />,
     Activity: <Activity />,
     Blueprint: <Agents blueprint />,
     Agents: <Agents />,
+    Knowledge: <Knowledge key={[f.id, f.knowledge?.version, f.version].join('-')} />,
     Automations: <Automations />,
     Scorers: <Scorers />,
     Benchmarks: <Benchmarks />,
@@ -2198,7 +2224,24 @@ export function Run({ id, full = false }) {
   const discussion = <Discussion run={r} refresh={refresh} />
   const earlier = r.discussion?.filter((t) => t.pause !== r.updated)
   const reviewing = waiting && !r.intake
-  const changes = r.hasPatch && <ChangeReview key={id + '-' + r.updated} path={path} number={r.number} />
+  const changes = (r.hasPatch || r.linkedChanges) && (
+    <React.Fragment key={id + '-' + r.updated}>
+      {r.linkedChanges && (
+        <p className="warning">
+          Review and apply each repository patch separately. Checks and previews cover primary only.
+          GitHub publishing is off for this run.
+        </p>
+      )}
+      {r.hasPatch && (
+        <ChangeReview path={path} number={r.number} repo={r.linkedChanges ? 'primary' : undefined} />
+      )}
+      {r.repositories
+        ?.filter((x) => x.hasPatch)
+        .map((x) => (
+          <ChangeReview key={x.alias} path={path} number={r.number} repo={x.alias} />
+        ))}
+    </React.Fragment>
+  )
   const decisions = (
     <>
       {waiting &&
@@ -2611,6 +2654,7 @@ export function Run({ id, full = false }) {
           )}
           {full && <Dependencies run={r} refresh={refresh} />}
           <Proof r={r} />
+          <RunKnowledge run={r} />
           {r.worktree && <Worktree key={r.worktree} path={r.worktree} />}
           {r.activity?.length > 0 && (
             <details ref={logRef} className="entry">
@@ -2736,6 +2780,7 @@ export function Run({ id, full = false }) {
             f.deliveryMode !== 'patch' &&
             finished &&
             r.hasPatch &&
+            !r.linkedChanges &&
             f.github &&
             r.branch &&
             !r.benchmark && <Shipping run={r} path={path} refresh={() => setSequence((v) => v + 1)} />}

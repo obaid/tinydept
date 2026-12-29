@@ -180,6 +180,7 @@ test('scoped access, member revocation, MCP approval, immutable stage history an
     )
     await member(id + '/reviewers', null, 'GET', 403)
     await member(id + '/rules', {}, 'POST', 403)
+    for (const other of [member, operator, reader]) await other(id + '/knowledge', {}, 'POST', 403)
     await owner(secret + '/reviewer', { reviewer: reviewerId, expected: 0 }, 'POST', 400)
     await owner(id + '/reviewer', { reviewer: readerId, expected: 0 }, 'POST', 400)
     await member(id + '/reviewer', { reviewer: reviewerId, expected: 0 }, 'POST', 403)

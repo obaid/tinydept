@@ -25,6 +25,8 @@ npx tinydept
 
 **Several workflows for one project?** Open **All factories → New factory**. Keep your engineering pipeline and add a read-only documentation review. Each factory has its own queue, Inbox and blueprint. [Describe your workflow](https://tinydept.dev/docs/setup#describe-your-workflow) or [choose a starter](https://tinydept.dev/docs/team#add-a-factory-to-an-existing-project).
 
+**One ticket across repos?** Use [Knowledge](https://tinydept.dev/docs/design#connect-repositories-and-knowledge) to let the web agent read the API contract, the backend agent edit the service and a reviewer inspect both patches. Each factory has its own permissions and reference material.
+
 **More than one project?** [Compare local, managed VPS and team setups](https://tinydept.dev/docs/team#choose-where-to-run). Use `npx tinydept team` for a separate dashboard across repositories. It leaves existing project histories in place.
 
 **First time?** Use macOS or Linux with Node.js 24+, Git, npm and tar. Install and sign in to a coding CLI in the wizard. Try [one local task with two approvals](https://tinydept.dev/docs/quickstart) without connecting GitHub. Agent calls use your plan.
@@ -44,7 +46,7 @@ In a supervised trial on Relay, **10 GitHub issues became 10 draft PRs**. We ran
 
 ## Set up with your agent
 
-Open your project in Claude Code, Codex or another coding agent. Choose a local project, an always-on VPS or several repositories on one machine. Copy the matching prompt into chat. Keep sign-in and access keys in your own browser or private terminal.
+Open your project in Claude Code, Codex or another coding agent. Choose a local project, an always-on VPS or a separate team dashboard. You can connect more repositories to a single factory in any of these modes. Copy the matching prompt into chat. Keep sign-in and access keys in your own browser or private terminal.
 
 <details>
 <summary><strong>On my computer</strong> · Copy the local setup prompt</summary>
@@ -67,6 +69,8 @@ For new setup, guide me through Local, CLI sign-in,
 Factory loop, both approvals and Patch only.
 Flag missing native or Docker test requirements.
 I'll sign in privately. Never ask for secrets.
+If one task spans repos, read https://tinydept.dev/docs/design.md
+and propose stage permissions and sources. Leave the grants to me.
 
 After I finish, run npx tinydept status and
 npx tinydept doctor in the same project.
@@ -112,6 +116,9 @@ Validate ten hex characters, ignoring the middle dash.
 Run npx tinydept deploy approve CODE on the VPS with that code.
 Leave the browser to me for passphrase and provider sign-in.
 Never watch, record or read those forms.
+For a task spanning repos, check the paths on the VPS with me.
+Read https://tinydept.dev/docs/design.md and propose which
+stages need each repo. Leave permissions and sources to me.
 
 After I finish, run npx tinydept deploy status,
 npx tinydept doctor and npx tinydept status on the VPS.
@@ -124,13 +131,17 @@ Don't start tasks, enable triggers or publish.
 [Setup prompts and success checks](https://tinydept.dev/docs/agent-setup) · [Agent index](https://tinydept.dev/llms.txt) · [Full guide in plain text](https://tinydept.dev/llms-full.txt)
 
 <details>
-<summary><strong>Several repositories on one machine</strong> · Copy the team setup prompt</summary>
+<summary><strong>Independent projects in one dashboard</strong> · Copy the team setup prompt</summary>
 
 ```text
 Help me start a Tiny Dept. team dashboard on this machine.
 Read https://tinydept.dev/docs/team.md first. Confirm that
-I want a separate multi-factory server, not an upgrade of
-a single project. Ask which local repositories to include.
+I want a separate dashboard for independent projects.
+If I need one factory to work across multiple repositories,
+show me Knowledge in the project dashboard instead.
+Read https://tinydept.dev/docs/design.md and propose stage
+permissions for my review. Leave the grants to me.
+For a team server, ask which local repositories to include.
 
 Check macOS or Linux, Node 24+, npm, Git, tar and the
 committed revision of each trusted checkout. Check for an

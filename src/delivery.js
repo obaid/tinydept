@@ -7,6 +7,7 @@ export function beforeShip(r) {
     r.status !== 'Waiting' ||
     r.intake ||
     !r.branch ||
+    r.linkedChanges ||
     !r.hasPatch
   )
     return false
@@ -33,7 +34,13 @@ export function matchesRun(r, query) {
     .includes(q)
 }
 
-export const replayable = (r) => r.status === 'Completed' && !r.benchmark && !r.reviewOnly && !!r.base
+export const replayable = (r) =>
+  r.status === 'Completed' &&
+  !r.benchmark &&
+  !r.reviewOnly &&
+  !r.knowledge?.managed &&
+  !r.scopedRepositories &&
+  !!r.base
 
 // Approval is a human event. The first checkout or stage permanently pins the run.
 export function canSchedule(r) {
@@ -99,7 +106,7 @@ export function deliveryStatus(r) {
         : 'Draft awaiting approval'
   if (r.shipping) return 'Publishing draft'
   if (r.shipError) return 'Publishing failed'
-  return r.hasPatch ? 'Local patch' : ''
+  return r.linkedChanges ? 'Repository patches' : r.hasPatch ? 'Local patch' : ''
 }
 
 export const currentChecks = (r) =>

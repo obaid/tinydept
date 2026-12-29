@@ -12,7 +12,7 @@ ffmpeg -i launch/Tiny-Dept-Launch.mp4 -vf "select='eq(n,178)+eq(n,310)+eq(n,440)
 
 ## Product tour
 
-The six tour stops use dashboard screenshots of illustrative Relay runs with simulated providers. The historical field test below the tour is separate. Capture only a disposable project, without private paths, credentials or customer data. Update the desktop and mobile WebP pairs in `docs/images` together. Keep dimensions in [GuideScreen](../src/GuideScreen.jsx) in sync. The site, in-app guide and exported Markdown share these examples. Check each link against a real guide heading.
+The eight tour stops use dashboard screenshots of illustrative Relay runs with simulated providers. The historical field test below the tour is separate. Capture only a disposable project, without private paths, credentials or customer data. Update the desktop and mobile WebP pairs in `docs/images` together. Keep dimensions in [GuideScreen](../src/GuideScreen.jsx) in sync. The site, in-app guide and exported Markdown share these examples. Check each link against a real guide heading.
 
 ## Share previews
 

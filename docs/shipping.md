@@ -2,6 +2,8 @@
 
 A completed run, a merged pull request, a live deployment and a better product are four different milestones. Ask what evidence you have for each one.
 
+**Editing more than one repository?** If a [linked repository](design.md#connect-repositories-and-knowledge) has changes, Tiny Dept. leaves publishing to you. Download each patch from the run, apply it to its matching base in a clean branch and test the changes together. A primary-only PR would omit the linked edits.
+
 ## Choose what approval means
 
 A [delegated review](review.md#delegate-a-review) lets the reviewer accept a stage or request changes. Publication, marking a draft ready and merging through Tiny Dept. stay with the runner owner. Check the current revision again before publishing.

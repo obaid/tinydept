@@ -69,6 +69,7 @@ function summary(r) {
 const canDraft = (f, r) =>
   f.deliveryMode === 'draft' &&
   r.hasPatch &&
+  !r.linkedChanges &&
   !r.pr &&
   !r.shipping &&
   (beforeShip(r) || (r.status === 'Completed' && !r.shipError))
@@ -162,6 +163,9 @@ function gateText(f, r, g) {
   return [
     intro + '**' + names + '**',
     ...reports,
+    r.linkedChanges
+      ? 'This run changes linked repositories. Review each patch in Tiny Dept. and publish separately. Checks cover primary only.'
+      : '',
     r.previewTree && r.hasPatch
       ? 'Revision `' +
         r.previewTree.slice(0, 10) +

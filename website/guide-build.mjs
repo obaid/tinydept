@@ -24,13 +24,13 @@ export async function buildGuide(version) {
     review:
       'Find the decision that unblocks your team. Follow agents on the work board, check the current revision and assign reviews.',
     design:
-      'Choose agents, models and tools. Turn a useful answer into project memory and set mandatory reviews for incoming work.',
+      'Connect Git repositories, choose which agents can read or edit each one, and assign notes and reference files to specific stages.',
     'agent-setup':
       'Copy a setup prompt for a local project, Linux VPS or team dashboard. Keep provider sign-ins and access keys private.',
     relay:
       'A supervised test on Relay produced ten drafts from ten GitHub issues. See what the agents checked and the keyboard bug they missed.',
     changes:
-      'See how to run several factories in one repo, draft a blueprint and upgrade an existing installation.',
+      'See what changed in 0.14.0, from per-stage repository access to pinned knowledge sources and separate patches for each repo.',
   }
   const index = [
     title,
@@ -42,6 +42,9 @@ export async function buildGuide(version) {
     '- [Local prompt](' + origin + '/prompts/local.txt) for a trusted macOS or Linux checkout.',
     '- [VPS prompt](' + origin + '/prompts/vps.txt) for an existing Linux server over SSH.',
     '- [Team prompt](' + origin + '/prompts/team.txt) for a separate dashboard across repositories.',
+    '- [Connect repos and assign knowledge](' +
+      origin +
+      '/docs/design.md#connect-repositories-and-knowledge) for one task across local checkouts. The owner assigns each stage its permissions.',
     '- [Add a factory](' +
       origin +
       '/docs/team.md#add-a-factory-to-an-existing-project) for another workflow in the same repo.',

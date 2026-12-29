@@ -112,7 +112,7 @@ function FileDiff({ file }) {
   )
 }
 
-export function ChangeReview({ path, number }) {
+export function ChangeReview({ path, number, repo }) {
   const [patch, setPatch] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -124,7 +124,11 @@ export function ChangeReview({ path, number }) {
     setLoading(true)
     setError('')
     try {
-      setPatch(await api(path + '/patch'))
+      setPatch(
+        await api(
+          path + '/patch' + (repo && repo !== 'primary' ? '?repo=' + encodeURIComponent(repo) : ''),
+        ),
+      )
       show(true)
     } catch (e) {
       setError(e.message)
@@ -135,7 +139,7 @@ export function ChangeReview({ path, number }) {
   function download() {
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([patch], { type: 'text/plain' }))
-    a.download = 'tinydept-' + number + '.patch'
+    a.download = 'tinydept-' + number + (repo ? '-' + repo : '') + '.patch'
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
@@ -145,6 +149,7 @@ export function ChangeReview({ path, number }) {
         <button className="btn" disabled={loading} aria-expanded={expanded} onClick={toggle}>
           <Code />
           {expanded ? 'Hide changes' : loading ? 'Loading changes…' : 'Review changes'}
+          {repo && ' · ' + repo}
         </button>
         {expanded && (
           <button className="link" onClick={download}>

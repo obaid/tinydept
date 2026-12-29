@@ -164,11 +164,14 @@ export async function command(cli, model, write, profile, bridge, designing = fa
           'dontAsk',
           '--tools',
           designing ? '' : tools,
-          ...(designing
+          ...(designing && !bridge
             ? []
             : [
                 '--allowedTools',
-                [tools, ...(bridge?.names || []).map((n) => 'mcp__foundry__' + n)].join(','),
+                [
+                  ...(designing ? [] : [tools]),
+                  ...(bridge?.names || []).map((n) => 'mcp__foundry__' + n),
+                ].join(','),
               ]),
           ...choice,
         ]

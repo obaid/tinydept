@@ -2,6 +2,8 @@ import { ownershipRoutes, routing, reviewFor } from './ownership.js'
 import { localListener } from './local-listener.js'
 import { installBrowserSockets } from './browser-rfb.js'
 import { hasReview, roomsFor } from './browser-room.js'
+import { loadNotes } from './repository-tools.js'
+import { captureKnowledge, knowledgeRoutes, reconcileKnowledge } from './knowledge.js'
 import { applyRules, checkRules, ruleRoutes } from './rules.js'
 import { officeFeed, deskArtifact } from './office.js'
 import { dashboardUpdates } from './updates.js'
@@ -66,7 +68,19 @@ import {
   benchmark,
   builtins,
 } from './schema.js'
-import { run, discuss, home, move, stop, active, inspect, patch, publish, patchHash } from './runner.js'
+import {
+  run,
+  discuss,
+  home,
+  move,
+  stop,
+  active,
+  inspect,
+  git,
+  patch,
+  publish,
+  patchHash,
+} from './runner.js'
 const local =
   process.env.FOUNDRY_SUPERVISED === '1' &&
   process.env.PORT === 'auto' &&
@@ -162,6 +176,7 @@ function enqueue(f, input, source = 'Manual', trial) {
     model: target.model,
     version: f.version || 0,
   }
+  captureKnowledge(f, r)
   move(r)
   if (
     source === 'Manual' &&
@@ -342,6 +357,7 @@ app.param('rid', (req, res, next, id) => {
 })
 ownershipRoutes(app, db, scoped)
 ruleRoutes(app, save)
+knowledgeRoutes(app, save, git, loadNotes)
 const previewBusy = previewRoutes(app, save, db)
 function scoped(req) {
   const workspaces = workspaceList(db, req.actor)
@@ -544,6 +560,8 @@ app.get('/api/:fid', (req, res) => {
     runs: f.runs.map(
       ({
         history,
+        knowledge,
+        repositories,
         rules,
         config,
         prompt,
@@ -567,6 +585,7 @@ app.get('/api/:fid', (req, res) => {
         const agentNames = agents.map((a) => a.name)
         return {
           ...r,
+          scopedRepositories: knowledge?.managed,
           reviewRouting: reviewFor(db, r, req.actor),
           approvalRules:
             !r.intake && r.status === 'Waiting'
@@ -604,6 +623,8 @@ app.get('/api/:fid', (req, res) => {
 app.put('/api/:fid/config', (req, res) => {
   const f = req.f
   const next = config.parse(req.body.config)
+  if (f.knowledge && !req.actor.owner && JSON.stringify(next.agents) !== JSON.stringify(f.config.agents))
+    throw Error('The owner manages agents with knowledge or repository grants.')
   checkRules(f.rules, next)
   for (const binding of next.mcp) serverFor(db, f.workspace, binding.serverId)
   const name = nonempty.max(42).parse(req.body.name)
@@ -623,6 +644,7 @@ app.put('/api/:fid/config', (req, res) => {
   applyPreviews?.()
   if (access !== undefined) f.projectAccess = access
   f.version = (f.version || 0) + 1
+  reconcileKnowledge(f, next)
   f.config = next
   f.name = name
   save(f)
@@ -803,6 +825,8 @@ app.post('/api/:fid/runs', (req, res) => {
     (original.status !== 'Completed' || original.benchmark || original.reviewOnly || !original.base)
   )
     throw Error('Select a completed original pipeline run.')
+  if (original && (f.knowledge?.managed || original.knowledge?.managed))
+    throw Error('Benchmark replay needs a single unrestricted repository.')
   if (original) trial.base = original.base
   const r = enqueue(
     f,
@@ -859,8 +883,9 @@ app.get('/api/:fid/runs/:rid', async (req, res) => {
   })
 })
 app.get('/api/:fid/runs/:rid/patch', async (req, res) => {
-  if (!req.r.hasPatch) throw Error('No patch available')
-  res.type('text/plain').send(await patch(req.r))
+  const alias = req.query.repo
+  if (alias !== undefined && typeof alias !== 'string') throw Error('Choose one repository.')
+  res.type('text/plain').send(await patch(req.r, alias))
 })
 function validateEvidence(r, body) {
   if (previewBusy(r.id)) throw Error('Wait for the preview operation to finish before approval.')

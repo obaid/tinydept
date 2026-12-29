@@ -2,6 +2,12 @@
 
 Tiny Dept. is in public beta. Check the sidebar for the running version. To try the latest release, finish active runs, back up [local project data](maintenance.md) and use the dashboard update action when available. For a single local project, stop the existing process and run `npx tinydept@latest` in the project. For a [team server](team.md#return-to-the-same-dashboard), restart with `npx tinydept@latest team` using the same data directory. For a [managed VPS](self-hosting.md#update-or-stop-the-service), use the service upgrade steps.
 
+## 0.14.0
+
+- [Connect multiple repositories](design.md#connect-repositories-and-knowledge) to a factory. Owners can give each stage **No access**, **Read** or **Write** for each checkout.
+- Assign written notes and committed reference files to selected agents. Each run records the source material, grants and revisions it used.
+- Review and download separate patches for linked changes. Checks and previews cover the primary repo. Publish linked changes manually.
+
 ## 0.13.0
 
 - [Add and manage factories](team.md#add-a-factory-to-an-existing-project) in one local or managed project. Each has a separate pipeline, queue, review history and automations. Existing projects keep their original factory.

@@ -9,7 +9,7 @@ Use this guide for a project started with `npx tinydept`. For the standalone ser
 | `.tinydept/factory.yaml` | Shared blueprint, agent prompts, skill text, delivery settings and tool bindings. Review it like code before sharing. |
 | `.tinydept/factories/<id>.yaml` | Separate definitions for additional factories in this installation. The database records which ones are active, paused or archived. A fresh clone does not automatically activate extra YAML files. |
 | `.tinydept/.gitignore` | The `/.local/` rule keeps local data out of new Git commits. |
-| `.tinydept/.local/` | Private SQLite state, approvals, project memory, rule versions, review assignments, jobs, logs, attachments, evidence and connection state. |
+| `.tinydept/.local/` | Private SQLite state, approvals, repository grants, knowledge sources, project memory, rule versions, review assignments, jobs, logs, attachments, evidence and connection state. |
 | `~/.codex/worktrees/factory-…/` | Detached run checkouts. Even Claude Code runs use this location. Temporary stage checkouts can disappear when stages finish. |
 | Outside the repository | CLI accounts, the OS credential store and Docker profiles use separate storage. A project backup alone cannot restore every connection. |
 
@@ -36,7 +36,7 @@ Keep the full `.tinydept/` backup together. If an additional factory’s YAML is
 
 **Team server.** Stop the standalone process. Back up the entire private data directory (by default `~/.foundry`, or the configured `FOUNDRY_HOME`) along with the original Git checkouts. Keep access to the backup restricted to the owner. Restore the same paths before restarting. Check **All factories**, a waiting review and the workspace memberships. Docker provider profiles live in separate volumes. Reconnect the coding tools if needed.
 
-**Single project.** Stop the dashboard before copying files. Keep backups in private, access-controlled storage outside your repositories. Back up the main checkout, its Git metadata and the run worktrees you still need together. Include hidden files in the project data folder (`.factory/` before the upgrade, `.tinydept/` afterward). Preserve the compatibility symlink as a link. Git worktrees have pointers to the main repository. A fresh clone or a copy of the YAML alone cannot reopen those runs.
+**Single project.** Stop the dashboard before copying files. Keep backups in private, access-controlled storage outside your repositories. Back up the main checkout, its Git metadata and the run worktrees you still need together. Include hidden files in the project data folder (`.factory/` before the upgrade, `.tinydept/` afterward). Preserve the compatibility symlink as a link. Include each [linked repository](design.md#connect-repositories-and-knowledge), its Git metadata and any run worktrees you still need. Git worktrees have pointers to the main repository. A fresh clone or a copy of the YAML alone cannot reopen those runs.
 
 Restore the matching backup to the original paths with Tiny Dept. stopped. Keep the current files separately until you have verified the restore. Check `git worktree list` and `npx tinydept doctor`. Start the dashboard and check an older run’s patch, evidence and pending decisions before sending new work. Reconnect accounts and tools if needed.
 

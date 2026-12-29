@@ -1,0 +1,222 @@
+.knowledge,
+.libEdit,
+.libSnapshot[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.knowledge .panel {
+  min-width: 0;
+  margin: 0;
+  overflow: visible;
+}
+.knowledge p,
+.libSave small,
+.libRow small,
+.libAgent small,
+.libSnapshot small {
+  color: var(--muted);
+  line-height: 1.6;
+  font-size: 13px;
+}
+.knowledge p.warning {
+  color: var(--amber);
+}
+.libRow,
+.libAgent {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.libRow {
+  padding: 14px 0;
+  border-top: 1px solid var(--edge);
+}
+.libRow:last-child {
+  padding-bottom: 0;
+}
+.libRow > div,
+.libAgent > div {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.libRow small,
+.libAgent small,
+.libSnapshot small,
+.libSnapshot code {
+  display: block;
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+}
+.libRow > svg {
+  color: var(--lime);
+  flex: none;
+}
+.libRow details,
+.libSnapshot details {
+  margin-top: 8px;
+}
+.libRow details p,
+.libSnapshot p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.libEdit {
+  background: var(--control);
+  border: 1px solid var(--edge);
+  padding: 16px;
+  border-radius: 10px;
+  gap: 12px;
+  margin-top: 12px;
+}
+.libInputs {
+  display: grid;
+  grid-template-columns: minmax(155px, 1fr) minmax(0, 2fr);
+  gap: 12px;
+}
+.libEdit label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.libEdit input,
+.libEdit .select,
+.libEdit textarea {
+  width: 100%;
+  min-width: 0;
+}
+.libEdit .bindings {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.libEdit .actions,
+.libSave .actions {
+  flex-wrap: wrap;
+}
+.matrixScroll {
+  overflow: auto;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  margin: 15px 0;
+}
+.matrixScroll table {
+  width: 100%;
+  min-width: 0;
+  border-spacing: 0;
+  table-layout: auto;
+}
+.matrixScroll th,
+.matrixScroll td {
+  text-align: left;
+  padding: 11px 14px;
+  white-space: normal;
+}
+.matrixScroll th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 170px;
+  max-width: 290px;
+  background: var(--card);
+  border-right: 1px solid var(--edge);
+}
+.matrixScroll thead th,
+.matrixScroll thead th:first-child {
+  font-family: monospace;
+  background: var(--control);
+  color: var(--soft);
+  font-weight: 500;
+}
+.matrixScroll th[scope='row'] {
+  font-weight: 550;
+  color: var(--ink);
+}
+.libAgent small {
+  font-weight: 400;
+}
+.matrixScroll select {
+  padding: 7px 10px;
+  width: 100%;
+  min-width: 112px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  color: var(--muted);
+  background: var(--control);
+  cursor: pointer;
+}
+.matrixScroll [data-access='read'] select {
+  background: var(--blue-bg);
+  color: var(--blue);
+  border-color: var(--blue-edge);
+}
+.matrixScroll [data-access='write'] select {
+  background: var(--accent-bg);
+  color: var(--positive);
+  border-color: var(--accent-edge);
+}
+.matrixScroll select option {
+  color: var(--ink);
+  background: var(--card);
+}
+.knowledge .libSave {
+  padding: 14px 20px;
+}
+.knowledge .libSave.pending {
+  position: sticky;
+  bottom: 12px;
+  z-index: 2;
+  box-shadow: 0 5px 18px var(--menu-shadow);
+}
+.libSave .between {
+  gap: 12px;
+}
+@media (max-width: 650px) {
+  .libInputs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .knowledge .libSave {
+    bottom: 4px;
+    padding: 12px;
+  }
+  .matrixScroll table,
+  .matrixScroll tbody,
+  .matrixScroll tr {
+    display: block;
+  }
+  .matrixScroll thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .matrixScroll th:first-child {
+    position: static;
+    display: block;
+    max-width: none;
+    background: var(--control);
+    border: none;
+    padding: 10px 14px;
+  }
+  .matrixScroll td {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(112px, 48%);
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+  }
+  .matrixScroll td::before {
+    content: attr(data-repo);
+    font: 13px monospace;
+    overflow-wrap: anywhere;
+  }
+  .libAgent {
+    gap: 8px;
+  }
+  .libAgent small {
+    display: inline;
+    margin-left: 8px;
+  }
+}

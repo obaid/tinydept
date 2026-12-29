@@ -2,6 +2,8 @@
 
 A successful build can still leave a broken button. For a user-facing change, decide what you expect to see **before** you approve the patch. Use a live preview to explore, then capture a repeatable check for the next reviewer.
 
+For [multi-repo runs](design.md#connect-repositories-and-knowledge), browser previews and automated checks use the primary repository. Verify any linked changes separately before approving.
+
 Choose the runtime on the machine running Tiny Dept. For a trusted personal Linux project, follow [Native previews without Docker](#native-previews-without-docker). For shared workers, macOS or a project with a prebuilt image, follow [Prepare an offline test image](#prepare-an-offline-test-image) and [Prepare the preview](#prepare-the-preview).
 
 ## Native previews without Docker

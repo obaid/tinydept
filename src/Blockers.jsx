@@ -130,6 +130,7 @@ export function Dependencies({ run, refresh }) {
           b.until === 'confirmed' &&
           run.base &&
           !run.hasPatch &&
+          !run.linkedChanges &&
           groups(run)[0].includes(run.step) &&
           !run.history.some((h) => h.approvedGroup)
         const cancelled = parent?.status === 'Cancelled'

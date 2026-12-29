@@ -32,6 +32,7 @@ After release, repeat the original steps on the deployed version. If the board r
 | --- | --- |
 | Change how this team handles every ticket | The **blueprint**, the saved order of stages and approval points |
 | Give one stage a job, model or permission | An **agent**, the named worker assigned to that stage |
+| Give each agent its own repo permissions, decisions and API contracts | [Knowledge and repository access](design.md#connect-repositories-and-knowledge) |
 | Reuse your team's review checklist | A **skill**, instructions you assign to selected stages |
 | Supply a screenshot or brief for one change | A **reference** attached to the task |
 | See the work on one ticket | A **run**, one execution with a checkout, history and result |
