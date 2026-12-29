@@ -125,7 +125,7 @@ Before your first preview, [enable native checks](verification.md#native-preview
 1. Open a paused or finished run with a checkout. Under **Run preview**, choose **Live preview**. Operators and admins can use the same dashboard connection over SSH or protected HTTPS. Leave the other ports closed.
 2. Choose **Desktop** or **Phone**. Tap controls or swipe to scroll. To type on a tablet, tap a field and type directly. If the on-screen keyboard is hidden, tap the keyboard icon. **Tab**, **Enter** and **Backspace** go to the preview.
 3. Choose **Stop preview** when done. A temporary browser on the server sends images to this signed-in session. The copy expires after 15 minutes or 90 seconds without contact. It uses synthetic data and has no access to your dashboard cookies. Avoid entering personal data or credentials.
-4. To attach repeatable evidence, run a separate [visual check](verification.md). Interactions in the live copy are temporary. **Open in a separate browser via SSH** is optional for laptop users who need a native browser tab.
+4. To attach repeatable evidence, run a separate [visual check](verification.md). Interactions in the live copy are temporary. To inspect the primary patch or share the revision, follow [Try the app in the dashboard](verification.md#try-the-app-in-the-dashboard). Only **Advanced · Direct access** needs a separate preview tunnel when working remotely.
 
 ## Watch an agent and take control
 

@@ -63,6 +63,14 @@ Check the **Git worktree** path and base revision on the run. The factory works 
 
 If you changed the blueprint after creating the task, the run generally keeps its original configuration. Check **Run configuration**. A new run picks up new defaults.
 
+## The preview link points to localhost
+
+A link such as `http://<id>.localhost:36905/` opens a port on the computer running your browser. On a VPS that port belongs to the runner. Forwarding the dashboard alone does not forward a direct preview.
+
+1. From Tiny Dept. 0.15.0, open the run and select [**Live preview**](verification.md#try-the-app-in-the-dashboard). This works through the dashboard connection on local, team and managed installations. Use **Copy link** inside Live preview to share the revision.
+2. If you only see **Start preview**, check the version in the sidebar. [Upgrade the existing installation](setup.md#upgrade-an-existing-project) when idle. If the browser is missing, [prepare it on the runner](verification.md#prepare-the-preview).
+3. If you need a direct link, choose **Advanced · Direct access**. Start the copy, then run the displayed SSH command on your laptop. Use the actual preview port on both sides. Leave the terminal open and open the original link. A new copy gets a different address. Never replace the hostname with a public IP or open the preview port in your firewall.
+
 ## Start preview asks for Docker on a native VPS
 
 If you see “Start Docker and make sure the local Docker image is installed” on 0.12.0 or earlier, the preview still uses Docker even when the agents run natively. Wait for idle, back up your project and [upgrade the service](self-hosting.md#update-or-stop-the-service). Confirm the running dashboard is at least 0.12.1. In the project directory run `npx tinydept@latest install-browser --native --install-deps` as the service user. Then [enable native previews](verification.md#native-previews-without-docker) in **Settings → Previews**, save and retry the run. Never expose the app port publicly.

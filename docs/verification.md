@@ -21,7 +21,7 @@ Available from 0.12.1 for a single owner on Linux. Use a dedicated non-root acco
 3. Leave **Install dependencies automatically** on for public packages. Tiny Dept. reads the staged manifest and lockfile. Install your matching npm, pnpm, Yarn or Bun version in the system path first. PHP projects need PHP, the required extensions and Composer. For a project without dependencies you can turn installation off. Each check starts fresh, without your existing `node_modules` or `vendor`.
 4. Leave **Start command** empty for detection or set a foreground command and port for future runs. Tiny Dept. recognizes Laravel, Next.js, Vite, Nuxt, Astro, Node start or dev scripts, common JS entry points and static HTML with Python 3. For example, use `npm run dev -- --host 127.0.0.1 --port "$PORT"` for a custom Vite script. A monorepo may need a command that selects the app. The app must listen on the configured port inside its private network. The default is `3000`.
 5. Under **Preview variables**, enter one literal `NAME=value` per line, such as `APP_ENV=testing`. Use uppercase names and test values only. Tiny Dept. reserves runtime variables such as `PORT`, `HOME` and `PATH`. These values go to the app and tests, never the installer. Project code, test logs, screenshots and video can reveal them. Save changes. For a disposable Laravel test with no database, try `SESSION_DRIVER=array` and `CACHE_STORE=array` with a fresh test-only `APP_KEY`.
-6. Open a paused or finished run with a checkout. Choose **Live preview** on a managed server or **Start preview** locally. Try the change and stop the preview. Use **Visual check** to [record separate evidence](#choose-how-to-check). You can retry an existing run after enabling native checks. Its saved command and port still apply. Start a new run to pick up changes to those defaults.
+6. Open a paused or finished run with a checkout. Choose [**Live preview**](#try-the-app-in-the-dashboard). Try the change and stop the preview. Use **Visual check** to [record separate evidence](#choose-how-to-check). You can retry an existing run after enabling native checks. Its saved command and port still apply. Start a new run to pick up changes to those defaults.
 
 **What runs on the VPS?** Tiny Dept. exports the staged Git snapshot to a temporary directory. It excludes files such as `.env*`, `.npmrc`, `.tinydept` and private key files matching `*.key` or `*.pem`. Keep secrets out of tracked files. Each preview and test runs in a separate Bubblewrap sandbox. The app and tests have no external network, host home directory or host CLI sessions. Use local fixtures for services. Only the dependency installation phase has network access, including access to network services visible to the host. Tiny Dept. requests installs without lifecycle scripts or Composer plugins. Projects needing private packages, install hooks or extra services may need a prepared Docker image.
 
@@ -83,9 +83,25 @@ In **Settings → Run previews**, set the foreground start command and port for 
 
 Use synthetic data. A preview has no Docker network or host credentials. A production login, payment or email integration may need a local test substitute.
 
+## Try the app in the dashboard
+
+An engineer has changed the name of a button. Is it still easy to find on a phone? You can try the change before approving it, even when the runner is on a VPS.
+
+1. Open a paused or finished run with a checkout. Under **Run preview**, choose **Live preview**. Tiny Dept. starts a temporary browser on the runner. The app stays there. Your dashboard receives the screen and sends your clicks, scrolling and typing over the same connection.
+2. Choose **Desktop** or **Phone**. Tap a field to type. Use the keyboard icon on a touch device if the keyboard stays hidden. Use disposable test data only.
+3. Choose **Changes** to see the primary patch beside the app, or below it on a narrow screen. Select a file to inspect it. This button appears when the primary repo has a patch. **Full screen** expands the current copy. **Open preview in new tab** lets you start another copy from scratch.
+4. Choose **Copy link** to ask a teammate to try the same revision. They need access to this dashboard and project as an operator or admin. They open the link and choose **Start live preview**. The link identifies the revision and grants no access. It carries no browser state or test data. If the primary tree changes, send a new link.
+5. Choose **Stop preview** to discard your copy. A copy expires after 15 minutes or 90 seconds without contact. This is separate from recording evidence or approving the run.
+
+![Live preview of Relay with the updated feedback button and the matching primary patch.](images/preview.webp)
+
+**Reviewing remotely?** Use the [protected dashboard](self-hosting.md#test-a-change-from-your-tablet-or-laptop). The recipient must be able to reach the dashboard address. For an SSH-only dashboard, each reviewer needs their own dashboard tunnel with matching ports. Keep anonymous local dashboards private. No preview port needs to be opened for Live preview.
+
+**Need browser developer tools?** Expand **Advanced · Direct access** and choose **Start direct preview**. On the runner, select **Open direct link** in a browser with wildcard `.localhost` support. From a laptop, first run the displayed SSH command with your server login. Keep the hostname and matching port in the link. This separate copy is shared by direct users of the run. Stop it separately. [Troubleshoot a localhost link](troubleshooting.md#the-preview-link-points-to-localhost).
+
 ## Choose how to check
 
-- **Explore it yourself.** In a paused or finished run with a checkout, select **Start preview → Open preview** locally or [**Live preview** on a server](self-hosting.md#test-a-change-from-your-tablet-or-laptop). Try the original problem and one edge case. Stop the preview when done. It expires after 15 minutes.
+- **Explore it yourself.** In a paused or finished run with a checkout, select [**Live preview**](#try-the-app-in-the-dashboard). Try the original problem and one edge case. Stop the preview when done. It expires after 15 minutes.
 - **Capture evidence now.** Select **Visual check**, enter steps, select **Include video with screenshot** if needed, then **Capture evidence**. This uses a fresh copy. Actions in your interactive preview do not carry over.
 - **Make the check repeatable.** In **Agents**, enable **Run a visual check** on the stage that should verify future runs. For an incoming request or a blocked run before its first checkout, an admin can open **Visual verification → Add a check for this run** and **Save check for this run**. Choose Verify to inspect combined changes after implementation.
 

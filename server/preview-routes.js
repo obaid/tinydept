@@ -1,4 +1,5 @@
 import { livePreviews } from './live-preview.js'
+import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { launchPreview } from './preview.js'
 import { capture, attach } from './visual.js'
@@ -49,6 +50,11 @@ export function previewRoutes(app, save, db) {
   app.post(route, async (req, res) => {
     const { r, f } = req
     const { action, expected, check } = req.body
+    if (
+      ['open', 'frame', 'close'].includes(action) &&
+      (req.actor.control || !['admin', 'operator'].includes(req.actor.role))
+    )
+      return res.sendStatus(403)
     if (req.body.room) {
       if (!canWatch(req.actor)) return res.sendStatus(403)
       if (action === 'watch-status') {
@@ -66,9 +72,23 @@ export function previewRoutes(app, save, db) {
       return res.json(roomAction(r, req.actor, req.body))
     }
     if (action === 'frame' || action === 'close') {
-      const data = await live.handle(req.actor, r, req.body, (areas) =>
-        res.set('X-Preview-Fields', JSON.stringify(areas)),
+      const { id } = req.body
+      if (typeof id !== 'string' || !/^[a-f0-9-]{36}$/.test(id)) return res.sendStatus(400)
+      const name = 'td_preview_' + id
+      const key = req.actor.local
+        ? req.headers.cookie
+            ?.split(/;\s*/)
+            .find((part) => part.startsWith(name + '='))
+            ?.slice(name.length + 1)
+        : undefined
+      const data = await live.handle(
+        req.actor,
+        r,
+        req.body,
+        (areas) => res.set('X-Preview-Fields', JSON.stringify(areas)),
+        key,
       )
+      if (action === 'close' && req.actor.local) res.clearCookie(name, { path: req.path })
       if (action === 'close') return res.json({})
       return data ? res.type('image/jpeg').send(data) : res.status(204).end()
     }
@@ -105,11 +125,25 @@ export function previewRoutes(app, save, db) {
     try {
       const snapshot = await previewSnapshot(r)
       if (action === 'open') {
-        const session = await live.open(req.actor, r, snapshot)
+        if (req.body.tree !== undefined && req.body.tree !== snapshot.tree)
+          throw Error(
+            'This preview link points to an older revision. Open the current run to review it.',
+          )
+        // Local dashboard requests have no login session. Mint a separate
+        // HTTP-only cookie per preview so simultaneous tabs cannot collide.
+        const key = req.actor.local ? randomUUID() : undefined
+        const session = await live.open(req.actor, r, snapshot, key)
         if (!valid() || res.destroyed) {
-          await live.handle(req.actor, r, { action: 'close', id: session.id })
+          await live.handle(req.actor, r, { action: 'close', id: session.id }, undefined, key)
           throw Error('Run changed. Open the preview again.')
         }
+        if (key)
+          res.cookie('td_preview_' + session.id, key, {
+            httpOnly: true,
+            sameSite: 'strict',
+            path: req.path,
+            expires: new Date(session.expires),
+          })
         return res.json(session)
       }
       if (action === 'start') {

@@ -238,6 +238,7 @@ reply('Done')
   console.log(
     'PASS selector correction across reload, read-only values, test rerun and shared browser evidence in both reviewers',
   )
+  await checkDashboardPreview(fixed, id)
   await checkTablet(fixed.id, id)
 } finally {
   await stop()
@@ -254,10 +255,10 @@ async function checkLivePreview() {
   let id
   try {
     delete process.env.TINYDEPT_SERVER_DIR
-    await assert.rejects(live.open(actor, run, snapshot), /signed-in/)
+    await assert.rejects(live.open({ role: 'admin', local: true }, run, snapshot), /same browser/)
     process.env.TINYDEPT_SERVER_DIR = root
-    await assert.rejects(live.open({ role: 'viewer' }, run, snapshot), /signed-in/)
-    await assert.rejects(live.open({ ...actor, control: true }, run, snapshot), /signed-in/)
+    await assert.rejects(live.open({ role: 'viewer' }, run, snapshot), /operator or admin/)
+    await assert.rejects(live.open({ ...actor, control: true }, run, snapshot), /operator or admin/)
     const info = await live.open(actor, run, snapshot)
     id = info.id
     assert.equal(info.tree, tree)
@@ -291,7 +292,7 @@ async function checkLivePreview() {
     await stop
     assert(!live.busy())
     console.log(
-      'PASS server-only live preview, operator and session isolation, input validation, interaction, resize and stale tree cleanup',
+      'PASS managed live preview, operator and session isolation, input validation, interaction, resize and stale tree cleanup',
     )
   } finally {
     if (id && live.busy()) await live.handle(actor, run, { action: 'close', id })
@@ -477,4 +478,110 @@ async function checkSession(page, browser, runId, id, token) {
     throw e
   }
   await observer.close()
+}
+
+// The laptop can reach exactly one dashboard origin. App requests must stay on
+// the runner, including when a reviewer opens a separate, pinned preview.
+async function checkDashboardPreview(run, factory) {
+  const browser = await launchBrowser()
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 960 } })
+    const context = page.context()
+    const forbidden = []
+    const dashboard = new URL(url).origin
+    const endpoint = url + factory + '/runs/' + run.id + '/preview'
+    const headers = { 'X-Foundry': '1' }
+    const button = (el, name) => el.getByRole('button', { name, exact: true })
+    await context.route('**/*', (route) => {
+      const target = new URL(route.request().url())
+      if (target.origin === dashboard) return route.continue()
+      forbidden.push(target.origin)
+      return route.abort()
+    })
+    const opens = []
+    context.on('response', (res) => {
+      if (
+        res.url() === endpoint &&
+        res.request().method() === 'POST' &&
+        res.request().postDataJSON().action === 'open'
+      )
+        opens.push(res)
+    })
+    await page.goto(dashboard + '/runs/' + run.id)
+    const dialog = page.getByRole('dialog', { name: 'Live preview' })
+    const preview = page.getByRole('region', { name: 'Run preview' }).first()
+    await button(preview, 'Live preview').click()
+    await dialog.locator('img').waitFor()
+    const info = await opens[0].json()
+    assert.equal(info.tree, run.previewTree)
+    assert.equal(info.url, undefined)
+    const cookie = (await context.cookies(endpoint)).find((c) => c.name.endsWith(info.id))
+    assert(cookie?.httpOnly && cookie.sameSite === 'Strict')
+    const anonymous = await browser.newContext()
+    for (const action of ['frame', 'close']) {
+      const res = await anonymous.request.post(endpoint, {
+        headers,
+        data: { action, id: info.id, events: [] },
+      })
+      assert(!res.ok())
+    }
+    await anonymous.close()
+    await button(dialog, 'Full screen').click()
+    assert.equal((await dialog.boundingBox()).width, 1440)
+    await button(dialog, 'Changes').click()
+    const diff = dialog.getByLabel('File changes')
+    await diff.waitFor()
+    assert.match(await diff.textContent(), /clean/)
+    assert((await dialog.locator('img').boundingBox()).x < (await diff.boundingBox()).x)
+    await button(dialog, 'Exit full screen').click()
+    const link = dialog.getByRole('link', { name: 'Open preview in new tab' })
+    const target = new URL(await link.getAttribute('href'))
+    assert.equal(target.origin, dashboard)
+    assert.equal(target.searchParams.get('live'), info.tree)
+    assert.equal(target.searchParams.get('factory'), factory)
+    assert(!target.href.includes(info.id))
+    const popup = context.waitForEvent('page')
+    await link.click()
+    const second = await popup
+    await button(second, 'Start live preview').waitFor()
+    assert.equal(opens.length, 1, 'shared links must not run code on navigation')
+    await button(second, 'Start live preview').click()
+    await second.locator('.liveDisplay img').waitFor()
+    assert.equal(opens.length, 2)
+    assert.notEqual((await opens[1].json()).id, info.id)
+    await button(second, 'Stop preview').click()
+    await second.locator('dialog.livePreview').waitFor({ state: 'hidden' })
+    const wrong = '0'.repeat(40)
+    target.searchParams.set('live', wrong)
+    await second.goto(target.href)
+    await second.getByText(/older revision/).waitFor()
+    assert.equal(opens.length, 2)
+    await second.close()
+    const stale = await page.request.post(endpoint, {
+      headers,
+      data: { action: 'open', expected: run.updated, tree: wrong },
+    })
+    assert.match((await stale.json()).error, /older revision/)
+    await page.setViewportSize({ width: 375, height: 812 })
+    assert(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth))
+    await button(dialog, 'Changes').click()
+    await button(dialog, 'Phone').click()
+    await page.waitForFunction(() => document.querySelector('.liveDisplay img')?.naturalWidth === 390)
+    const closed = page.waitForResponse(
+      (r) => r.url() === endpoint && r.request().postDataJSON()?.action === 'close',
+    )
+    await button(dialog, 'Stop preview').click()
+    assert((await closed).ok())
+    assert(!(await context.cookies(endpoint)).some((c) => c.name.endsWith(info.id)))
+    assert.deepEqual(forbidden, [])
+    assert.equal((await api(factory + '/runs/' + run.id)).status, 'Waiting')
+    assert.equal(await button(preview, 'Start direct preview').isVisible(), false)
+    await preview.getByText(/Advanced · Direct access/).click()
+    await button(preview, 'Start direct preview').waitFor()
+    console.log(
+      'PASS dashboard-only origin, private cookies, split diff, full screen, pinned links, independent sessions and stale revision rejection',
+    )
+  } finally {
+    await browser.close()
+  }
 }

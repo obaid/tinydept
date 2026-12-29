@@ -77,6 +77,13 @@ test('shared browser requires a live operator login, workspace access, exact ori
       .get('set-cookie')
       .split(';')[0]
   const [op, second, viewer, other] = await Promise.all([...creds.slice(0, 1), ...creds].map(login))
+  for (const action of ['open', 'frame', 'close']) {
+    const preview = { action, room: undefined, id: crypto.randomUUID() }
+    assert.equal((await post('', preview)).status, 401)
+    assert.equal((await post(viewer, preview)).status, 403)
+    assert.equal((await post(other, preview)).status, 404)
+    assert.equal((await post(op, preview, path, { origin: 'https://invalid.example' })).status, 403)
+  }
   const connect = { action: 'connect' }
   assert.equal((await post('', connect)).status, 401)
   assert.equal((await post(viewer, connect)).status, 403)

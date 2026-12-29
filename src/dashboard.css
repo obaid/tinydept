@@ -285,7 +285,7 @@
   background: var(--field);
   align-items: start;
 }
-.fileMenu select {
+.fileMenu .select {
   max-width: 100%;
   width: 100%;
   min-width: 0;
@@ -344,7 +344,7 @@
     align-content: start;
     gap: 3px;
   }
-  .fileMenu select {
+  .fileMenu .select {
     display: none;
   }
   .fileMenu button {

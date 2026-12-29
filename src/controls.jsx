@@ -370,7 +370,7 @@ function Settings() {
               Agents can read this project’s blueprint, run titles and recent stage events. To connect an
               external MCP client, configure it to run{' '}
               <code>
-                npx --yes tinydept@0.14.0 mcp{root.list.length > 1 ? ' --factory ' + f.id : ''}
+                npx --yes tinydept@0.15.0 mcp{root.list.length > 1 ? ' --factory ' + f.id : ''}
               </code>{' '}
               in this project while the dashboard is running.{' '}
               <a
@@ -2419,7 +2419,7 @@ export function Run({ id, full = false }) {
       </div>
     </>
   )
-  const preview = <Preview key={r.id} run={r} refresh={refresh} />
+  const preview = <Preview key={r.id} run={r} refresh={refresh} full={full} />
   return (
     <RunFrame id={id} number={r.number} full={full}>
       {stamp > 0 && (

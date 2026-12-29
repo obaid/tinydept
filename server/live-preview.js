@@ -54,15 +54,20 @@ async function interact(page, event) {
 }
 
 // The dashboard receives only pixels from a disposable, isolated browser.
-// Scope each handle to one authenticated session (object identity), run and tree.
+// Bind to an exact login (object identity) or a private browser cookie in
+// single-user mode, plus the run and tree. Links never carry a session ID.
 export function livePreviews() {
   const active = new Map()
-  function allowed(actor) {
-    if (!process.env.TINYDEPT_SERVER_DIR || actor.control || !['operator', 'admin'].includes(actor.role))
-      throw Error('Live preview requires a signed-in server operator.')
+  function owner(actor, localKey) {
+    if (actor.control || !['operator', 'admin'].includes(actor.role))
+      throw Error('Live preview requires an operator or admin.')
+    if (!actor.local) return actor
+    if (!localKey || process.env.TINYDEPT_SERVER_DIR || process.env.FOUNDRY_ACCOUNTS)
+      throw Error('Open the preview in the same browser.')
+    return localKey
   }
-  async function open(actor, r, snapshot) {
-    allowed(actor)
+  async function open(actor, r, snapshot, localKey) {
+    const principal = owner(actor, localKey)
     const id = randomUUID()
     const session = await launchPreview(snapshot)
     let browser, idle
@@ -88,7 +93,7 @@ export function livePreviews() {
       const response = await page.goto(session.url, { waitUntil: 'domcontentloaded', timeout: 20000 })
       if (!response?.ok() || session.closed)
         throw Error('Check the start command and the response at /.')
-      active.set(id, { actor, run: r.id, session, page, reset })
+      active.set(id, { principal, run: r.id, session, page, reset })
       reset()
       return { id, expires: session.expires, tree: session.tree }
     } catch (e) {
@@ -97,10 +102,10 @@ export function livePreviews() {
       throw Error('The app did not open. Check the preview command and the response at /.')
     }
   }
-  async function handle(actor, r, { action, id, events }, fields) {
-    allowed(actor)
+  async function handle(actor, r, { action, id, events }, fields, localKey) {
+    const principal = owner(actor, localKey)
     const state = active.get(id)
-    if (!state || state.actor !== actor || state.run !== r.id)
+    if (!state || state.principal !== principal || state.run !== r.id)
       throw Error('Preview expired. Open a new live preview.')
     const { session, page } = state
     if (action === 'close') {

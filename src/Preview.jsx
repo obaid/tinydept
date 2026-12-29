@@ -284,9 +284,10 @@ export function Evidence({ path, item, stale }) {
     </div>
   )
 }
-export function Preview({ run, refresh }) {
-  const { root, f } = useApp()
-  const path = f.id + '/runs/' + run.id + '/preview'
+export function Preview({ run, refresh, full }) {
+  const { root, f, filters, setFilters } = useApp()
+  const runPath = f.id + '/runs/' + run.id
+  const path = runPath + '/preview'
   const [remote, show] = useState(null)
   const [session, setSession] = useState({})
   const [error, fail] = useState('')
@@ -300,7 +301,7 @@ export function Preview({ run, refresh }) {
   const native = root.nativePreview
   const setup = native?.enabled ? native.problem : root.nativeServer || (native && !native.docker)
   const stable = operator && run.base && !['Running', 'Queued'].includes(run.status)
-  const canStart = !setup && operator && run.base && !['Running', 'Queued'].includes(run.status)
+  const canStart = !setup && stable
   useEffect(() => {
     if (!canStart) return
     let live = true
@@ -318,6 +319,25 @@ export function Preview({ run, refresh }) {
     const t = setTimeout(() => setSession({}), Math.max(0, session.expires - Date.now()))
     return () => clearTimeout(t)
   }, [session.expires])
+  if (full && filters.live)
+    return (
+      <LivePreview
+        key={filters.live}
+        run={run}
+        runPath={runPath}
+        linkedTree={filters.live}
+        unavailable={
+          !operator
+            ? 'Only operators and admins can start previews.'
+            : !stable
+              ? 'Wait for a paused or finished run with a checkout.'
+              : setup
+                ? 'Check Settings → Previews on the runner before starting a preview.'
+                : ''
+        }
+        onClose={() => setFilters({})}
+      />
+    )
   if (run.config && canSchedule(run))
     return <ScheduledChecks key={run.updated} run={run} refresh={refresh} />
   if (!stable && !item) return null
@@ -341,12 +361,12 @@ export function Preview({ run, refresh }) {
   const live = session.url && (!run.previewTree || run.previewTree === session.tree)
   const direct = live ? (
     <a className="btn primary" target="_blank" rel="noopener noreferrer" href={session.url}>
-      Open preview <ArrowUpRight />
+      Open direct link <ArrowUpRight />
     </a>
   ) : (
     <button type="button" className="btn" disabled={!!busy} onClick={() => act('start')}>
       <Play />
-      {busy === 'start' ? 'Starting…' : 'Start preview'}
+      {busy === 'start' ? 'Starting…' : 'Start direct preview'}
     </button>
   )
   const status = live && (
@@ -368,19 +388,16 @@ export function Preview({ run, refresh }) {
         <h3>
           <Browser size={18} /> Run preview
         </h3>
-        {canStart &&
-          (root.selfHosted ? (
-            <button
-              type="button"
-              className="btn primary"
-              disabled={!!busy}
-              onClick={() => show({ path, expected: run.updated })}
-            >
-              <Play /> Live preview
-            </button>
-          ) : (
-            direct
-          ))}
+        {canStart && (
+          <button
+            type="button"
+            className="btn primary"
+            disabled={!!busy}
+            onClick={() => show({ path, expected: run.updated })}
+          >
+            <Play /> Live preview
+          </button>
+        )}
       </div>
       {stable && setup && (
         <p>
@@ -390,28 +407,33 @@ export function Preview({ run, refresh }) {
       )}
       {canStart && (
         <>
-          {remote?.path === path && <LivePreview {...remote} onClose={() => show(null)} />}
+          {remote?.path === path && (
+            <LivePreview
+              run={run}
+              runPath={runPath}
+              expected={remote.expected}
+              onClose={() => show(null)}
+            />
+          )}
           <p>
-            {run.hasPatch ? 'This run’s changes' : 'Starting revision'} · 15 minutes ·{' '}
-            {native?.enabled ? 'Native Linux' : 'Docker'}
+            Opens in this dashboard · 15 minutes · {native?.enabled ? 'Native Linux' : 'Docker'}
             {session.framework && ' · ' + session.framework}
           </p>
-          {root.selfHosted ? (
-            <details>
-              <summary>Open in a separate browser via SSH</summary>
-              <p>Forward the preview port from your laptop, then open the preview on that device.</p>
-              {live && (
-                <pre>
-                  ssh -N -L 127.0.0.1:{new URL(session.url).port}:127.0.0.1:{new URL(session.url).port}{' '}
-                  USER@YOUR_VPS
-                </pre>
-              )}
-              {direct}
-              {status}
-            </details>
-          ) : (
-            status
-          )}
+          <details className="directPreview">
+            <summary>Advanced · Direct access{live && ' · Running'}</summary>
+            <p>
+              For a browser on the runner itself. On a VPS, use Live preview above or forward the port
+              from your computer over SSH before opening this link.
+            </p>
+            {live && (
+              <pre>
+                ssh -N -L 127.0.0.1:{new URL(session.url).port}:127.0.0.1:{new URL(session.url).port}{' '}
+                USER@YOUR_VPS
+              </pre>
+            )}
+            {direct}
+            {status}
+          </details>
           <details>
             <summary>
               <Camera /> Visual check

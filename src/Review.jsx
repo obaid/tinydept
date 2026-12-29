@@ -1,11 +1,11 @@
-import React, { useState, useMemo } from 'react'
+import React, { useEffect, useState, useMemo } from 'react'
 import { Code, DownloadSimple, ArrowLeft, ArrowRight } from '@phosphor-icons/react'
 import { filesFromPatch } from './diff'
 import { group } from './groups'
 import { latestChecks } from './delivery'
 import AgentAvatar from './AgentAvatar'
 import Markdown from './Markdown'
-import { api } from './common'
+import { api, Select } from './common'
 
 export function Findings({ run }) {
   const reports = group(run)
@@ -112,30 +112,34 @@ function FileDiff({ file }) {
   )
 }
 
-export function ChangeReview({ path, number, repo }) {
+export function ChangeReview({ path, number, repo, inline = false }) {
   const [patch, setPatch] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [selected, choose] = useState(0)
-  const [expanded, show] = useState(false)
+  const [expanded, show] = useState(inline)
   const files = useMemo(() => filesFromPatch(patch), [patch])
-  async function toggle() {
-    if (patch !== null) return show(!expanded)
+  useEffect(() => {
+    if (!expanded || patch !== null) return
+    let active = true
     setLoading(true)
     setError('')
-    try {
-      setPatch(
-        await api(
-          path + '/patch' + (repo && repo !== 'primary' ? '?repo=' + encodeURIComponent(repo) : ''),
-        ),
-      )
-      show(true)
-    } catch (e) {
-      setError(e.message)
-    } finally {
-      setLoading(false)
+    api(path + '/patch' + (repo && repo !== 'primary' ? '?repo=' + encodeURIComponent(repo) : ''))
+      .then((data) => {
+        if (active) setPatch(data)
+      })
+      .catch((e) => {
+        if (!active) return
+        setError(e.message)
+        if (!inline) show(false)
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
     }
-  }
+  }, [expanded, patch, path, repo, inline])
   function download() {
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([patch], { type: 'text/plain' }))
@@ -146,12 +150,21 @@ export function ChangeReview({ path, number, repo }) {
   return (
     <section className="changeReview">
       <div className="between wrap">
-        <button className="btn" disabled={loading} aria-expanded={expanded} onClick={toggle}>
-          <Code />
-          {expanded ? 'Hide changes' : loading ? 'Loading changes…' : 'Review changes'}
-          {repo && ' · ' + repo}
-        </button>
-        {expanded && (
+        {inline ? (
+          <strong>{patch === null && !error ? 'Loading changes…' : 'Primary changes'}</strong>
+        ) : (
+          <button
+            className="btn"
+            disabled={loading}
+            aria-expanded={expanded}
+            onClick={() => show(!expanded)}
+          >
+            <Code />
+            {expanded ? 'Hide changes' : loading ? 'Loading changes…' : 'Review changes'}
+            {repo && ' · ' + repo}
+          </button>
+        )}
+        {expanded && patch !== null && (
           <button className="link" onClick={download}>
             <DownloadSimple />
             Download patch
@@ -160,23 +173,20 @@ export function ChangeReview({ path, number, repo }) {
       </div>
       {error && <p role="alert">{error}</p>}
       {expanded &&
+        patch !== null &&
         (files.length ? (
           <div className="diffBrowser">
             <div className="fileMenu">
               <b>
                 {files.length} {files.length === 1 ? 'file' : 'files'} changed
               </b>
-              <select
-                aria-label="Changed file"
-                value={selected}
-                onChange={(e) => choose(+e.target.value)}
-              >
+              <Select label="Changed file" value={selected} onChange={(value) => choose(Number(value))}>
                 {files.map((file, i) => (
                   <option key={i} value={i}>
                     {i + 1}. {file.name}
                   </option>
                 ))}
-              </select>
+              </Select>
               <nav aria-label="Changed files">
                 {files.map((file, i) => (
                   <button

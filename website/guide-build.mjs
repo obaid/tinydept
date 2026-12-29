@@ -30,7 +30,7 @@ export async function buildGuide(version) {
     relay:
       'A supervised test on Relay produced ten drafts from ten GitHub issues. See what the agents checked and the keyboard bug they missed.',
     changes:
-      'See what changed in 0.14.0, from per-stage repository access to pinned knowledge sources and separate patches for each repo.',
+      'Try Live preview in Tiny Dept. 0.15.0. Compare the app with the patch and share the revision through your dashboard.',
   }
   const index = [
     title,
@@ -42,6 +42,9 @@ export async function buildGuide(version) {
     '- [Local prompt](' + origin + '/prompts/local.txt) for a trusted macOS or Linux checkout.',
     '- [VPS prompt](' + origin + '/prompts/vps.txt) for an existing Linux server over SSH.',
     '- [Team prompt](' + origin + '/prompts/team.txt) for a separate dashboard across repositories.',
+    '- [Try the app in the dashboard](' +
+      origin +
+      '/docs/verification.md#try-the-app-in-the-dashboard) to test a revision over the dashboard connection. Keep preview ports private.',
     '- [Connect repos and assign knowledge](' +
       origin +
       '/docs/design.md#connect-repositories-and-knowledge) for one task across local checkouts. The owner assigns each stage its permissions.',

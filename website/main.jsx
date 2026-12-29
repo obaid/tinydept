@@ -198,6 +198,16 @@ const tabs = [
     link: 'Assign knowledge to stages',
     href: '/docs/design#assign-knowledge-to-stages',
   },
+  {
+    label: 'Live preview',
+    name: 'preview',
+    agent: 'Lens',
+    heading: 'Can I try the change before I approve it?',
+    text: 'Open Relay in the dashboard. Try the new button on a phone layout, compare it with the patch and send a teammate the same revision to test. Even on a VPS, the app port stays private.',
+    alt: 'The Relay feedback board running in Live preview with controls for phone and desktop layouts and a link to the revision.',
+    link: 'Preview a change',
+    href: '/docs/verification#try-the-app-in-the-dashboard',
+  },
 ]
 let audio
 function chime(notes) {

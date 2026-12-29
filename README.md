@@ -214,6 +214,8 @@ Imagine a feedback board that forgets which request you were reading. Give the f
 
 **Teach the team.** Turn a reviewed Inbox answer into [project memory](https://tinydept.dev/docs/design#save-project-memory-and-approval-rules) or require a human review after a specific stage.
 
+**Try the app before approval.** Choose [Live preview](https://tinydept.dev/docs/verification#try-the-app-in-the-dashboard) to test desktop and phone layouts alongside the primary patch. The preview works through your dashboard connection, even on a VPS. Copy a link for another authorized reviewer to start a private copy of the same revision.
+
 **Make checks mandatory.** In **Settings → Run settings**, [require verified changes](https://tinydept.dev/docs/verification#require-tests-on-every-patch). Tiny Dept. plans the checks, runs the team’s tests offline, and returns blocking findings to the editor within your revision limit. Review the evidence on the exact patch before authorizing a PR. [Learn how recovery works](https://tinydept.dev/docs/review#recover-interrupted-work).
 
 After release, try the same refresh on the deployed board. If the right request opens but keyboard focus disappears, record the result and [ask for a follow-up](https://tinydept.dev/docs/review#ask-an-agent-to-find-the-next-task).

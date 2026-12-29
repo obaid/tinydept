@@ -236,7 +236,7 @@ try {
     await page.waitForURL(site + '/#inside')
     const stops = await page.locator('.tabs button').all()
     const destinations = new Set()
-    assert.equal(stops.length, 8)
+    assert.equal(stops.length, 9)
     for (const tab of stops) {
       await tab.click()
       assert.equal(await tab.getAttribute('aria-pressed'), 'true')
@@ -258,6 +258,7 @@ try {
     assert.equal(destinations.size, stops.length)
     assert.ok(destinations.has('/docs/design#connect-repositories-and-knowledge'))
     assert.ok(destinations.has('/docs/design#assign-knowledge-to-stages'))
+    assert.ok(destinations.has('/docs/verification#try-the-app-in-the-dashboard'))
     await click('Copy example')
     const example = await page.evaluate(() => navigator.clipboard.readText())
     assert.match(example, /read-only and wait for my approval/)
