@@ -67,7 +67,21 @@ If you rename a teammate during a run, the original agent stays on the floor unt
 | A result you accept | **Approve** | Advances past the current gate. Publishing requires its own authorization. |
 | A ticket waiting on another | **Review blocking run** | Opens the prerequisite so you can see what it needs. |
 
-**Ask agent** uses the selected agent’s account and consumes a runner slot. In a parallel review, choose the person you want to ask. The conversation is visible to workspace members. Put your final decision in the answer or review action so subsequent agents can act on it.
+**Ask agent** uses the selected agent’s account and consumes a runner slot. In a parallel review, choose the person you want to ask. The conversation is visible to workspace members. Only a submitted answer or change request gives the next agent instructions.
+
+## Send feedback back to an agent
+
+Suppose Lens reviewed a homepage change and you want Patch to try a different layout. Leave the approval open.
+
+1. In **Inbox → Approvals**, open the thread. Ask Lens for a brief with the changes and acceptance checks, or use an existing reply from this review.
+2. Select **Review feedback** under the reply. Check the recipient and edit the draft. Remove anything you don't want the agent to act on. To start with a blank draft instead, choose **Request changes** next to **Ask Lens**.
+3. Select **Send back to Patch**. This queues the same run at Implement. Check the new revision when it returns for review. You can also cancel the draft to leave the run paused.
+
+The button names reflect your blueprint. A change request returns to the most recent group that can edit files. Before the first edit, it repeats the current group. Parallel stages repeat together. You cannot use it to skip a review or move directly to Ship.
+
+The draft stays in this browser tab until you reload or the decision changes. If the agent has questions, answer those first. Only an authorized reviewer can send changes. On older versions, open **Review**, enter your instructions in **Describe requested changes** and select **Request changes**.
+
+If you already sent the run back and Patch asks what Lens recommended, choose **Use earlier feedback** below Patch’s question. Preview the reply and select **Use Lens’s reply**. If you started typing, **Append Lens’s reply** keeps your text. Edit the answer to fit 2,000 characters and select **Send answers**. This restarts Implement. Simply mentioning Lens doesn’t send the discussion to Patch.
 
 ## Ask an agent to find the next task
 

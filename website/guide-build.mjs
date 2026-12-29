@@ -30,7 +30,7 @@ export async function buildGuide(version) {
     relay:
       'A supervised test on Relay produced ten drafts from ten GitHub issues. See what the agents checked and the keyboard bug they missed.',
     changes:
-      'Try Live preview in Tiny Dept. 0.15.0. Compare the app with the patch and share the revision through your dashboard.',
+      'Review an agent’s feedback in an approval thread, edit it and send it back for changes. Try the revised patch in Live preview.',
   }
   const index = [
     title,

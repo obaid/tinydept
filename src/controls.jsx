@@ -17,7 +17,7 @@ import {
 import { GitHubLabels, LabelSummary } from './GitHubLabels'
 import { TaskInput, RunReferences, withReferences } from './References'
 import { Preview, CheckFields, defaultCheck } from './Preview'
-import { Discussion, Exchange } from './Discussion'
+import { Discussion, Exchange, feedbackLabel } from './Discussion'
 import AgentAvatar, { suggestName } from './AgentAvatar'
 import Markdown from './Markdown'
 import { BlockerPicker, Dependencies } from './Blockers'
@@ -370,7 +370,7 @@ function Settings() {
               Agents can read this project’s blueprint, run titles and recent stage events. To connect an
               external MCP client, configure it to run{' '}
               <code>
-                npx --yes tinydept@0.15.0 mcp{root.list.length > 1 ? ' --factory ' + f.id : ''}
+                npx --yes tinydept@0.15.1 mcp{root.list.length > 1 ? ' --factory ' + f.id : ''}
               </code>{' '}
               in this project while the dashboard is running.{' '}
               <a
@@ -2112,7 +2112,9 @@ function CorrectBrowserStep({ target, submit, disabled }) {
 }
 
 export function Run({ id, full = false }) {
-  const { f, open, perform, busy, notify, root, displayName, activityText, activityAgent } = useApp()
+  const { f, open, perform, busy, notify, root, displayName, activityText, activityAgent, drafts } =
+    useApp()
+  const editorRef = React.useRef(null)
   const [stamp, setStamp] = useState(0)
   useEffect(() => {
     if (!stamp) return
@@ -2221,9 +2223,10 @@ export function Run({ id, full = false }) {
     finished = r.status === 'Completed',
     canStop = operator && (asking || waiting || ['Running', 'Queued', 'Blocked'].includes(r.status))
   const refresh = () => setSequence((v) => v + 1)
-  const discussion = <Discussion run={r} refresh={refresh} />
+  const discussion = <Discussion run={r} refresh={refresh} editorRef={editorRef} />
   const earlier = r.discussion?.filter((t) => t.pause !== r.updated)
   const reviewing = waiting && !r.intake
+  const composingFeedback = reviewing && drafts[id]?.updated === r.updated && drafts[id].revision
   const changes = (r.hasPatch || r.linkedChanges) && (
     <React.Fragment key={id + '-' + r.updated}>
       {r.linkedChanges && (
@@ -2570,9 +2573,13 @@ export function Run({ id, full = false }) {
             <h2>Review and decide</h2>
             <button
               className="link"
-              onClick={() => approvalRef.current?.scrollIntoView({ block: 'center' })}
+              onClick={() =>
+                (composingFeedback ? editorRef : approvalRef).current?.scrollIntoView({
+                  block: 'center',
+                })
+              }
             >
-              Go to approval <ArrowDown />
+              {composingFeedback ? 'Go to draft' : 'Go to approval'} <ArrowDown />
             </button>
           </div>
           <VerificationReport run={r} />
@@ -2584,14 +2591,22 @@ export function Run({ id, full = false }) {
           <Findings run={r} />
           {changes || <p>No file changes to review at this stage.</p>}
           {preview}
-          <p className="small">
-            {hold
-              ? 'Approval is paused while the patch needs changes.'
-              : canDraft
-                ? 'Review the draft before authorizing Ship. You can also finish the pipeline and publish later.'
-                : 'Approval continues the pipeline. Request changes to send feedback to the agents.'}
-          </p>
-          {decisions}
+          {composingFeedback ? (
+            <button className="btn" onClick={() => editorRef.current?.focus()}>
+              Continue editing feedback
+            </button>
+          ) : (
+            <>
+              <p className="small">
+                {hold
+                  ? 'Approval is paused while the patch needs changes.'
+                  : canDraft
+                    ? 'Review the draft before authorizing Ship. You can also finish the pipeline and publish later.'
+                    : 'Approval continues the pipeline. Request changes to send feedback to the agents.'}
+              </p>
+              {decisions}
+            </>
+          )}
         </section>
       )}
       <div className="runColumns">
@@ -2701,7 +2716,7 @@ export function Run({ id, full = false }) {
                         ? 'Answers'
                         : h.approvedGroup
                           ? 'Approved ' + h.approvedGroup
-                          : 'Feedback')
+                          : feedbackLabel(r, h))
                     : r.config.agents[h.step].name +
                       ' · ' +
                       r.config.agents[h.step].stage +

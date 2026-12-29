@@ -29,6 +29,17 @@ export function group(r) {
   return groups(r).find((g) => g.includes(r.step)) || []
 }
 
+// The editor shown to the reviewer must be the one the scheduler will run.
+// Parallel stages always restart together. Before the first edit, repeat the current group.
+export function revisionGroup(r) {
+  const plan = groups(r)
+  return (
+    plan.findLast((g) => g[0] <= r.step && g.some((i) => r.config.agents[i].write)) ??
+    plan.find((g) => g.includes(r.step)) ??
+    []
+  )
+}
+
 // A policy belongs to a run's frozen blueprint, including any skipped stages.
 export function verificationSteps(r) {
   const plan = groups(r)

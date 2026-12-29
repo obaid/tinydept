@@ -23,7 +23,7 @@ import {
   park,
   stopBlockedClock,
 } from './blockers.js'
-import { pending, answer, ask, finishDiscussion } from './inbox.js'
+import { pending, answer, ask, finishDiscussion, feedbackOrigin } from './inbox.js'
 import { voiceNotes } from './voice-note.js'
 import { blueprintDrafts, plannedConfig } from './blueprint-draft.js'
 import { projectMode } from './project.js'
@@ -1176,6 +1176,7 @@ async function runAction(f, r, actor, body, guard = () => {}) {
       }
     } else if (action === 'retry' && ['Failed', 'Cancelled', 'Waiting'].includes(r.status)) {
       if (r.intake) throw Error('Approve or cancel the incoming request.')
+      const originTurn = feedbackOrigin(r, body)
       if (feedback) nonempty.max(8000).parse(feedback)
       if (r.status === 'Waiting' || (r.reviewGate && feedback?.trim())) {
         revise(r)
@@ -1193,6 +1194,7 @@ async function runAction(f, r, actor, body, guard = () => {}) {
           author: actor.name,
           step: r.step,
           at: Date.now(),
+          ...originTurn,
           text: nonempty.max(8000).parse(feedback),
         })
       delete r.questions

@@ -479,6 +479,7 @@ try {
   await page.getByLabel('Follow-up question').fill('Compare options')
   await click('Send question')
   await page.locator('.agentReply table strong').getByText('Safer change').waitFor({ timeout: 15000 })
+  assert.equal(await button('Review feedback').count(), 0)
   assert.equal(await page.locator('.exchange .sentReply .askMeta b').innerText(), 'You')
   assert.equal(await page.locator('.agentReply img, .agentReply a').count(), 0)
   assert.equal(await page.locator('.agentReply input:checked:disabled').count(), 1)

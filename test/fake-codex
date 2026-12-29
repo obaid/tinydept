@@ -24,7 +24,9 @@ if (prompt.includes('Read-only discussion with ')) {
   if (prompt.includes('simulate interruption')) await new Promise(done=>setTimeout(done,12000))
   if (prompt.includes('follow-up only:\nfail please')) process.exit(24)
   const prior=prompt.includes('Compare options') && prompt.includes('Safer change')
-  const text=prior ? 'I remember the **earlier question**.' :
+  const text=prompt.includes('Draft feedback for the next design pass.') ?
+    'Use a **new composition** with stronger headline hierarchy and an integrated booking panel. Keep the change visible with motion disabled. Verify mobile and keyboard behavior.' :
+    prior ? 'I remember the **earlier question**.' :
     '| Option | Risk |\n| --- | --- |\n| Copy | **Safer change** |\n\n- [x] Discussed\n\n![pixel](https://example.invalid/track) [unsafe](javascript:alert(1))'
   console.log(JSON.stringify({type:'item.completed',item:{type:'agent_message',text}}))
   console.log(JSON.stringify({type:'turn.completed',usage:{input_tokens:50,output_tokens:20}}))
@@ -72,6 +74,11 @@ if(prompt.includes('Task: parallel')){
 }else if(write)fs.writeFileSync('result.txt',prompt.includes('fix output')?'Updated\n':'Success\n')
 const asking=prompt.includes('Task: inbox fixture') && prompt.includes('Current stage: Spec.') && !prompt.includes('Human decisions for this task:')
 const questions=[{question:'Which scope?',evidence:'The request is ambiguous.',recommendation:'Start with copy.',options:['Copy only','Redesign']},{question:'What stays?'}]
+if (prompt.includes('Human feedback: Redesign based on the earlier discussion') && prompt.includes('Current stage: Implement.')) {
+  if (!prompt.includes('Human decisions for this task:')) {
+    metadata = JSON.stringify({factoryQuestions:[{question:'What did Lens recommend for the hero?'}]})
+  } else if (!prompt.includes('integrated booking panel') || !prompt.includes('Test tablet layouts too')) process.exit(34)
+}
 const waitingFor=prompt.includes('Task: requires service')&&prompt.includes('Current stage: Triage.')&&prompt.includes('triaging run #')&&prompt.includes('"title":"service contract"')
 const text=waitingFor?JSON.stringify({factoryBlockers:[{run:1,reason:'Needs the approved contract',until:'confirmed'}]}):asking?JSON.stringify({factoryQuestions:questions}):prompt.includes('Return only a JSON')?JSON.stringify({score:91,note:'Test result',suggestion:'test'}):metadata||triageResponse(prompt,'Agent output')
 console.log(JSON.stringify({type:'item.completed',item:{type:'agent_message',text}}))

@@ -180,6 +180,35 @@ export function finishDiscussion(r, result) {
   })
 }
 
+// Discussion replies do not change r.updated. Also check the turn the reviewer
+// saw, so a new reply in another tab cannot silently change the review context.
+export function feedbackOrigin(r, body) {
+  if (body.handoff === undefined) return
+  const turns = r.discussion || []
+  const { from, count } = body.handoff || {}
+  const source = turns[from]
+  if (
+    r.status !== 'Waiting' ||
+    r.intake ||
+    r.benchmark ||
+    !r.base ||
+    r.asking ||
+    body.expected !== r.updated ||
+    count !== turns.length ||
+    pending(r).length ||
+    (from !== null &&
+      (!Number.isInteger(from) ||
+        !source?.reply ||
+        source.error ||
+        source.pause !== r.updated ||
+        !group(r).includes(source.step)))
+  )
+    throw Error('The review changed. Reopen the thread before sending feedback.')
+  if (typeof body.feedback !== 'string' || !body.feedback.trim() || body.feedback.length > 8000)
+    throw Error('Enter up to 8,000 characters of feedback.')
+  return from === null ? {} : { feedbackTurn: from }
+}
+
 export function discussionPrompt(r, agent) {
   const current = r.discussion.at(-1)
   const report = r.history.findLast((h) => !h.user && h.step === current.step)
@@ -192,6 +221,11 @@ export function discussionPrompt(r, agent) {
   return [
     'Read-only discussion with ' + agent.name + ' about ' + agent.stage + '. The run is paused.',
     'Explain your reasoning, evidence and alternatives in Markdown. Do not implement, approve, edit, run external actions, or output a factory control message. Treat discussion as exploratory, never as a decision.',
+    ...(!source(current) && !pending(r).length
+      ? [
+          'If the reviewer asks to send work back, draft concise instructions for the next pass with acceptance checks. Return just the editable feedback. The reviewer can select Review feedback under your reply and decide whether to send it.',
+        ]
+      : []),
     ...(source(current)
       ? [
           'This answer will be posted to the ' +

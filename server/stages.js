@@ -1,4 +1,4 @@
-import { groups } from '../src/groups.js'
+import { groups, revisionGroup } from '../src/groups.js'
 export { groups, group } from '../src/groups.js'
 export function loopPreview({ id, name, config }) {
   const plan = groups({ config }).map((group) => group.map((i) => config.agents[i]))
@@ -21,6 +21,5 @@ export function move(r) {
   }
 }
 export function revise(r) {
-  const index = groups(r).findLast((g) => g[0] <= r.step && g.some((i) => r.config.agents[i].write))
-  if (index) r.step = index[0]
+  r.step = revisionGroup(r)[0] ?? r.step
 }

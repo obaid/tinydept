@@ -2,6 +2,11 @@
 
 Tiny Dept. is in public beta. Check the sidebar for the running version. To try the latest release, finish active runs, back up [local project data](maintenance.md) and use the dashboard update action when available. For a single local project, stop the existing process and run `npx tinydept@latest` in the project. For a [team server](team.md#return-to-the-same-dashboard), restart with `npx tinydept@latest team` using the same data directory. For a [managed VPS](self-hosting.md#update-or-stop-the-service), use the service upgrade steps.
 
+## 0.15.1
+
+- [Review an agent’s reply and send it back for changes](review.md#send-feedback-back-to-an-agent) directly from an approval thread. Edit an existing reply or write your own instructions. The run stays paused until you send them.
+- When an agent asks about a previous review, choose **Use earlier feedback** to include a reply in your answer.
+
 ## 0.15.0
 
 - [Live preview](verification.md#try-the-app-in-the-dashboard) now opens inside the dashboard for local projects, team servers and managed VPS installations. Test desktop and phone layouts over your existing connection.

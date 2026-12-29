@@ -1,7 +1,60 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { pending, parseQuestions, answer, checkScope } from '../server/inbox.js'
-import { groups, scopeEnabled } from '../src/groups.js'
+import { pending, parseQuestions, answer, checkScope, feedbackOrigin } from '../server/inbox.js'
+import { groups, scopeEnabled, revisionGroup } from '../src/groups.js'
+import { revise } from '../server/stages.js'
+
+test('feedback targets the actual editing group and respects disabled stages and skipped specs', () => {
+  const agents = ['Spec', 'Draft', 'Polish', 'Verify', 'Ship'].map((stage, step) => ({
+    stage,
+    enabled: true,
+    optional: step === 0,
+    write: [1, 2, 4].includes(step),
+    parallel: step === 2,
+  }))
+  const run = { step: 0, config: { agents } }
+  assert.deepEqual(revisionGroup(run), [0])
+  run.step = 3
+  run.skipSpec = true
+  assert.deepEqual(revisionGroup(run), [1, 2])
+  agents[1].enabled = false
+  assert.deepEqual(revisionGroup(run), [2])
+  revise(run)
+  assert.equal(run.step, 2)
+})
+
+test('feedback drafts require a completed reply from this decision or an explicit manual draft', () => {
+  const run = {
+    step: 0,
+    status: 'Waiting',
+    updated: 7,
+    base: 'base',
+    inboxVersion: 1,
+    config: { agents: [{ enabled: true }] },
+    discussion: [
+      { pause: 4, step: 0, reply: 'Old approval' },
+      { pause: 7, step: 0, error: 'Stopped' },
+      { pause: 7, step: 0, reply: 'Current approval' },
+    ],
+  }
+  const body = { expected: 7, feedback: 'Make this change', handoff: { from: 2, count: 3 } }
+  assert.deepEqual(feedbackOrigin(run, body), { feedbackTurn: 2 })
+  assert.deepEqual(feedbackOrigin(run, { ...body, handoff: { from: null, count: 3 } }), {})
+  for (const from of [-1, 0, 1, 3, '2', undefined])
+    assert.throws(() => feedbackOrigin(run, { ...body, handoff: { from, count: 3 } }))
+  for (const feedback of ['', '  ', 'x'.repeat(8001)])
+    assert.throws(() => feedbackOrigin(run, { ...body, feedback }))
+  for (const changes of [
+    { updated: 8 },
+    { intake: true },
+    { status: 'Failed' },
+    { asking: 'queued' },
+    { questions: [{}] },
+  ])
+    assert.throws(() => feedbackOrigin({ ...run, ...changes }, body))
+  run.discussion.push({ pause: 7, step: 0, reply: 'Newer reply' })
+  assert.throws(() => feedbackOrigin(run, body))
+})
 test('legacy spec questions stay together and ignore unrelated sections', () => {
   const r = {
     updated: 1,

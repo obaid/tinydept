@@ -3,7 +3,7 @@ import { Decision } from './Today'
 import { inInbox, brokenPR } from './attention'
 import { Findings, VerificationReport } from './Review'
 import { Preview } from './Preview'
-import { Discussion, Exchange, useDraft } from './Discussion'
+import { Discussion, Exchange, feedbackLabel, useDraft } from './Discussion'
 import Markdown from './Markdown'
 import React, { useEffect, useState } from 'react'
 import {
@@ -71,13 +71,88 @@ function Question({ q, agent, at, index, count, children }) {
   )
 }
 
-export function Questions({ run, after, children }) {
+// An agent may ask about a discussion from a previous review. Reuse only
+// what the reviewer selects, as an editable answer, never as a stage retry.
+function ReplyBox({ question, value, update, earlier, agents, busy }) {
+  const field = React.useRef(null)
+  const [selected, select] = useState(null)
+  const reply = earlier[selected]
+  const name = (turn) => agents[turn.step].name
+  const over = value.length > 2000
+  function insert() {
+    update((value.trim() ? value + '\n\n' : '') + reply.reply)
+    select(null)
+    field.current.focus()
+  }
+  return (
+    <>
+      <div className="replyBox">
+        <ArrowBendUpLeft size={17} />
+        <textarea
+          ref={field}
+          aria-label={'Answer to ' + question}
+          rows={1}
+          value={value}
+          maxLength={2000}
+          aria-invalid={over}
+          disabled={busy}
+          onChange={(e) => update(e.target.value)}
+          placeholder="Write a reply…"
+        />
+      </div>
+      {over && (
+        <p className="warning" role="alert">
+          Shorten this reply by {value.length - 2000} characters before sending.
+        </p>
+      )}
+      {earlier.length > 0 && (
+        <div className="reuseFeedback">
+          <button
+            className="link"
+            type="button"
+            aria-expanded={!!reply}
+            onClick={() => select(reply ? null : 0)}
+          >
+            <ChatsCircle /> {reply ? 'Hide earlier feedback' : 'Use earlier feedback'}
+          </button>
+          {reply && (
+            <div className="feedbackEditor">
+              <Select label="Earlier reply" value={selected} onChange={select}>
+                {earlier.map((turn, i) => (
+                  <option key={i} value={i}>
+                    {name(turn)} · {agents[turn.step].stage} · {turn.question}
+                  </option>
+                ))}
+              </Select>
+              <Markdown>{reply.reply}</Markdown>
+              <div className="between wrap">
+                <span className="small">Edit your answer before sending.</span>
+                <button className="btn" type="button" disabled={busy} onClick={insert}>
+                  {value.trim() ? 'Append ' : 'Use '}
+                  {name(reply)}’s reply
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  )
+}
+
+export function Questions({ run, after, children, detail = run }) {
   const { f, perform, busy, root } = useApp()
   const [draft, save] = useDraft(run)
   const editable = root.actor.role !== 'viewer' && run.reviewRouting?.allowed !== false
   const answers = run.questions.map((_, i) => draft.values?.[i] || '')
   const stages = run.stages ?? group(run).map((i) => run.config.agents[i].stage)
-  const ready = answers.filter((v) => v.trim()).length
+  const ready = answers.filter((v) => v.trim() && v.length <= 2000).length
+  const earlier =
+    detail?.id === run.id && detail.updated === run.updated
+      ? (detail.discussion || [])
+          .filter((t) => t.pause !== run.updated && t.reply && !t.error && detail.config.agents[t.step])
+          .reverse()
+      : []
   const update = (i, value) => save({ values: answers.with(i, value) })
   const path = f.id + '/runs/' + run.id
   const submit = () =>
@@ -117,18 +192,14 @@ export function Questions({ run, after, children }) {
                   ))}
                 </div>
               )}
-              <div className="replyBox">
-                <ArrowBendUpLeft size={17} />
-                <textarea
-                  aria-label={'Answer to ' + q.question}
-                  rows={1}
-                  value={answers[i]}
-                  maxLength={2000}
-                  disabled={busy}
-                  onChange={(e) => update(i, e.target.value)}
-                  placeholder="Write a reply…"
-                />
-              </div>
+              <ReplyBox
+                question={q.question}
+                value={answers[i]}
+                update={(value) => update(i, value)}
+                earlier={earlier}
+                agents={detail?.config?.agents}
+                busy={busy}
+              />
             </>
           )}
         </Question>
@@ -226,6 +297,7 @@ function History({ run, detail, retry }) {
             {h.approvedGroup ? <CheckCircle weight="fill" color="var(--lime)" /> : <ChatsCircle />}
             <div>
               <b>{displayName(h.author || h.by) || 'Tiny Dept.'}</b>{' '}
+              {h.feedbackTurn != null && <span className="small">· {feedbackLabel(detail, h)}</span>}
               {h.approvedGroup ? 'approved ' + h.approvedGroup : <Markdown>{activityText(h)}</Markdown>}
             </div>
             <Time at={h.at} />
@@ -329,7 +401,9 @@ function Threads({ rows, selected, select, drafts }) {
               </span>
               {r.reviewRouting && <small>Review · {r.reviewRouting.name}</small>}
               {drafts[r.id]?.updated === r.updated &&
-                (drafts[r.id].message || drafts[r.id].values?.some(Boolean)) && <small>Draft</small>}
+                (drafts[r.id].revision ||
+                  drafts[r.id].message ||
+                  drafts[r.id].values?.some(Boolean)) && <small>Draft</small>}
             </button>
           )
         })}
@@ -456,7 +530,7 @@ function Thread({ run }) {
     run.status === 'Waiting' &&
     !run.questions?.length
   const discussion = detail && detail.updated === run.updated && (
-    <Discussion run={detail} refresh={refresh} />
+    <Discussion run={detail} refresh={refresh} inThread />
   )
   return (
     <article className="panel inboxItem" aria-label={'Run #' + run.number + ' thread'}>
@@ -490,7 +564,7 @@ function Thread({ run }) {
       )}
       {ready && <Findings run={detail} />}
       {category(run) === 'Questions' ? (
-        <Questions key={run.updated} run={run}>
+        <Questions key={run.id + run.updated} run={run} detail={detail}>
           {discussion}
         </Questions>
       ) : (

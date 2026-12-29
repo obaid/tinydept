@@ -541,7 +541,7 @@ function context(r, stage = r.config.agents[r.step]?.stage) {
         (h) =>
           (h.user ? 'Human feedback' : r.config.agents[h.step].stage) +
           ': ' +
-          h.text.slice(-6500) +
+          h.text.slice(h.user ? -8000 : -6500) +
           (h.outcome
             ? '\nRequested outcome (quoted from the user): ' +
               JSON.stringify(h.outcome) +

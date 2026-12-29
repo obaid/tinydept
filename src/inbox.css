@@ -284,6 +284,28 @@
 .replyBox textarea::placeholder {
   color: var(--muted);
 }
+.reuseFeedback {
+  margin-top: 10px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.reuseFeedback .feedbackEditor {
+  margin-top: 10px;
+}
+.reuseFeedback .select,
+.reuseFeedback select {
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.reuseFeedback .md {
+  max-height: 32vh;
+  overflow: auto;
+  line-height: 1.55;
+}
+.reuseFeedback .between {
+  gap: 8px;
+}
 .choices {
   margin-bottom: 9px;
   gap: 7px;
@@ -543,6 +565,37 @@ dialog .questions {
 }
 .agentReply > div {
   min-width: 0;
+}
+.reviewFeedback {
+  margin-top: 14px;
+}
+.feedbackEditor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 16px;
+  background: var(--base);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+}
+.feedbackEditor .askMeta b {
+  font-size: 15px;
+  color: var(--ink);
+}
+.feedbackEditor .askMeta svg {
+  color: var(--lime);
+}
+.feedbackEditor p {
+  margin: 0;
+}
+.feedbackEditor textarea {
+  max-height: 42vh;
+  resize: vertical;
+  line-height: 1.5;
+}
+.feedbackEditor .actions {
+  margin-left: auto;
+  max-width: 100%;
 }
 .threadNote > .md {
   white-space: pre-line;
