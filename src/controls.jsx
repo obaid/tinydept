@@ -31,6 +31,7 @@ import {
   issueDependencies,
   deliveryStatus,
 } from './delivery.js'
+import { Designer, DraftReview } from './Designer'
 import { StartingLoop, Loops, Outcome } from './Loops'
 import { Signins } from './Signins'
 import ModelPicker from './ModelPicker'
@@ -366,8 +367,11 @@ function Settings() {
           {access !== 'off' && (
             <p>
               Agents can read this project’s blueprint, run titles and recent stage events. To connect an
-              external MCP client, configure it to run <code>npx --yes tinydept@0.12.1 mcp</code> in this
-              project while the dashboard is running.{' '}
+              external MCP client, configure it to run{' '}
+              <code>
+                npx --yes tinydept@0.13.0 mcp{root.list.length > 1 ? ' --factory ' + f.id : ''}
+              </code>{' '}
+              in this project while the dashboard is running.{' '}
               <a
                 className="link"
                 href="/docs/setup#connect-claude-code-or-codex-to-this-factory"
@@ -1613,21 +1617,35 @@ function NewFactory() {
   const workspace = modal.value || f.workspace
   const w = root.workspaces.find((w) => w.id === workspace)
   const [template, setTemplate] = useState(w.defaultLoop)
+  const [designing, design] = useState(false)
+  const [generating, wait] = useState(false)
+  const [draft, setDraft] = useState(null)
   const saved = w.loops.some((t) => t.id === template)
   const [name, N] = useState(''),
-    [repo, R] = useState(''),
+    [repo, R] = useState(root.project?.root || ''),
     [cli, C] = useState(
       root.runners.codex.ready ? 'codex' : root.runners.claude.ready ? 'claude' : 'codex',
     )
   return (
-    <Modal title="New factory">
+    <Modal title="New factory" wide={!!draft}>
       <Form
         submit={() =>
+          !generating &&
+          (!designing || draft) &&
           perform(
-            () => api('factories', { name, repo, cli: saved ? undefined : cli, workspace, template }),
+            () =>
+              api('factories', {
+                name,
+                repo,
+                project: !!root.project,
+                cli: !designing && saved ? undefined : cli,
+                workspace,
+                template: draft ? 'minimal' : template,
+                ...(draft ? { agents: draft.agents, context: draft.context, approved: true } : {}),
+              }),
             (r) => {
-              if (template === 'minimal') rememberBuilder(r.id, cli)
-              change(r.id, '', template === 'minimal' ? 'Blueprint' : 'Overview')
+              if (!draft && template === 'minimal') rememberBuilder(r.id, cli)
+              change(r.id, '', draft || template === 'minimal' ? 'Blueprint' : 'Overview')
             },
           )
         }
@@ -1643,42 +1661,83 @@ function NewFactory() {
             onChange={(e) => N(e.target.value)}
           />
         </label>
-        <label>
-          Workspace<code>{root.workspaces.find((w) => w.id === workspace)?.name}</code>
-        </label>
-        <label>
-          Local Git repository
-          {!root.actor.owner ? (
-            <Select label="Local Git repository" value={repo} onChange={R}>
-              <option value="">Choose an assigned repository</option>
-              {[...new Set(root.list.filter((x) => x.workspace === workspace).map((x) => x.repo))].map(
-                (x) => (
-                  <option key={x}>{x}</option>
-                ),
+        {root.project ? (
+          <p className="flex">
+            <GitBranch /> {root.project.github || root.project.name} · Separate pipeline, queue and Inbox
+          </p>
+        ) : (
+          <>
+            <label>
+              Workspace<code>{root.workspaces.find((w) => w.id === workspace)?.name}</code>
+            </label>
+            <label>
+              Local Git repository
+              {!root.actor.owner ? (
+                <Select label="Local Git repository" value={repo} onChange={R}>
+                  <option value="">Choose an assigned repository</option>
+                  {[
+                    ...new Set(root.list.filter((x) => x.workspace === workspace).map((x) => x.repo)),
+                  ].map((x) => (
+                    <option key={x}>{x}</option>
+                  ))}
+                </Select>
+              ) : (
+                <input
+                  placeholder="/absolute/path/to/repo"
+                  value={repo}
+                  onChange={(e) => R(e.target.value)}
+                  required
+                />
               )}
-            </Select>
-          ) : (
-            <input
-              placeholder="/absolute/path/to/repo"
-              value={repo}
-              onChange={(e) => R(e.target.value)}
-              required
-            />
-          )}
-        </label>
-        <StartingLoop workspace={w} value={template} set={setTemplate} />
-        {!saved && <CliSelect value={cli} set={C} />}
-        <p>
-          Use a trusted repository with at least one commit. Tiny Dept. clones committed files into a
-          separate checkout for each run. Agents can read project files, edit code and send context to
-          your model provider.
-        </p>
-        {!saved && !root.runners[cli].ready && (
+            </label>
+          </>
+        )}
+        {!designing && <StartingLoop workspace={w} value={template} set={setTemplate} />}
+        {(!saved || designing) && <CliSelect value={cli} set={C} />}
+        {!designing && root.actor.owner && (
+          <button type="button" className="btn" onClick={() => design(true)}>
+            Describe your workflow
+          </button>
+        )}
+        {designing && !draft && (
+          <Designer
+            workspace={workspace}
+            provider={cli}
+            onBusy={wait}
+            onDraft={setDraft}
+            onCancel={() => design(false)}
+          />
+        )}
+        {draft && (
+          <>
+            <DraftReview draft={draft} update={setDraft} />
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                setDraft(null)
+                design(false)
+              }}
+            >
+              Discard draft and use a starter
+            </button>
+          </>
+        )}
+        {!root.project && (
+          <p>
+            Use a trusted repository with at least one commit. Tiny Dept. clones committed files into a
+            separate checkout for each run. Agents can read project files, edit code and send context to
+            your model provider.
+          </p>
+        )}
+        {!designing && !saved && !root.runners[cli].ready && (
           <p className="warning">
             Open CLI sign-ins after creating the factory to connect {cliName(cli)} before your first run.
           </p>
         )}
-        <Submit disabled={!repo.trim()}>Create factory</Submit>
+        <Submit disabled={!repo.trim() || generating || (designing && !draft)}>
+          {draft ? 'Approve and create factory' : 'Create factory'}
+        </Submit>
       </Form>
     </Modal>
   )
@@ -2733,7 +2792,7 @@ function RunnerDialog({ githubOnly }) {
       )}
       {(!f.empty || !root.project) && (
         <footer>
-          {root.actor.role === 'admin' && !root.project && (
+          {root.actor.role === 'admin' && (!root.project || root.actor.owner) && (
             <button className="btn" onClick={() => open('New factory')}>
               New factory
             </button>

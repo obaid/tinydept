@@ -4,17 +4,35 @@ import { nativeServer } from './deployment.js'
 import { promisify } from 'node:util'
 import { randomUUID } from 'node:crypto'
 import { basename, join } from 'node:path'
-import { existsSync, readFileSync, readdirSync, writeFileSync, renameSync, realpathSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+  renameSync,
+  realpathSync,
+} from 'node:fs'
 import { parse, stringify } from 'yaml'
 import { z } from 'zod'
 import { config, cli, defaults, builtins, nonempty } from './schema.js'
+import { roster, plannedConfig } from './blueprint-draft.js'
 import { inspect } from './runner.js'
 import { current, legacy, safe } from './project-folder.js'
 import { loopPreview } from './stages.js'
 import { blueprints, configuredAgents } from '../src/blueprints.js'
 export { initFolder } from './project-folder.js'
 const exec = promisify(execFile)
-const repoFile = (root) => join(root, current, 'factory.yaml')
+// The original file remains the default. Only registered factories are loaded.
+// A checkout containing extra YAML files must never enable a new factory.
+function repoFile(root, secondary) {
+  const folder = join(root, current)
+  safe(folder, 'isDirectory')
+  if (!secondary) return join(folder, 'factory.yaml')
+  const dir = join(folder, 'factories')
+  safe(dir, 'isDirectory')
+  return join(dir, z.uuid().parse(secondary) + '.yaml')
+}
 async function cmd(cwd, exe, ...args) {
   return (
     await exec(exe, args, {
@@ -110,8 +128,8 @@ const definition = z.object({
   delivery: z.enum(['patch', 'draft']),
   config,
 })
-function load(root) {
-  const path = repoFile(root)
+function load(root, secondary) {
+  const path = repoFile(root, secondary)
   const stat = safe(path, 'isFile')
   if (!stat) return
   if (stat.size > 650000) throw Error('Factory definition too large.')
@@ -119,12 +137,14 @@ function load(root) {
   const value = definition.parse(parse(text, { maxAliasCount: 0 }))
   return { value, text }
 }
-function write(root, value, previous) {
-  if (load(root)?.text !== previous)
-    throw Error('factory.yaml changed on disk. Restart Tiny Dept. before saving.')
-  const file = repoFile(root),
-    temp = file + '.' + randomUUID()
+function write(root, value, previous, secondary) {
+  const file = repoFile(root, secondary)
+  if (load(root, secondary)?.text !== previous)
+    throw Error(basename(file) + ' changed on disk. Restart Tiny Dept. before saving.')
+  if (secondary) mkdirSync(join(root, current, 'factories'), { recursive: true })
+  const temp = file + '.' + randomUUID()
   const text = stringify(definition.parse(value), { lineWidth: 105 })
+  if (Buffer.byteLength(text) > 650000) throw Error('Factory definition too large.')
   writeFileSync(temp, text, { flag: 'wx' })
   renameSync(temp, file)
   return text
@@ -133,11 +153,40 @@ export async function projectMode(app, db, root, updateState) {
   if (!root) return null
   const info = await discover(root)
   let shared = load(root)
-  const existing = db.factories[0]
-  if (existing) {
-    if (!shared) throw Error('Restore .tinydept/factory.yaml to reopen this project.')
+  const definitions = new Map()
+  // SQLite row order can change after a save. Never infer which blueprint
+  // owns old runs from the most recently written row.
+  const primary = () => db.factories.find((f) => !f.secondary)
+  if (db.factories.length && db.factories.filter((f) => !f.secondary).length !== 1)
+    throw Error('Expected one original project factory. Check the project database.')
+  db.factories.sort((a, b) => Number(!!a.secondary) - Number(!!b.secondary))
+  function checkName(name, id) {
+    if (db.factories.some((f) => f.id !== id && f.name.toLowerCase() === name.toLowerCase()))
+      throw Error('Choose a unique factory name for this project.')
+  }
+  for (const existing of db.factories) {
+    let source = shared
+    if (existing.secondary) {
+      // One missing or invalid sibling must not take the whole project offline
+      // or silently start jobs against an out-of-date configuration.
+      try {
+        source = load(root, existing.id)
+        if (!source) throw Error('Missing definition')
+      } catch {
+        existing.definitionError =
+          'Restore .tinydept/factories/' +
+          existing.id +
+          '.yaml and restart Tiny Dept. before resuming this factory.'
+        existing.factoryState = 'paused'
+        db.save(existing)
+        continue
+      }
+      delete existing.definitionError
+    }
+    if (!source) throw Error('Restore .tinydept/factory.yaml to reopen this project.')
     if (!info.head) throw Error('Restore the project Git checkout first.')
-    const { config, name, delivery } = shared.value
+    definitions.set(existing.id, source)
+    const { config, name, delivery } = source.value
     if (
       JSON.stringify(config) !== JSON.stringify(existing.config) ||
       name !== existing.name ||
@@ -151,6 +200,7 @@ export async function projectMode(app, db, root, updateState) {
   const summary = () => ({
     ...info,
     configured: !!db.factories.length,
+    primaryId: primary()?.id,
     shared: shared && {
       ...loopPreview(shared.value),
       skills: shared.value.config.skills.map((s) => s.name),
@@ -214,22 +264,7 @@ export async function projectMode(app, db, root, updateState) {
         const c = defaults(cli.parse(body.cli), template)
         const editable = template === 'minimal' || blueprints.some((b) => b.id === template)
         if (editable && body.agents !== undefined) {
-          const agents = z
-            .array(
-              z
-                .object({
-                  stage: nonempty.max(48),
-                  name: nonempty.max(50),
-                  instructions: nonempty.max(8000),
-                  gate: z.boolean(),
-                  write: z.boolean(),
-                  reviewer: z.boolean(),
-                })
-                .strict(),
-            )
-            .min(1)
-            .max(24)
-            .parse(body.agents)
+          const agents = roster.parse(body.agents)
           c.agents = configuredAgents(
             agents,
             body.cli,
@@ -251,6 +286,10 @@ export async function projectMode(app, db, root, updateState) {
           for (const a of c.agents)
             if (['Verify', 'Review', 'Accessibility'].includes(a.stage))
               a.cli = cli.parse(body.reviewCli)
+        if (body.designed === true) {
+          if (template !== 'minimal') throw Error('Select a custom pipeline to review the draft.')
+          Object.assign(c, plannedConfig(body))
+        }
         if (body.tools === false) c.tools = []
         if (body.instructions && info.docs.length)
           c.context += '\nRead the project guidelines in ' + info.docs.join(' and ') + '.'
@@ -294,6 +333,7 @@ export async function projectMode(app, db, root, updateState) {
         runs: [],
       }
       db.save(f)
+      definitions.set(f.id, shared)
       db.factories.push(f)
       res.json({ id: f.id })
     } finally {
@@ -303,13 +343,29 @@ export async function projectMode(app, db, root, updateState) {
   return {
     ...info,
     summary,
+    primary,
+    add(f) {
+      if (!primary() || f.repo !== root || f.workspace !== 'default')
+        throw Error('Finish setup and use this project checkout.')
+      checkName(f.name)
+      const value = definition.parse({ version: 1, name: f.name, config: f.config, delivery: 'patch' })
+      const text = write(root, value, undefined, f.id)
+      definitions.set(f.id, { value, text })
+      f.secondary = true
+      f.deliveryMode = value.delivery
+    },
     async refreshTools() {
       Object.assign(info, await checkTools(root))
       return info.login
     },
     update(f, name, config, delivery = f.deliveryMode) {
       const value = definition.parse({ version: 1, name, config, delivery })
-      shared = { value, text: write(root, value, shared.text) }
+      checkName(value.name, f.id)
+      const source = definitions.get(f.id)
+      if (!source) throw Error(f.definitionError || 'Missing factory definition.')
+      const updated = { value, text: write(root, value, source.text, f.secondary ? f.id : undefined) }
+      definitions.set(f.id, updated)
+      if (!f.secondary) shared = updated
       f.deliveryMode = value.delivery
     },
   }

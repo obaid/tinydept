@@ -3,8 +3,85 @@ import { ArrowUpRight, Stack } from '@phosphor-icons/react'
 import { useApp, api, Select } from './common'
 import './ownership.css'
 
+function ManageFactory({ row, done, original }) {
+  const [name, setName] = useState(row.name)
+  const [state, select] = useState(row.state)
+  const [error, fail] = useState('')
+  const [saving, setSaving] = useState(false)
+  async function save(e) {
+    e.preventDefault()
+    setSaving(true)
+    fail('')
+    try {
+      await api(row.id + '/manage', { name, state, version: row.version })
+      done(true)
+    } catch (e) {
+      fail(e.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+  return (
+    <form className="manageFactory" onSubmit={save}>
+      <label>
+        Factory name
+        <input
+          autoFocus
+          maxLength={42}
+          required
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+      </label>
+      <label>
+        Factory status
+        <Select label="Factory status" value={state} onChange={select}>
+          <option value="active">Active</option>
+          <option value="paused">Paused</option>
+          {!original && <option value="archived">Archived</option>}
+        </Select>
+      </label>
+      <small>
+        {state === 'archived'
+          ? 'Hides this factory from the switcher. Runs and settings are kept. Finish outstanding work first.'
+          : state === 'paused'
+            ? 'Active work can finish. New runs, polling, schedules and queued work stop until you resume. Incoming webhooks may be missed.'
+            : row.state !== 'active'
+              ? 'Queued work and automations will resume, including overdue schedules.'
+              : original
+                ? 'The original factory is the default for CLI commands. You can pause it.'
+                : 'This factory accepts new runs.'}
+      </small>
+      {error && (
+        <p role="alert" className="warning">
+          {error}
+        </p>
+      )}
+      <div className="actions wrap">
+        <button
+          className="btn primary"
+          disabled={saving || !name.trim() || (state === row.state && name.trim() === row.name)}
+        >
+          {state === row.state
+            ? 'Save name'
+            : state === 'active'
+              ? 'Resume factory'
+              : state === 'paused'
+                ? 'Pause factory'
+                : 'Archive factory'}
+        </button>
+        <button type="button" className="btn" onClick={() => done(false)} disabled={saving}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  )
+}
 export function Portfolio() {
-  const { root, change } = useApp()
+  const { root, change, refresh, notify } = useApp()
+  const [editing, edit] = useState(null)
+  const [generation, reload] = useState(0)
+  const [archived, showArchived] = useState(false)
   const [rows, set] = useState()
   const [error, fail] = useState('')
   useEffect(() => {
@@ -29,64 +106,121 @@ export function Portfolio() {
       disposed = true
       clearTimeout(timer)
     }
-  }, [])
+  }, [generation])
+  const hidden = rows?.filter((x) => x.state === 'archived').length || 0
   return (
     <section aria-label="All factories" className="portfolio">
+      {hidden > 0 && (
+        <div className="flex">
+          <button className="btn" aria-pressed={archived} onClick={() => showArchived(!archived)}>
+            {archived ? 'Hide archived' : 'Show archived'} · {hidden}
+          </button>
+        </div>
+      )}
       {error ? (
         <p role="alert">{error}</p>
       ) : !rows ? (
         <p role="status">Loading factories…</p>
       ) : (
-        root.workspaces.map((w) => {
-          const items = rows.filter(
-            (x) => x.workspace === w.id && root.list.some((f) => f.id === x.id && f.workspace === w.id),
+        root.workspaces
+          .flatMap((w) =>
+            [...new Set(root.list.filter((f) => f.workspace === w.id).map((f) => f.repo))].map(
+              (repo) => ({ ...w, repo }),
+            ),
           )
-          if (!items.length) return null
-          return (
-            <section key={w.id}>
-              <h3 className="flex">
-                <Stack />
-                {w.name}
-              </h3>
-              <div className="factoryGrid">
-                {items.map((x) => (
-                  <article className="panel" key={x.id} aria-label={x.name}>
-                    <button className="factoryLink" onClick={() => change(x.id, w.id)}>
-                      {x.name} <ArrowUpRight />
-                    </button>
-                    <small>Reviews · {x.reviewer || 'Team'}</small>
-                    <dl>
-                      {[
-                        ['Working', x.working],
-                        ['Queued', x.queued],
-                        ['Auto waits', x.waiting],
-                      ].map(([label, value]) => (
-                        <div key={label}>
-                          <dt>{label}</dt>
-                          <dd>{value}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                    <div className="actions wrap">
-                      <button className="btn" onClick={() => change(x.id, w.id, 'Inbox')}>
-                        {root.actor.role === 'viewer' ? 'Inbox' : 'For you'} · {x.decisions}{' '}
-                        <ArrowUpRight />
-                      </button>
-                      {x.team > 0 && (
-                        <button
-                          className="link"
-                          onClick={() => change(x.id, w.id, 'Inbox', { filter: 'All' })}
-                        >
-                          Other reviews · {x.team}
-                        </button>
+          .map((w) => {
+            const items = rows.filter(
+              (x) =>
+                (archived || x.state !== 'archived') &&
+                x.workspace === w.id &&
+                root.list.some((f) => f.id === x.id && f.workspace === w.id && f.repo === w.repo),
+            )
+            if (!items.length) return null
+            return (
+              <section key={w.id + w.repo}>
+                <h3 className="flex">
+                  <Stack />
+                  {root.project?.name || (
+                    <span title={w.repo}>
+                      {w.name} / {w.repo.split('/').pop()}
+                    </span>
+                  )}
+                </h3>
+                <div className="factoryGrid">
+                  {items.map((x) => (
+                    <article className="panel" key={x.id} aria-label={x.name}>
+                      <div className="factoryHeading">
+                        <span className={'factoryState ' + x.state}>{x.state}</span>
+                        {root.actor.owner && !x.definitionError && editing?.id !== x.id && (
+                          <button className="link" onClick={() => edit(x)}>
+                            Manage
+                          </button>
+                        )}
+                      </div>
+                      {x.definitionError && <p className="warning">{x.definitionError}</p>}
+                      {editing?.id === x.id ? (
+                        <ManageFactory
+                          row={editing}
+                          original={root.project?.primaryId === x.id}
+                          done={(saved) => {
+                            if (saved) {
+                              refresh()
+                              reload((v) => v + 1)
+                              notify('Factory updated.')
+                            }
+                            edit(null)
+                          }}
+                        />
+                      ) : (
+                        <>
+                          <button className="factoryLink" onClick={() => change(x.id, w.id)}>
+                            {x.name} <ArrowUpRight />
+                          </button>
+                          <small className="factoryMeta">
+                            {root.project?.primaryId === x.id ? 'Default factory · ' : ''}Reviews ·{' '}
+                            {x.reviewer || 'Team'}
+                          </small>
+                          <button
+                            className="factoryRoute"
+                            title="Open blueprint"
+                            onClick={() => change(x.id, w.id, 'Blueprint')}
+                          >
+                            {x.stages?.join(' → ') || 'Open blueprint'} <ArrowUpRight size={14} />
+                          </button>
+                          <dl>
+                            {[
+                              ['Working', x.working],
+                              ['Queued', x.queued],
+                              ['Auto waits', x.waiting],
+                            ].map(([label, value]) => (
+                              <div key={label}>
+                                <dt>{label}</dt>
+                                <dd>{value}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                          <div className="actions wrap">
+                            <button className="btn" onClick={() => change(x.id, w.id, 'Inbox')}>
+                              {root.actor.role === 'viewer' ? 'Inbox' : 'For you'} · {x.decisions}{' '}
+                              <ArrowUpRight />
+                            </button>
+                            {x.team > 0 && (
+                              <button
+                                className="link"
+                                onClick={() => change(x.id, w.id, 'Inbox', { filter: 'All' })}
+                              >
+                                Other reviews · {x.team}
+                              </button>
+                            )}
+                          </div>
+                        </>
                       )}
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </section>
-          )
-        })
+                    </article>
+                  ))}
+                </div>
+              </section>
+            )
+          })
       )}
     </section>
   )

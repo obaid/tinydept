@@ -322,4 +322,70 @@ test('folder CLI starts once, preserves human files, runs in worktrees and reope
   assert.equal(childRun.history[0].approvedGroup, 'Intake')
   assert.ok(childRun.worktree && childRun.worktree !== run.worktree)
   assert.equal(git('-C', childRun.worktree, 'diff', '--cached', '--name-only'), 'result.txt')
+
+  // Adding another factory must not replace the existing definition, migrate
+  // its runs or change the default target of an unqualified CLI or MCP request.
+  const file = join(root, '.tinydept/factory.yaml')
+  const original = readFileSync(file, 'utf8')
+  const add = { project: true, name: 'Inspection', template: 'minimal', cli: 'codex' }
+  await assert.rejects(api('factories', { ...add, repo: base }), /checkout/)
+  const second = await api('factories', add)
+  const siblingFile = join(root, '.tinydept/factories', second.id + '.yaml')
+  assert.equal(parse(readFileSync(siblingFile, 'utf8')).name, add.name)
+  await assert.rejects(api('factories', { ...add, name: 'inspection' }), /unique/)
+  const manage = (state, version, name = 'QA') => api(second.id + '/manage', { name, state, version })
+  await manage('paused', 0)
+  await assert.rejects(manage('active', 0), /changed/)
+  await assert.rejects(api(second.id + '/runs', { prompt: 'Invalid when paused' }), /paused/)
+  assert.equal(parse(readFileSync(siblingFile, 'utf8')).name, 'QA')
+  assert.equal(readFileSync(file, 'utf8'), original)
+  await manage('archived', 1)
+  await stop()
+  await start()
+  assert.equal((await api(second.id)).factoryState, 'archived')
+  assert.equal((await api('factories')).project.primaryId, id)
+  await manage('active', 2)
+  const target = new Client({ name: 'scoped-test', version: '1' })
+  await target.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: [entry, 'mcp', '--factory', second.id],
+      cwd: root,
+    }),
+  )
+  try {
+    const result = await target.callTool({ name: 'factory_get_blueprint', arguments: {} })
+    assert.equal(JSON.parse(result.content[0].text).name, 'QA')
+  } finally {
+    await target.close()
+  }
+  assert.match(cli('run', '--factory', 'QA', 'Read only report'), /factory=/)
+  let report
+  for (let attempt = 0; attempt < 140; attempt++) {
+    report = (await api(second.id)).runs[0]
+    if (!['Running', 'Queued'].includes(report.status)) break
+    await sleep(100)
+  }
+  assert.equal(report.number, 1)
+  assert.equal(report.status, 'Completed', report.error)
+  assert.notEqual(report.worktree, run.worktree)
+  assert.match(cli('status', '--factory', second.id), /Read only report/)
+  assert.doesNotMatch(cli('status'), /Read only report/)
+  assert.equal((await api(id)).runs.length, afterRestart.length)
+  assert.equal(readFileSync(file, 'utf8'), original)
+  writeFileSync(siblingFile, readFileSync(siblingFile, 'utf8') + '# updated externally\n')
+  await assert.rejects(manage('active', 3, 'Changed'), /changed on disk/)
+  await stop()
+  renameSync(siblingFile, siblingFile + '.save')
+  await start()
+  assert.equal((await api(second.id)).factoryState, 'paused')
+  assert.match((await api(second.id)).definitionError, /Restore/)
+  assert.equal((await api(id)).runs.length, afterRestart.length)
+  await assert.rejects(manage('active', 3), /Restore/)
+  await stop()
+  renameSync(siblingFile + '.save', siblingFile)
+  await start()
+  assert.equal((await api(second.id)).factoryState, 'paused')
+  await manage('active', 3)
+  assert.equal((await api(second.id)).runs[0].id, report.id)
 })

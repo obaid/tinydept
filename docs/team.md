@@ -6,13 +6,36 @@ Say you maintain Relay and its documentation. You want a code review before a si
 
 | What you need | Start here |
 | --- | --- |
-| One repo on this computer, with local history, project MCP and issue polling | Run [`npx tinydept`](setup.md) in the project. Use separate terminals for independent dashboards. |
+| One repo on this computer, with local history, project MCP and issue polling | Run [`npx tinydept`](setup.md) in the project. Use **All factories → New factory** for additional pipelines in that checkout. |
 | One always-on project on a Linux server | Use [managed deployment](self-hosting.md). Native mode is for one owner. Choose Docker to share access and delegate reviews. |
-| Several factories in one dashboard | Start a standalone team server with `npx tinydept team`. You can use it on your own before inviting anyone. |
+| Several repositories in one dashboard | Start a standalone team server with `npx tinydept team`. You can use it on your own before inviting anyone. |
 
 **Keep existing projects intact.** Team mode uses a separate database. Adding the path of an existing project creates a new factory and leaves the original history, Inbox and configuration in place. Reopen them with `npx tinydept` in the original checkout. Project MCP, saved account polling and managed VPS installation belong to single-project mode.
 
+## Add a factory to an existing project
+
+From 0.13.0, one local or managed project can run several factories. A new factory does not need its own server, Git clone or port.
+
+1. Open the existing project as its owner. Choose **All factories** in the sidebar. If you already have multiple factories, open the factory selector first.
+2. Choose **New factory**. Confirm the project and give the new factory a unique name, such as **Documentation**.
+3. Choose a starting pipeline or [describe your workflow](setup.md#describe-your-workflow). Review the provider, stage order, permissions and approvals. A new project factory starts with patch delivery. Publishing is a separate decision.
+4. Select **Create factory**, or **Approve and create factory** for a generated draft. Open **Blueprint** to refine it. Under **Settings** and **Automations**, connect only the accounts and triggers this factory needs. An automation on one factory does not start another one.
+5. Start a small **New run**. Switch factories and start a second one. Open **All factories** to check each queue or select **For you** to see decisions. Factory run numbers are independent. Use **Copy link** to share the right run with another authorized member.
+## Manage a factory
+
+Open **All factories** and choose **Manage** on the factory’s card. The runner owner can change its name or status.
+
+1. **Rename.** Enter a unique name and select **Save name**. Update CLI commands that use the old name. Commands using the factory ID still work.
+2. **Pause.** Choose **Paused → Pause factory**. Pausing stops new runs, polling, schedules and queued work. Work already executing can finish. Incoming webhooks may be missed. Choose **Active → Resume factory** to restart scheduling, including overdue work.
+3. **Archive.** To put away an idle factory, choose **Archived → Archive factory**. Resolve pending work first. Use **Show archived → Manage → Active → Resume factory** to restore it with its settings and history. The original project factory can be paused and stays the default for old commands.
+
+Factories use separate worktrees, settings, histories and review queues. They share workspace membership, runner capacity and provider accounts. Concurrency limits apply per factory. Choose distinct trigger filters to avoid duplicate work across factories. Use a separate workspace when people should have different visibility.
+
+Existing installations keep their original blueprint, run numbers, approvals, MCP target and URLs. See [storage and recovery](maintenance.md) and [targeting another factory](cli.md#run-several-factories).
+
 ## Open two factories
+
+**Use these steps for separate repositories.** If both workflows use the same repo, [add the second factory in your project](#add-a-factory-to-an-existing-project).
 
 Use a trusted Mac or Linux machine with Node.js 24+, npm, Git and tar. You need an absolute path to each local Git checkout and at least one commit in each. Two factories can use the same repository. [Copy a setup prompt](agent-setup.md#team-setup) if you want an agent to check the machine first.
 

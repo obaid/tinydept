@@ -229,6 +229,20 @@ aside {
   color: var(--soft);
   border-radius: 4px;
 }
+.switcher .menu {
+  max-height: min(56vh, 430px);
+  overflow-y: auto;
+}
+.switcher .menu button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.switchLabels small {
+  max-width: 115px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .menu {
   position: absolute;
   top: calc(100% + 5px);

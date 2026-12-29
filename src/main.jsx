@@ -93,7 +93,7 @@ function CliStatus({ offline }) {
   )
 }
 function Sidebar({ offline }) {
-  const { f, go, page, open, waiting, root, change } = useApp()
+  const { f, go, page, open, waiting, root, change, filters } = useApp()
   const [show, set] = useState(false)
   return (
     <aside>
@@ -104,14 +104,31 @@ function Sidebar({ offline }) {
         </button>
         <ReleaseButton />
       </div>
-      {!root.project && (
+      {root.project && root.list.length === 1 ? (
+        <button
+          className={'nav' + (filters.view === 'factories' ? ' current' : '')}
+          onClick={() => go('Overview', { view: 'factories' })}
+        >
+          <Stack /> All factories
+        </button>
+      ) : (
         <div className="switcher">
-          <button className="switch" aria-expanded={show} onClick={() => set(!show)}>
+          <button
+            className="switch"
+            title={f.name}
+            aria-label={'Switch factory · ' + f.name}
+            aria-expanded={show}
+            onClick={() => set(!show)}
+          >
             <span className="orb">
               <Stack size={18} weight="fill" />
             </span>
             <span className="switchLabels">
-              <small>{root.workspaces.find((w) => w.id === f.workspace)?.name}</small>
+              <small>
+                {root.project
+                  ? root.project.name
+                  : root.workspaces.find((w) => w.id === f.workspace)?.name}
+              </small>
               <b>{f.name}</b>
             </span>
             <CaretUpDown size={15} />
@@ -129,7 +146,7 @@ function Sidebar({ offline }) {
                   <Stack /> All factories
                 </button>
                 {root.list
-                  .filter((x) => x.workspace === f.workspace)
+                  .filter((x) => x.workspace === f.workspace && x.factoryState !== 'archived')
                   .map((x) => (
                     <button
                       key={x.id}
@@ -140,19 +157,22 @@ function Sidebar({ offline }) {
                     >
                       <Factory />
                       {x.name}
+                      {x.factoryState === 'paused' ? ' · Paused' : ''}
                       {x.id === f.id && <Check />}
                     </button>
                   ))}
-                <button
-                  onClick={() => {
-                    open('Workspaces')
-                    set(false)
-                  }}
-                >
-                  <Stack />
-                  Workspaces
-                </button>
-                {root.actor.role === 'admin' && !root.project && (
+                {!root.project && (
+                  <button
+                    onClick={() => {
+                      open('Workspaces')
+                      set(false)
+                    }}
+                  >
+                    <Stack />
+                    Workspaces
+                  </button>
+                )}
+                {root.actor.role === 'admin' && (!root.project || root.actor.owner) && (
                   <button
                     onClick={() => {
                       open('New factory')
@@ -172,7 +192,11 @@ function Sidebar({ offline }) {
         <div key={g} className="navgroup">
           <div className="section">{g}</div>
           {Object.entries(items).map(([p, Icon]) => (
-            <button key={p} className={'nav ' + (page === p ? 'current' : '')} onClick={() => go(p)}>
+            <button
+              key={p}
+              className={'nav ' + (page === p && filters.view !== 'factories' ? 'current' : '')}
+              onClick={() => go(p)}
+            >
               <Icon weight={page === p ? 'fill' : 'regular'} />
               {pageLabel(p)}
               {p === 'Inbox' && waiting > 0 && <small>{waiting}</small>}
@@ -346,9 +370,7 @@ function Login({ done }) {
   )
 }
 function App() {
-  const [fid, idSet] = useState(
-      () => new URLSearchParams(location.search).get('factory') ?? localStorage.factory ?? '',
-    ),
+  const [fid, idSet] = useState(() => new URLSearchParams(location.search).get('factory') ?? ''),
     [wid, W] = useState(
       () => new URLSearchParams(location.search).get('workspace') || localStorage.workspace || '',
     ),
@@ -393,7 +415,11 @@ function App() {
     T({ text, error })
     timer.current = setTimeout(() => T(null), error ? 8500 : 2800)
   }
-  const scoped = root?.project ? '' : fid
+  const scopeId = (id) =>
+    root?.project && root.list.length <= 1 && (!root.project.primaryId || root.project.primaryId === id)
+      ? ''
+      : id
+  const scoped = scopeId(fid)
   function path(next) {
     return routePath(next, scoped, root?.project ? '' : wid)
   }
@@ -463,7 +489,7 @@ function App() {
     idSet(id)
     localStorage.factory = id
     const next = { page, filters }
-    history.pushState(null, '', routePath(next, root?.project ? '' : id, workspace))
+    history.pushState(null, '', routePath(next, scopeId(id), root?.project ? '' : workspace))
     setRoute(next)
     S(false)
     T(null)
@@ -481,7 +507,12 @@ function App() {
       if (!selected) {
         revision.current = {}
         setRoot(root)
-        const first = root.list.find((x) => x.workspace === w?.id)
+        const first =
+          (!fid &&
+            !root.project &&
+            !new URLSearchParams(location.search).has('workspace') &&
+            root.list.find((x) => x.id === localStorage.factory && x.workspace === w?.id)) ||
+          root.list.find((x) => x.workspace === w?.id)
         if (first) {
           setF(null)
           idSet(first.id)
@@ -523,7 +554,7 @@ function App() {
       if (e.key === 'Escape') S(false)
     }
     const back = () => {
-      const id = new URLSearchParams(location.search).get('factory')
+      const id = new URLSearchParams(location.search).get('factory') ?? root?.project?.primaryId ?? null
       const space = new URLSearchParams(location.search).get('workspace') || ''
       if ((id !== null || space) && ((id || '') !== fid || space !== wid)) {
         ++counter.current
@@ -542,7 +573,7 @@ function App() {
       window.removeEventListener('keydown', keys)
       window.removeEventListener('popstate', back)
     }
-  }, [fid, wid, f?.empty, launching])
+  }, [fid, wid, f?.empty, launching, root?.project?.primaryId])
   async function perform(fn, after = close, msg) {
     if (busy) return
     B(true)
@@ -610,7 +641,7 @@ function App() {
     toast,
   }
   const home = page === 'Overview'
-  const portfolio = home && !root.project && filters.view === 'factories'
+  const portfolio = home && filters.view === 'factories'
   const currentRun = run && f?.runs.find((r) => r.id === run)
   const admin = root.actor.role === 'admin',
     viewer = root.actor.role === 'viewer'
@@ -725,6 +756,14 @@ function App() {
                   {offline && (
                     <div className="warning">Connection lost. Reconnecting to the runner…</div>
                   )}
+                  {f.factoryState && !portfolio && (
+                    <div className="warning">
+                      This factory is {f.factoryState}. New work is on hold.{' '}
+                      <button className="link" onClick={() => go('Overview', { view: 'factories' })}>
+                        All factories
+                      </button>
+                    </div>
+                  )}
                   <div className="between heading">
                     <h1>
                       {run
@@ -737,9 +776,17 @@ function App() {
                     </h1>
                     <div className="actions">
                       {portfolio ? (
-                        <button className="btn" onClick={() => go('Overview')}>
-                          Back to overview
-                        </button>
+                        <>
+                          {admin && (!root.project || root.actor.owner) && (
+                            <button className="btn primary" onClick={() => open('New factory')}>
+                              <Plus />
+                              New factory
+                            </button>
+                          )}
+                          <button className="btn" onClick={() => go('Overview')}>
+                            Back to overview
+                          </button>
+                        </>
                       ) : (
                         (home || page === 'Metrics') && <Range />
                       )}
@@ -763,6 +810,7 @@ function App() {
                       )}
                       {!run &&
                         !portfolio &&
+                        !f.factoryState &&
                         !viewer &&
                         !(building && page === 'Blueprint') &&
                         ['Overview', 'Runs', 'Inbox', 'Blueprint'].includes(page) && <NewRun />}

@@ -87,7 +87,9 @@ Press Ctrl+C in the log terminal to stop following. Share the run link, failing 
 
 ## I cannot see a factory or approve a review
 
-- **No All factories menu.** Check how you started Tiny Dept. The [team launcher](team.md) uses its own database. A normal project or a managed VPS shows one project. To recover a familiar queue, start the same launcher in the same location as before. On a team server, also check the workspace and `FOUNDRY_HOME`.
+- **No All factories menu.** Check the version in the sidebar. From 0.13.0, open **All factories** in a project dashboard or select the current factory name first if you have several. On an older project, [upgrade the existing installation](setup.md#upgrade-an-existing-project) before adding a factory.
+- **Missing a factory or its runs?** Open **All factories → Show archived**. Check the repo and the launcher. A [team dashboard](team.md#choose-where-to-run) has its own history. Reopen the original checkout with `npx tinydept` for a local project. On a team server, check the workspace and `FOUNDRY_HOME`.
+- **A new factory is paused after a restart.** Check for a missing or invalid [blueprint file](maintenance.md). Restore the file and restart before resuming the factory.
 - **The bell shows fewer items than All.** Open **Inbox → For you** for your decisions. **Blocked** includes automatic waits. **All** includes other reviewers’ work. A new project shows **Today** after its first run.
 - **Missing Approve button.** Check the review owner and your workspace role. Viewers can read the evidence. A named reviewer or the runner owner must act on assigned reviews. If the key was revoked, the owner can [assign a replacement](review.md#delegate-a-review). Reopen a stale review before deciding.
 - **A ticket command says the review is assigned.** Use the dashboard. A GitHub or Linear identity cannot approve for a workspace key. Status and follow-up questions remain available on the issue.

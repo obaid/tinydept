@@ -1,6 +1,6 @@
 # Set up Tiny Dept. with your agent
 
-Open Claude Code, Codex or another terminal agent in the project you want to work on. Copy one prompt into the chat. You can use it as written. Choose **Local** for one project on this computer, **VPS** for an always-on project, or **Team** for a separate dashboard with several factories.
+Open Claude Code, Codex or another terminal agent in the project you want to work on. Copy one prompt into the chat. You can use it as written. Choose **Local** for one project on this computer, **VPS** for an always-on project, or **Team** for a separate dashboard across repositories. For another workflow in the same repo, stay in your existing dashboard and [add a factory](team.md#add-a-factory-to-an-existing-project).
 
 ## Local setup
 

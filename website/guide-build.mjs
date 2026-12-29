@@ -18,7 +18,9 @@ export async function buildGuide(version) {
   const descriptions = {
     README:
       'See one small change go from a user report to a tested patch. Choose a local project, a VPS or a team dashboard.',
-    team: 'Set up a multi-factory dashboard, invite a reviewer and keep project access separate. Compare project, team and managed VPS modes.',
+    team: 'Add a second factory to your repo, pause or restore a workflow, and compare a project dashboard with a team server across repositories.',
+    setup:
+      'Start Tiny Dept. in a Git repo. Describe your workflow in text or a voice note, then review the agents and approval gates before saving.',
     review:
       'Find the decision that unblocks your team. Follow agents on the work board, check the current revision and assign reviews.',
     design:
@@ -28,7 +30,7 @@ export async function buildGuide(version) {
     relay:
       'A supervised test on Relay produced ten drafts from ten GitHub issues. See what the agents checked and the keyboard bug they missed.',
     changes:
-      'Explore Today, the work board, project memory and team reviews. Find upgrade instructions for your installation.',
+      'See how to run several factories in one repo, draft a blueprint and upgrade an existing installation.',
   }
   const index = [
     title,
@@ -39,7 +41,13 @@ export async function buildGuide(version) {
     '',
     '- [Local prompt](' + origin + '/prompts/local.txt) for a trusted macOS or Linux checkout.',
     '- [VPS prompt](' + origin + '/prompts/vps.txt) for an existing Linux server over SSH.',
-    '- [Team prompt](' + origin + '/prompts/team.txt) for a separate multi-factory server.',
+    '- [Team prompt](' + origin + '/prompts/team.txt) for a separate dashboard across repositories.',
+    '- [Add a factory](' +
+      origin +
+      '/docs/team.md#add-a-factory-to-an-existing-project) for another workflow in the same repo.',
+    '- [Draft a blueprint](' +
+      origin +
+      '/docs/setup.md#describe-your-workflow) and have the owner review permissions and approve it.',
     '- [Project README](' + origin + '/README.md) for the product overview and quick start.',
     '- [Complete guide](' + origin + '/llms-full.txt) including the operator reference.',
     '',

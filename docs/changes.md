@@ -2,6 +2,12 @@
 
 Tiny Dept. is in public beta. Check the sidebar for the running version. To try the latest release, finish active runs, back up [local project data](maintenance.md) and use the dashboard update action when available. For a single local project, stop the existing process and run `npx tinydept@latest` in the project. For a [team server](team.md#return-to-the-same-dashboard), restart with `npx tinydept@latest team` using the same data directory. For a [managed VPS](self-hosting.md#update-or-stop-the-service), use the service upgrade steps.
 
+## 0.13.0
+
+- [Add and manage factories](team.md#add-a-factory-to-an-existing-project) in one local or managed project. Each has a separate pipeline, queue, review history and automations. Existing projects keep their original factory.
+- [Describe a workflow](setup.md#describe-your-workflow) with text or a locally transcribed voice note. Check the proposed agents, permissions and approval gates before saving.
+- [Select a factory](cli.md#run-several-factories) for CLI and MCP clients with `--factory`. Existing commands keep their original target.
+
 ## 0.12.1
 
 - [Preview and test changes without Docker](verification.md#native-previews-without-docker) on a trusted, single-owner Linux project. Enable native checks in **Settings → Previews** after preparing Bubblewrap and the browser tools.

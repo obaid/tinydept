@@ -23,7 +23,9 @@ npx tinydept
 
 [**Tiny Dept.**](https://tinydept.dev) turns GitHub issues into draft pull requests with Claude Code or Codex. Run it in a trusted Git project. Each task gets a separate worktree. Watch the agents work, answer their questions and review the patch before anything ships.
 
-**More than one project?** [Compare local, managed VPS and team setups](https://tinydept.dev/docs/team#choose-where-to-run). Use `npx tinydept team` for a separate multi-factory dashboard. It leaves existing project histories in place.
+**Several workflows for one project?** Open **All factories → New factory**. Keep your engineering pipeline and add a read-only documentation review. Each factory has its own queue, Inbox and blueprint. [Describe your workflow](https://tinydept.dev/docs/setup#describe-your-workflow) or [choose a starter](https://tinydept.dev/docs/team#add-a-factory-to-an-existing-project).
+
+**More than one project?** [Compare local, managed VPS and team setups](https://tinydept.dev/docs/team#choose-where-to-run). Use `npx tinydept team` for a separate dashboard across repositories. It leaves existing project histories in place.
 
 **First time?** Use macOS or Linux with Node.js 24+, Git, npm and tar. Install and sign in to a coding CLI in the wizard. Try [one local task with two approvals](https://tinydept.dev/docs/quickstart) without connecting GitHub. Agent calls use your plan.
 
@@ -42,7 +44,7 @@ In a supervised trial on Relay, **10 GitHub issues became 10 draft PRs**. We ran
 
 ## Set up with your agent
 
-Open your project in Claude Code, Codex or another coding agent. Choose one project, an always-on VPS or several factories on the same machine. Copy the matching prompt into chat. Keep sign-in and access keys in your own browser or private terminal.
+Open your project in Claude Code, Codex or another coding agent. Choose a local project, an always-on VPS or several repositories on one machine. Copy the matching prompt into chat. Keep sign-in and access keys in your own browser or private terminal.
 
 <details>
 <summary><strong>On my computer</strong> · Copy the local setup prompt</summary>
@@ -122,7 +124,7 @@ Don't start tasks, enable triggers or publish.
 [Setup prompts and success checks](https://tinydept.dev/docs/agent-setup) · [Agent index](https://tinydept.dev/llms.txt) · [Full guide in plain text](https://tinydept.dev/llms-full.txt)
 
 <details>
-<summary><strong>Several factories on one machine</strong> · Copy the team setup prompt</summary>
+<summary><strong>Several repositories on one machine</strong> · Copy the team setup prompt</summary>
 
 ```text
 Help me start a Tiny Dept. team dashboard on this machine.

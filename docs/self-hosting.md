@@ -6,7 +6,9 @@ Set up Tiny Dept. **on the server, inside a new Git checkout**. Choose native ag
 
 [Copy the VPS setup prompt](agent-setup.md#vps-setup) to have an agent install the service, set up the connection and approve your browser. Use a trusted agent and server. Anyone with the deployment account’s SSH access can administer the service.
 
-**Several repos?** A managed service runs one checkout. Use Docker here to share that project and [delegate reviews](review.md#delegate-a-review). For one view across several factories, compare the [standalone team dashboard](team.md#choose-where-to-run). It uses separate storage and does not collect running VPS services.
+**Multiple workflows in this repo?** Use [All factories → New factory](team.md#add-a-factory-to-an-existing-project) on the existing service. Each factory uses the same checkout and server accounts. Choose Docker to share that project and [delegate reviews](review.md#delegate-a-review).
+
+**Several repos?** Compare the [standalone team dashboard](team.md#choose-where-to-run). It uses separate storage and does not collect running VPS services.
 
 ## Prepare the server
 

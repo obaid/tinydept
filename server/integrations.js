@@ -75,7 +75,7 @@ export function integrations({
     writing = new WeakSet(),
     locks = new Set()
   let stopped = false
-  const current = (f, a) => !stopped && f.automations.includes(a) && a.enabled
+  const current = (f, a) => !stopped && !f.factoryState && f.automations.includes(a) && a.enabled
   const settings = (f, kind) => f.integrations?.[kind]
   async function credentials(f, kind) {
     const link = settings(f, kind)
@@ -523,6 +523,7 @@ export function integrations({
   }
   return {
     tick,
+    pause: closeSocket,
     busy: (f) =>
       threads.busy(f) || f.automations.some((a) => active.has(a)) || f.runs.some((r) => writing.has(r)),
     connect,

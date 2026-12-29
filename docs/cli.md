@@ -31,7 +31,18 @@ Use `--no-open` to print the address without opening a browser. A new server nor
 
 ## Run several factories
 
-Follow the [team walkthrough](team.md) or [copy a setup prompt](agent-setup.md#team-setup). Use the team server to manage multiple repositories or different pipelines for the same repository. Start from a trusted directory on the machine that holds those repositories.
+For one checkout, use [All factories → New factory](team.md#add-a-factory-to-an-existing-project) in your existing dashboard. The original factory stays the default. Use `--factory` with a name or stable ID for a different target. Each factory has its own run numbers.
+
+```sh
+npx tinydept status
+npx tinydept status --factory "Documentation"
+npx tinydept logs 1 --factory "Documentation"
+npx tinydept run --factory "Documentation" "Check the setup guide for missing steps."
+```
+
+The last command queues a real task. An MCP client can use `npx tinydept mcp --factory "Documentation"`. Prefer the ID from **Settings** for a connection that should survive a rename.
+
+Follow the [team walkthrough](team.md) or [copy a setup prompt](agent-setup.md#team-setup). Use the standalone team server for multiple repositories and workspaces. Start from a trusted directory on the machine that holds those repositories.
 
 ```sh
 npx tinydept team

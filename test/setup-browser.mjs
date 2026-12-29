@@ -364,6 +364,56 @@ async function verifySetup(custom) {
         assert.equal(started.stage, 'Review')
         assert.ok(started.hasPatch && started.worktree !== review.worktree)
         console.log('Passed review-only agent MCP proposal, Inbox approval and downstream review gate')
+
+        await button('All factories').click()
+        await button('New factory').click()
+        await page.getByLabel('Factory name').fill('Documentation')
+        await button('Describe your workflow').click()
+        await page.route('**/api/blueprint/draft', (route) =>
+          route.fulfill({
+            json: {
+              agents: [
+                {
+                  stage: 'Review docs',
+                  name: 'Piper',
+                  instructions: 'Read the README and summarize setup gaps.',
+                  write: false,
+                  gate: true,
+                  reviewer: true,
+                },
+              ],
+              context: 'Read only.',
+              pending: ['Connect the issue tracker.'],
+            },
+          }),
+        )
+        await page.getByLabel('How does your team work?').fill('Review our docs. Wait for my approval.')
+        await button('Draft blueprint').click()
+        await page.getByText('Connect the issue tracker.').waitFor()
+        assert.equal((await get('factories')).list.length, 1)
+        await dialog.getByLabel('Agent', { exact: true }).fill('River')
+        await button('Approve and create factory').click()
+        await button('Switch factory · Documentation').click()
+        const sibling = (await get('factories')).list.find((f) => f.name === 'Documentation')
+        assert.equal(new URL(page.url()).searchParams.get('factory'), sibling.id)
+        assert.equal((await get(sibling.id)).config.agents[0].name, 'River')
+        await button('All factories').click()
+        const card = page.getByRole('article', { name: 'Documentation', exact: true })
+        const manage = async (state, action) => {
+          await card.getByRole('button', { name: 'Manage' }).click()
+          await page.getByLabel('Factory status', { exact: true }).selectOption(state)
+          await button(action).click()
+        }
+        await manage('paused', 'Pause factory')
+        await card.getByText('paused', { exact: true }).waitFor()
+        await manage('archived', 'Archive factory')
+        await page.getByRole('button', { name: /Show archived/ }).click()
+        await manage('active', 'Resume factory')
+        await card.getByText('active', { exact: true }).waitFor()
+        await page.goto(url + '/runs')
+        await button('Switch factory · Paper Mill').waitFor()
+        assert.equal((await get(factory)).runs.length, 2)
+        console.log('Passed project factory draft approval, switching, pause, archive and restore')
       }
       await page.close()
     }

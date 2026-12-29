@@ -1200,6 +1200,74 @@ dialog a {
   }
 }
 
+.workflowExample {
+  border-top: 1px solid #ffffff38;
+  margin-top: clamp(36px, 5vw, 72px);
+  padding-top: clamp(38px, 5vw, 72px);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(28px, 6vw, 80px);
+  align-items: center;
+}
+.workflowExample h2 {
+  font-size: clamp(46px, 5vw, 76px);
+  line-height: 0.95;
+  max-width: 13ch;
+}
+.workflowExample p {
+  font-size: clamp(16px, 1.22vw, 19px);
+  line-height: 1.55;
+  margin-block: 18px 12px;
+  color: #e2e1df;
+}
+.workflowNote {
+  background: #131a2d;
+  border: 1px solid #ffffff42;
+  box-shadow: 0 5px #090f208a;
+  padding: clamp(18px, 2.4vw, 32px);
+  border-radius: 12px;
+}
+.workflowNote strong,
+.workflowNote > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.workflowNote p {
+  color: var(--mint);
+  font:
+    500 clamp(14px, 1.1vw, 17px)/1.6 Mono,
+    monospace;
+  margin-bottom: 24px;
+}
+.workflowNote > div {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  border-top: 1px dashed #ffffff42;
+  padding-top: 18px;
+  font-size: 15px;
+}
+.workflowNote > div > button {
+  border-radius: 6px;
+  padding: 11px 16px;
+  background: var(--mint);
+  color: var(--ink);
+  font-weight: 650;
+}
+.workflowNote > div > button:hover {
+  background: var(--paper);
+}
+.workflowNote a {
+  color: var(--paper);
+}
+@media (max-width: 820px) {
+  .workflowExample {
+    grid-template-columns: 1fr;
+  }
+  .workflowExample h2 {
+    max-width: none;
+  }
+}
 .fieldTest {
   background:
     radial-gradient(#8c7c4f28 1px, transparent 1.3px) 0 0/6px 6px,

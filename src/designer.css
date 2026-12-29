@@ -1,0 +1,50 @@
+.designer {
+  display: grid;
+  min-width: 0;
+  gap: 13px;
+  overflow-wrap: anywhere;
+}
+.designer > :is(p, small) {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0;
+}
+.designer input[hidden] {
+  display: none;
+}
+.designer ul {
+  padding-left: 20px;
+  margin: 6px 0 0;
+}
+.draftAgent {
+  border: 1px solid var(--edge);
+  background: var(--control);
+  border-radius: 9px;
+  padding: 12px;
+}
+.draftAgent summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.draftAgent summary small {
+  display: block;
+  margin-top: 4px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.draftAgent .designer {
+  margin-top: 14px;
+}
+.setupFields .designer > :is(p, small) {
+  font-size: inherit;
+}
+.setupFields .designer textarea {
+  font: inherit;
+  line-height: 1.45;
+}
+.designer .flex {
+  flex-wrap: wrap;
+}
+.designer button {
+  white-space: normal;
+}

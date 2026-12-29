@@ -74,3 +74,56 @@
     monospace;
   margin: 6px 0 0;
 }
+.factoryState {
+  text-transform: uppercase;
+  font:
+    600 11px ui-monospace,
+    monospace;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.factoryState.active {
+  color: var(--lime);
+}
+.factoryState.paused {
+  color: var(--orange);
+}
+.factoryGrid .factoryRoute {
+  color: var(--soft);
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.factoryGrid .factoryRoute:hover {
+  color: var(--lime);
+}
+.manageFactory,
+.manageFactory label {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.manageFactory small {
+  line-height: 1.5;
+}
+.factoryHeading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+.factoryHeading .link {
+  min-height: 28px;
+}
+.factoryMeta {
+  color: var(--muted);
+}
+.factoryGrid .factoryRoute {
+  display: block;
+  min-height: 40px;
+}
+.factoryRoute svg {
+  vertical-align: middle;
+}

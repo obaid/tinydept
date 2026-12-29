@@ -7,6 +7,7 @@ Use this guide for a project started with `npx tinydept`. For the standalone ser
 | Location | Contents |
 | --- | --- |
 | `.tinydept/factory.yaml` | Shared blueprint, agent prompts, skill text, delivery settings and tool bindings. Review it like code before sharing. |
+| `.tinydept/factories/<id>.yaml` | Separate definitions for additional factories in this installation. The database records which ones are active, paused or archived. A fresh clone does not automatically activate extra YAML files. |
 | `.tinydept/.gitignore` | The `/.local/` rule keeps local data out of new Git commits. |
 | `.tinydept/.local/` | Private SQLite state, approvals, project memory, rule versions, review assignments, jobs, logs, attachments, evidence and connection state. |
 | `~/.codex/worktrees/factory-…/` | Detached run checkouts. Even Claude Code runs use this location. Temporary stage checkouts can disappear when stages finish. |
@@ -26,6 +27,10 @@ Never share the database, private state, provider credentials or raw logs. Befor
 If a teammate has already moved the shared blueprint in Git and only `.factory/.local/` remains, Tiny Dept. moves that local database and its files alongside the new blueprint when there is no new local state. It leaves a `.factory` link so older paths keep working.
 
 If both locations contain project data and the launcher reports a conflict, stop all dashboards and make a private backup of **both real directories**. Check the blueprint and history you intend to use. Move the other directory outside the repository, keep it as a backup, then start Tiny Dept. again. Never overwrite one database with the other or combine SQLite files by hand. If the two directories have different histories you need to retain, keep each in a separate checkout.
+
+## Recover an additional factory
+
+Keep the full `.tinydept/` backup together. If an additional factory’s YAML is missing or invalid, that factory pauses and the others remain available. Restore the indicated file, restart Tiny Dept. and choose **All factories → Manage → Active → Resume factory**. Do not rename the file when you rename a factory. To rename, use **Manage**.
 
 ## Back up and restore
 

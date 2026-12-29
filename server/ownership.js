@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { groups } from '../src/groups.js'
 import { nativeServer } from './deployment.js'
 import { today } from '../src/attention.js'
 import { event } from './github.js'
@@ -45,6 +46,14 @@ export function portfolio(db, list, actor) {
       id: f.id,
       name: f.name,
       workspace: f.workspace,
+      version: f.version || 0,
+      state: f.factoryState || 'active',
+      definitionError: f.definitionError,
+      stages: f.config
+        ? groups({ config: f.config }).map((indices) =>
+            indices.map((i) => f.config.agents[i].stage).join(' + '),
+          )
+        : [],
       reviewer: routing(db, f.workspace, f.reviewOwner, actor)?.name,
       working: overview.working.length,
       decisions: overview.decisions.length,

@@ -22,6 +22,7 @@ import { api, useApp, Select, Toggle } from './common'
 import { LaunchScreen, TerminalArt, useEffects } from './SetupTerminal'
 import { rememberBuilder } from './BuildGuide'
 import SetupTeam, { teamIssue } from './SetupTeam'
+import { Designer, DraftNotes } from './Designer'
 import { blueprints } from './blueprints'
 import './setup.css'
 
@@ -134,6 +135,9 @@ export default function Setup({ launch, setLaunch, offline }) {
   const { root, f, perform, change, busy, open, notify, refresh } = useApp()
   const p = root.project
   const w = root.workspaces.find((w) => w.id === 'default')
+  const [designing, design] = useState(false)
+  const [draft, setDraft] = useState(null)
+  const [generating, wait] = useState(false)
   const [step, setStep] = useState(0)
   const [teams, setTeams] = useState(() => {
     const minimal = root.starters.find((t) => t.id === 'minimal')
@@ -200,14 +204,17 @@ export default function Setup({ launch, setLaunch, offline }) {
     </label>
   )
   const shared = p.shared
-  const team = teams[data.template]
-  const updateTeam = (agents) => setTeams((old) => ({ ...old, [data.template]: agents }))
+  const team = draft?.agents || teams[data.template]
+  const updateTeam = (agents) =>
+    draft ? setDraft({ ...draft, agents }) : setTeams((old) => ({ ...old, [data.template]: agents }))
   const custom = data.template === 'minimal' || !!team
   const steps = team ? customSteps : standardSteps
   const current = steps[step]
   const destination = custom ? 'Blueprint' : 'Overview'
   const disabled =
     busy ||
+    generating ||
+    (step === 2 && designing && !draft) ||
     starting ||
     !data.name.trim() ||
     (!p.head && !data.initialize) ||
@@ -220,9 +227,19 @@ export default function Setup({ launch, setLaunch, offline }) {
     if (custom) import('./controls').catch(() => {})
     window.scrollTo(0, 0)
     try {
-      const result = await api('project/setup', custom ? { ...data, skills: [], agents: team } : data)
+      const result = await api(
+        'project/setup',
+        custom
+          ? {
+              ...data,
+              skills: [],
+              agents: team,
+              ...(draft ? { context: draft.context, designed: true, approved: true } : {}),
+            }
+          : data,
+      )
       setLaunch('opening')
-      if (data.template === 'minimal') rememberBuilder(result.id, data.reviewCli || data.cli)
+      if (!draft && data.template === 'minimal') rememberBuilder(result.id, data.reviewCli || data.cli)
       change(result.id, '', destination)
     } catch (error) {
       setLaunch('')
@@ -426,7 +443,35 @@ export default function Setup({ launch, setLaunch, offline }) {
                   )}
                   {step === 2 && (
                     <>
-                      {!shared && (
+                      {!shared && root.actor.owner && !designing && (
+                        <button type="button" className="btn" onClick={() => design(true)}>
+                          Describe your workflow <ArrowRight />
+                        </button>
+                      )}
+                      {designing && !draft && (
+                        <Designer
+                          provider={data.cli}
+                          workspace={w.id}
+                          onBusy={wait}
+                          onCancel={() => design(false)}
+                          onDraft={(plan) => {
+                            update('template', 'minimal')
+                            setDraft(plan)
+                          }}
+                        />
+                      )}
+                      {draft && (
+                        <button
+                          className="btn"
+                          onClick={() => {
+                            design(false)
+                            setDraft(null)
+                          }}
+                        >
+                          Discard draft and use a starter
+                        </button>
+                      )}
+                      {!shared && !designing && (
                         <div className="setupChoices" role="group" aria-label="Pipeline templates">
                           {root.starters.map((t) => (
                             <button
@@ -444,16 +489,23 @@ export default function Setup({ launch, setLaunch, offline }) {
                           ))}
                         </div>
                       )}
-                      <PipelinePreview
-                        pipeline={shared || root.starters.find((t) => t.id === data.template)}
-                        agents={team}
-                        spec={data.spec}
-                        review={data.review}
-                      />
+                      {(!designing || draft) && (
+                        <PipelinePreview
+                          pipeline={
+                            draft
+                              ? { name: 'Proposed blueprint' }
+                              : shared || root.starters.find((t) => t.id === data.template)
+                          }
+                          agents={team}
+                          spec={data.spec}
+                          review={data.review}
+                        />
+                      )}
                     </>
                   )}
                   {step === 3 && team && (
                     <>
+                      {draft && <DraftNotes draft={draft} update={setDraft} />}
                       <SetupTeam
                         agents={team}
                         update={updateTeam}
@@ -588,7 +640,11 @@ export default function Setup({ launch, setLaunch, offline }) {
                 </div>
                 <footer>
                   {step > 0 ? (
-                    <button className="btn" disabled={busy || starting} onClick={() => goto(step - 1)}>
+                    <button
+                      className="btn"
+                      disabled={busy || starting || generating}
+                      onClick={() => goto(step - 1)}
+                    >
                       <ArrowLeft /> Back
                     </button>
                   ) : null}
@@ -608,11 +664,15 @@ export default function Setup({ launch, setLaunch, offline }) {
                     {starting
                       ? 'Starting…'
                       : step === 4
-                        ? custom
-                          ? 'Start in Blueprint'
-                          : 'Start factory'
+                        ? draft
+                          ? 'Approve and start factory'
+                          : custom
+                            ? 'Start in Blueprint'
+                            : 'Start factory'
                         : step === 2 && team
-                          ? 'Build team'
+                          ? draft
+                            ? 'Review draft'
+                            : 'Build team'
                           : 'Continue'}{' '}
                     {step === 4 ? <Power /> : <ArrowRight />}
                   </button>

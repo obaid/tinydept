@@ -124,7 +124,7 @@ export function issuePoller({
   const active = new Map()
   const controller = new AbortController()
   const current = (f, a) =>
-    !controller.signal.aborted && f.automations.includes(a) && polling(a) && a.enabled
+    !controller.signal.aborted && !f.factoryState && f.automations.includes(a) && polling(a) && a.enabled
 
   async function check(f, a) {
     const start = Date.now()

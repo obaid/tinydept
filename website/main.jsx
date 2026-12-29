@@ -23,12 +23,17 @@ import {
 import AgentAvatar from '../src/AgentAvatar'
 import GuideScreen from '../src/GuideScreen'
 import agentSetup from '../docs/agent-setup.md?raw'
+import setupGuide from '../docs/setup.md?raw'
 import { setupPrompts } from '../src/guideContent.js'
 import CopyText from '../src/CopyText'
 import { office } from './office.js'
 import './site.css'
 
 const prompts = setupPrompts(agentSetup)
+const workflow = setupGuide
+  .split('## Try a read-only documentation factory')[1]
+  .split('```text\n')[1]
+  .split('\n```')[0]
 
 function AgentSetup() {
   const [target, setTarget] = useState('local')
@@ -62,7 +67,7 @@ function AgentSetup() {
         {local
           ? 'Run one project on this computer. Sign in privately while your agent waits.'
           : target === 'team'
-            ? 'Run several factories in a separate dashboard. Existing project histories stay in their original folders.'
+            ? 'Use a separate dashboard for multiple repositories. Existing project histories stay in their original folders.'
             : 'Your agent installs the service. Share only your browser’s pairing code, then set your passphrase privately.'}
       </p>
       <a href={'/docs/agent-setup#' + target + '-setup'}>
@@ -167,8 +172,8 @@ const tabs = [
     label: 'All factories',
     name: 'factories',
     agent: 'Comet',
-    heading: 'What about the docs?',
-    text: 'Give Relay and its docs separate pipelines on one team server. See both queues together, then jump straight to the decisions waiting for you in either factory.',
+    heading: 'Can the docs team work in parallel?',
+    text: 'Yes. Give code changes and docs reviews their own factories in Relay. See both queues in All factories and open For you to review a report.',
     alt: 'The team dashboard shows Relay and Relay docs with separate queues, decisions and default reviewers.',
     link: 'Run multiple factories',
     href: '/docs/team',
@@ -716,6 +721,34 @@ function App() {
               <GuideScreen key={tab} name={tabs[tab].name} alt={tabs[tab].alt} />
             </button>
           </div>
+          <section className="workflowExample" aria-labelledby="workflow-heading">
+            <div>
+              <small>BLUEPRINT DESIGNER &nbsp; / &nbsp; RELAY EXAMPLE</small>
+              <h2 id="workflow-heading">
+                One repo. Two factories<span>.</span>
+              </h2>
+              <p>
+                Keep your engineering pipeline. Give docs their own agents, queue and Inbox. Open{' '}
+                <b>All factories → New factory</b> and choose <b>Describe your workflow</b>. Paste the
+                example or use a voice note where available, then review the draft.
+              </p>
+              <a href="/docs/team#add-a-factory-to-an-existing-project">
+                Add a second factory <ArrowRight weight="bold" />
+              </a>
+            </div>
+            <div className="workflowNote">
+              <strong>
+                <AgentAvatar name="Quill" size={34} /> Describe your workflow
+              </strong>
+              <p>{workflow}</p>
+              <div>
+                <CopyText text={workflow} label="Copy example" />
+                <a href="/docs/setup#try-a-read-only-documentation-factory">
+                  Try it step by step <ArrowUpRight />
+                </a>
+              </div>
+            </div>
+          </section>
         </div>
       </section>
       <section className="fieldTest" aria-labelledby="field-heading">
@@ -791,15 +824,16 @@ function App() {
           <a href="/docs/self-hosting">
             <HardDrives />
             <span>
-              <strong>On a Linux VPS</strong>Keep one project running when your laptop is closed.
+              <strong>On a Linux VPS</strong>Keep all your project’s factories running when your laptop
+              is closed.
             </span>
             <ArrowUpRight />
           </a>
           <a href="/docs/team">
             <Stack />
             <span>
-              <strong>Across projects</strong>Use <code>npx tinydept team</code> for a separate dashboard
-              with several factories.
+              <strong>Across projects</strong>Use <code>npx tinydept team</code> for one dashboard across
+              repositories.
             </span>
             <ArrowUpRight />
           </a>
@@ -868,6 +902,7 @@ function App() {
                 <p>
                   Open a terminal in a Git repo with a commit. Use macOS or Linux with Node.js 24+, npm,
                   Git and tar. The setup wizard can install Claude Code, Codex and GitHub CLI for you.
+                  Choose a starter or describe how your team works, then review the blueprint.
                 </p>
                 <code>{__CLI__}</code>
                 <a href="/docs/agent-setup">

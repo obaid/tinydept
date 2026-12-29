@@ -100,7 +100,7 @@ export async function runnerStatus(force = false, profile) {
   statuses.set(profile, { promise, until: Date.now() + 30000 })
   return promise
 }
-export async function command(cli, model, write, profile, bridge) {
+export async function command(cli, model, write, profile, bridge, designing = false) {
   const status = await probe(cli, profile)
   if (!status.ready) {
     statuses.delete(profile)
@@ -121,6 +121,9 @@ export async function command(cli, model, write, profile, bridge) {
           'exec',
           '--ignore-user-config',
           '--ephemeral',
+          ...(designing
+            ? ['--skip-git-repo-check', '--disable', 'shell_tool', '--disable', 'unified_exec']
+            : []),
           '--json',
           '--sandbox',
           profile ? 'danger-full-access' : write ? 'workspace-write' : 'read-only',
@@ -160,9 +163,13 @@ export async function command(cli, model, write, profile, bridge) {
           '--permission-mode',
           'dontAsk',
           '--tools',
-          tools,
-          '--allowedTools',
-          [tools, ...(bridge?.names || []).map((n) => 'mcp__foundry__' + n)].join(','),
+          designing ? '' : tools,
+          ...(designing
+            ? []
+            : [
+                '--allowedTools',
+                [tools, ...(bridge?.names || []).map((n) => 'mcp__foundry__' + n)].join(','),
+              ]),
           ...choice,
         ]
   if (profile) return { exe: cli, args, account: status.account }

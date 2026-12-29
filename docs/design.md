@@ -2,6 +2,8 @@
 
 Start with a change your team shipped recently. Write down who clarified it, what evidence reviewers needed and where work came back for revision. Keep the steps that affected a decision. A one-person project and a product team can use different loops.
 
+**Want a first draft?** At setup, choose [Describe your workflow](setup.md#describe-your-workflow). To try a different process alongside your current one, [add a factory](team.md#add-a-factory-to-an-existing-project). Check the proposed stages, who can edit files and where work stops for your approval. You can adjust the saved pipeline in **Blueprint**.
+
 ## Build the smallest useful loop
 
 [Read the starter blueprint](https://tinydept.dev/examples/factory-loop.yaml) or open **Blueprint → Definition** in your factory.

@@ -89,6 +89,7 @@ async function main() {
   } = parseArgs({
     allowPositionals: true,
     options: {
+      factory: { type: 'string' },
       follow: { type: 'boolean', short: 'f' },
       'no-open': { type: 'boolean' },
       port: { type: 'string' },
@@ -122,7 +123,7 @@ async function main() {
   npx tinydept deploy list | status | logs | stop | start | restart | reset-owner
   npx tinydept doctor
   npx tinydept mcp                Project MCP server over stdio
-  npx tinydept status
+  npx tinydept status [--factory <name-or-id>]
   npx tinydept run "Describe a task"
   npx tinydept logs [run number] [--follow]
   npx tinydept worktrees
@@ -132,6 +133,7 @@ async function main() {
 Start from a trusted folder. Uses .tinydept/factory.yaml and private .tinydept/.local/.
 Starting a stopped legacy project moves .factory to .tinydept and keeps a compatibility link.
 Linked worktrees use the main checkout's existing factory and run history.
+Use --factory <name-or-id> with run, status, logs or mcp. Defaults to the original factory.
 Keep the dashboard running for run, status, logs and mcp. Ctrl+C stops the server.
 Agent setup: https://tinydept.dev/docs/agent-setup · Plain text: https://tinydept.dev/llms.txt`)
   if (command === 'build-worker') {
@@ -302,18 +304,28 @@ Agent setup: https://tinydept.dev/docs/agent-setup · Plain text: https://tinyde
   }
   if (action) {
     if (!address) throw Error('Start npx tinydept in this folder first.')
+    const { list, project } = await request('factories')
+    if (!list.length) throw Error('Finish setup in ' + address)
+    const key = opts.factory
+    if (key !== undefined && !project?.primaryId)
+      throw Error('Restart Tiny Dept. with 0.13.0 or later before selecting a factory.')
+    const chosen =
+      key === undefined
+        ? list[0]
+        : list.find((f) => f.id === key) ||
+          list.find((f) => f.name.toLowerCase() === key.trim().toLowerCase())
+    if (!chosen) throw Error('Unknown factory. Choose ' + list.map((f) => f.name).join(', ') + '.')
+    const { id } = chosen
     if (command === 'mcp') {
       const { serveProject } = await import('../server/factory-stdio.js')
-      return serveProject(request, identity.id)
+      return serveProject(request, identity.id, key === undefined ? undefined : id)
     }
-    const { list } = await request('factories')
-    if (!list.length) throw Error('Finish setup in ' + address)
-    const { id } = list[0],
-      f = await request(id)
+    const scope = chosen === list[0] ? '' : '?factory=' + id
+    const f = await request(id)
     if (command === 'run') {
       if (!words.join(' ').trim()) throw Error('Provide a task in quotes.')
       const run = await request(id + '/runs', { prompt: words.join(' '), requestId: randomUUID() })
-      console.log('Queued ' + run.id + ' · ' + address + '/runs/' + run.id)
+      console.log('Queued ' + run.id + ' · ' + address + '/runs/' + run.id + scope)
     } else if (command === 'logs') {
       const r = words.length ? f.runs.find((r) => String(r.number) === words[0]) : f.runs[0]
       if (!r) throw Error('No matching run.')
@@ -332,7 +344,12 @@ Agent setup: https://tinydept.dev/docs/agent-setup · Plain text: https://tinyde
         await new Promise((done) => setTimeout(done, 1200))
       } while (true)
     } else {
-      console.log(f.name + ' · ' + address)
+      console.log(f.name + ' · ' + address + scope)
+      if (list.length > 1)
+        console.log(
+          'Factories · ' +
+            list.map((item) => item.name + (item.id === id ? ' (selected)' : '')).join(' · '),
+        )
       if (!f.runs.length) console.log('No runs yet.')
       for (const r of f.runs.slice(0, 15))
         console.log(

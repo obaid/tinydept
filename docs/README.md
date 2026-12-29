@@ -55,6 +55,7 @@ If every spec needs the same clarification, improve the task template. If the sa
 - **Connecting GitHub, Linear, Jira or Slack?** [Connect your tools](integrations.md).
 - **Want tasks to arrive automatically?** [Set up a webhook, schedule or polling rule](automations.md).
 - **Organizing a backlog?** [Connect dependent tickets](dependencies.md) and [design a team pipeline](design.md).
+- **Different workflows for the same repo?** [Add a second factory](team.md#add-a-factory-to-an-existing-project) and [draft a blueprint](setup.md#describe-your-workflow) from a description.
 - **Managing several projects?** [Open a team dashboard](team.md) or [keep one project running on a VPS](self-hosting.md).
 - **In a terminal?** [Check commands and flags](cli.md).
 - **Moving or retiring a project?** [Manage project data and backups](maintenance.md).

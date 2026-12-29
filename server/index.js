@@ -22,6 +22,8 @@ import {
   stopBlockedClock,
 } from './blockers.js'
 import { pending, answer, ask, finishDiscussion } from './inbox.js'
+import { voiceNotes } from './voice-note.js'
+import { blueprintDrafts, plannedConfig } from './blueprint-draft.js'
 import { projectMode } from './project.js'
 import { initFolder, legacy } from './project-folder.js'
 import { join } from 'node:path'
@@ -94,7 +96,12 @@ const requireItem = (item) => {
   if (!item) throw Error('Item unavailable')
   return item
 }
+function requireEnabled(f) {
+  if (f.factoryState)
+    throw Error('This factory is ' + f.factoryState + '. Resume it from All factories first.')
+}
 function enqueue(f, input, source = 'Manual', trial) {
+  requireEnabled(f)
   if (f.runs.filter((r) => ['Queued', 'Blocked'].includes(r.status)).length >= 50)
     throw Error('Queue full')
   const { prompt, skipSpec } = task.parse(input)
@@ -170,6 +177,7 @@ const services = integrations({ save, enqueue, runAction, patchHash })
 const githubPolls = issuePoller({ enqueue, save, credentials: services.credentials, record, attribute })
 function tick() {
   for (const f of factories) {
+    if (f.factoryState) continue
     if (project) services.tick(f)
     for (const a of f.automations) {
       if (project && polling(a)) githubPolls.tick(f, a)
@@ -251,7 +259,7 @@ app.post('/api/hooks/:id', (req, res) => {
     const a = f.automations.find(
       (a) => a.id === req.params.id && a.enabled && !linked(a) && a.kind !== 'Schedule',
     )
-    if (!a) continue
+    if (!a || f.factoryState) continue
     const e = eventFor(a, req)
     if (!e) break
     if (e.challenge) return res.json({ challenge: e.challenge })
@@ -306,15 +314,21 @@ if (project) {
       req.body.instance !== process.env.FOUNDRY_INSTANCE
     )
       return res.sendStatus(403)
-    const tools = db.projectTools(requireItem(factories[0]))
+    const target =
+      req.body.factory === undefined
+        ? project.primary()
+        : factories.find((f) => f.id === req.body.factory)
+    const tools = db.projectTools(requireItem(target))
     if (req.body.list === true) return res.json({ tools: tools.list() })
     if (Buffer.byteLength(req.rawBody) > 8192) throw Error('Tool input too large.')
     res.json(tools.call(req.body.name, req.body.args))
   })
-  app.post(['/api/factories', '/api/workspaces'], (req, res) =>
+  app.post('/api/workspaces', (req, res) =>
     res.status(400).json({ error: 'Start Tiny Dept. in another folder for a separate project.' }),
   )
 }
+voiceNotes(app)
+blueprintDrafts(app, db)
 workspaceRoutes(app, db, home)
 const cancelSignIns = signInRoutes(app, project)
 app.param('fid', (req, res, next, id) => {
@@ -415,7 +429,13 @@ app.get('/api/factories', async (req, res) => {
       defaultLoop: w.defaultLoop || 'loop',
       loops: savedLoops(w.id).map(loopPreview),
     })),
-    list: list.map(({ name, id, workspace, repo }) => ({ name, id, workspace, repo })),
+    list: list.map(({ name, id, workspace, repo, factoryState }) => ({
+      name,
+      id,
+      workspace,
+      repo,
+      factoryState,
+    })),
   })
 })
 app.post('/api/factories', async (req, res) => {
@@ -423,7 +443,16 @@ app.post('/api/factories', async (req, res) => {
   const workspace = req.body.workspace || 'default'
   if (!workspaceList(db, req.actor).some((w) => w.id === workspace))
     return res.status(403).json({ error: 'Workspace unavailable.' })
-  const path = nonempty.parse(req.body.repo)
+  if (
+    project &&
+    (!req.actor.owner ||
+      !project.primary() ||
+      req.body.project !== true ||
+      workspace !== 'default' ||
+      (req.body.repo !== undefined && req.body.repo !== project.root))
+  )
+    throw Error('Add factories from this project as the owner. Other checkouts need a separate project.')
+  const path = project ? project.root : nonempty.parse(req.body.repo)
   if (!req.actor.owner && !factories.some((f) => f.workspace === workspace && f.repo === path))
     return res.status(403).json({ error: 'The runner owner must connect this repository first.' })
   const info = await inspect(path)
@@ -431,19 +460,63 @@ app.post('/api/factories', async (req, res) => {
   const template =
     nonempty.optional().parse(req.body.template) ?? db.resources.get(workspace).defaultLoop ?? 'loop'
   const saved = templateFor(workspace, template)
+  if (req.body.agents !== undefined && (!req.actor.owner || template !== 'minimal'))
+    throw Error('Choose a custom pipeline as the owner.')
   const f = {
     id: randomUUID(),
     name,
     ...info,
     workspace,
     sequence: 0,
-    config: saved ? config.parse(saved.config) : defaults(cli.optional().parse(req.body.cli), template),
+    config:
+      req.body.agents !== undefined
+        ? plannedConfig(req.body)
+        : saved
+          ? config.parse(saved.config)
+          : defaults(cli.optional().parse(req.body.cli), template),
     runs: [],
     automations: [],
   }
-  factories.push(f)
+  project?.add(f)
   save(f)
+  factories.push(f)
   res.json({ id: f.id })
+})
+app.post('/api/:fid/manage', (req, res) => {
+  const f = req.f
+  if (!req.actor.owner || req.actor.control) return res.sendStatus(403)
+  const { name, state, version } = z
+    .object({
+      name: nonempty.max(42),
+      state: z.enum(['active', 'paused', 'archived']),
+      version: z.number().int(),
+    })
+    .strict()
+    .parse(req.body)
+  if (f.definitionError) throw Error(f.definitionError)
+  if (version !== (f.version || 0))
+    throw Error('Factory changed. Reopen Manage to review the latest settings.')
+  if (state === 'archived') {
+    if (project?.primary() === f) throw Error('The original project factory can be paused.')
+    if (
+      f.runs.some(
+        (r) =>
+          active(r.id) ||
+          r.asking ||
+          r.shipping ||
+          hasReview(r) ||
+          ['Queued', 'Blocked', 'Running', 'Waiting'].includes(r.status),
+      )
+    )
+      throw Error('Finish or cancel outstanding runs before archiving.')
+  }
+  if (f.name !== name) project?.update(f, name, f.config)
+  f.name = name
+  f.factoryState = state === 'active' ? undefined : state
+  if (f.factoryState) services.pause(f)
+  f.version = version + 1
+  save(f)
+  res.json({ ok: true })
 })
 app.get('/api/:fid/office', office.read)
 app.get('/api/:fid/runs/:rid/desk/:step', (req, res) => {
@@ -542,7 +615,7 @@ app.put('/api/:fid/config', (req, res) => {
   let applyPreviews
   if (req.body.nativePreview !== undefined) {
     if (!project || !req.actor.owner || localControl(req)) return res.sendStatus(403)
-    if (previewBusy() || f.runs.some((r) => active(r.id)))
+    if (previewBusy() || factories.some((factory) => factory.runs.some((r) => active(r.id))))
       throw Error('Finish running checks and stop previews before changing native execution.')
     applyPreviews = preparePreviewSettings(req.body.nativePreview, req.actor)
   }
@@ -685,6 +758,7 @@ app.post('/api/:fid/automations', async (req, res) => {
 app.post('/api/:fid/automations/:aid/check', async (req, res) => {
   if (!project || !req.actor.owner) return res.sendStatus(403)
   const a = requireItem(req.f.automations.find((a) => a.id === req.params.aid && linked(a)))
+  requireEnabled(req.f)
   res.json(await (polling(a) ? githubPolls : services).poll(req.f, a))
 })
 app.post('/api/:fid/automations/:aid/token', (req, res) => {
@@ -804,6 +878,7 @@ app.post('/api/:fid/runs/:rid', async (req, res) => {
 async function runAction(f, r, actor, body, guard = () => {}) {
   if (hasReview(r)) throw Error('End the live walkthrough before changing this run.')
   const { action, feedback } = body
+  if (!['cancel', 'stop-asking'].includes(action)) requireEnabled(f)
   if (r.reviewOwner && !['ask', 'stop-asking', 'sync-pr'].includes(action)) {
     const route = routing(db, f.workspace, r.reviewOwner, actor)
     if (!route.allowed)

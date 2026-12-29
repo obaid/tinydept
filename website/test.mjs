@@ -256,6 +256,20 @@ try {
       await click('Close')
     }
     assert.equal(destinations.size, stops.length)
+    await click('Copy example')
+    const example = await page.evaluate(() => navigator.clipboard.readText())
+    assert.match(example, /read-only and wait for my approval/)
+    assert.ok(read('docs/setup.md').includes(example))
+    assert.deepEqual(
+      await page
+        .locator('.workflowExample a')
+        .evaluateAll((links) => links.map((a) => a.getAttribute('href'))),
+      [
+        '/docs/team#add-a-factory-to-an-existing-project',
+        '/docs/setup#try-a-read-only-documentation-factory',
+      ],
+    )
+    await fits()
     assert.deepEqual(
       await page
         .locator('.setupLinks a')

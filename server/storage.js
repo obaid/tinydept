@@ -21,11 +21,13 @@ export function storage(home, onSave) {
  DELETE FROM factories WHERE json_extract(data,'$.demo')=1;
  CREATE INDEX IF NOT EXISTS by_factory ON runs(factory);
  COMMIT;`)
-  const put = db.prepare('INSERT OR REPLACE INTO factories(id,data) VALUES(?,?)')
+  const put = db.prepare(
+    'INSERT INTO factories(id,data) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data',
+  )
   const saveRun = db.prepare('INSERT OR REPLACE INTO runs VALUES(?,?,?)')
   const load = db.prepare('SELECT data FROM runs WHERE factory=?')
   const factories = db
-    .prepare('SELECT data FROM factories')
+    .prepare('SELECT data FROM factories ORDER BY rowid')
     .all()
     .map((row) => {
       const f = JSON.parse(row.data)
