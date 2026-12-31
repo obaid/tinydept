@@ -369,9 +369,7 @@ function Settings() {
             <p>
               Agents can read this project’s blueprint, run titles and recent stage events. To connect an
               external MCP client, configure it to run{' '}
-              <code>
-                npx --yes tinydept@0.15.1 mcp{root.list.length > 1 ? ' --factory ' + f.id : ''}
-              </code>{' '}
+              <code>npx --yes tinydept@2.0.0 mcp{root.list.length > 1 ? ' --factory ' + f.id : ''}</code>{' '}
               in this project while the dashboard is running.{' '}
               <a
                 className="link"
@@ -2112,7 +2110,7 @@ function CorrectBrowserStep({ target, submit, disabled }) {
 }
 
 export function Run({ id, full = false }) {
-  const { f, open, perform, busy, notify, root, displayName, activityText, activityAgent, drafts } =
+  const { f, open, go, perform, busy, notify, root, displayName, activityText, activityAgent, drafts } =
     useApp()
   const editorRef = React.useRef(null)
   const [stamp, setStamp] = useState(0)
@@ -2141,6 +2139,8 @@ export function Run({ id, full = false }) {
           R((old) =>
             old?.updated === data.updated &&
             old?.status === 'Waiting' &&
+            old.shiftId === data.shiftId &&
+            old.shiftHold === data.shiftHold &&
             old.asking === data.asking &&
             old.reviewRouting?.fallback === data.reviewRouting?.fallback &&
             old.reviewRouting?.allowed === data.reviewRouting?.allowed &&
@@ -2439,6 +2439,22 @@ export function Run({ id, full = false }) {
           </span>
         </div>
         <h2 className="runTitle">{r.title}</h2>
+        {r.shiftId && (
+          <div className={r.shiftHold ? 'warning' : 'small'}>
+            {r.shiftHold && (
+              <p>
+                <b>On hold · </b>
+                {r.shiftHold}{' '}
+                {root.actor.owner
+                  ? 'Open Manager to take over this run.'
+                  : 'The runner owner can take over this run.'}
+              </p>
+            )}
+            <button className="link" onClick={() => go('Manager', { shift: r.shiftId, run: r.id })}>
+              View shift in Manager <ArrowUpRight />
+            </button>
+          </div>
+        )}
         <div className="flex small runMilestones">
           {deliveryStatus(r) && <strong>{deliveryStatus(r)}</strong>}
           {r.pr && (
@@ -2537,7 +2553,7 @@ export function Run({ id, full = false }) {
           </p>
         )}
       </div>
-      {r.paused && (
+      {r.paused && !r.shiftHold && (
         <section className="panel pad">
           <h3>{r.status === 'Running' ? 'Pausing after this stage' : 'Run paused'}</h3>
           {operator && (
@@ -2547,7 +2563,7 @@ export function Run({ id, full = false }) {
           )}
         </section>
       )}
-      {r.status === 'Queued' && !r.paused && r.recovery && (
+      {r.status === 'Queued' && !r.paused && !r.shiftHold && r.recovery && (
         <section className="panel pad">
           <h3>
             {r.recovery.reason === 'quota'

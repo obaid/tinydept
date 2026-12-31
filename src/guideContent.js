@@ -16,6 +16,7 @@ export const sections = [
       ['integrations', 'Integrations'],
       ['automations', 'Automations'],
       ['review', 'Today and the Inbox'],
+      ['shifts', 'Manager and shifts'],
       ['team', 'Teams and factories'],
       ['verification', 'Browser verification'],
       ['dependencies', 'Dependent tickets'],

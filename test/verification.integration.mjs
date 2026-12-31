@@ -119,7 +119,14 @@ process.exit(0)
 }
 if(p.includes('Plan a live browser walkthrough'))reply({path:'/',mobile:false,steps:'exact Background\\nvisible #open\\nvisible #dlg[open]\\nclick Close\\nvalue #entry = Café\\nexact Background\\nfit'})
 if(p.includes('Report the result of your live browser walkthrough'))reply('Confirmed the dialog opened and closed.')
+if(p.startsWith('You are the read-only Tiny Dept. shift manager.')){
+ const {runs:[r]}=JSON.parse(p.split('\\n').find(line=>line.startsWith('{"goal":')))
+ const recheck=r.actions.includes('recheck')
+ reply({summary:recheck?'Missing close check':'Respect the review gate',priority:r.state==='eligible'?[r.id]:[],proposals:recheck?[{run:r.id,action:'recheck',text:'Cover closing the dialog'}]:[]})
+}
 const task=p.match(/^Task: (.+)$/m)?.[1]
+if(task==='ManagerEvidence'&&p.includes('generate ONE supplemental browser check'))
+ reply({path:'/',mobile:false,steps:'click Open\\nclick Close\\nexact Background'})
 if(p.startsWith('Formatting repair')){
  if(p.includes('What focus target'))reply({factoryQuestions:[{question:'What focus target?'}]})
  reply({factoryPlan:{report:'Repaired',criteria:[{criterion:'Result is clean',check:'Check the result file'}]}})
@@ -131,6 +138,7 @@ if(p.includes('Current stage: Triage.')){
  reply({factoryTriage:{outcome:task,report:'Ready'}})
 }
 if(p.includes('Current stage: Spec.')){
+ if(task==='ManagerEvidence')reply({factoryPlan:{report:'Dialog',criteria:[{criterion:'Open and close',check:'Click both buttons'}],browser:{steps:'click Open\\nexact Inside only'}}})
  if(task==='Browser'||task==='Background'){
   const steps=task==='Browser'?'click-css .wrong\\nexpect Inside only\\nclick Close\\nreload\\nclick-css .wrong\\nexact Inside only':'click Open\\nexpect Background'
   reply({factoryPlan:{report:'Browser',criteria:[{criterion:'Open',check:'Open the dialog'}],browser:{steps}}})
@@ -140,10 +148,12 @@ if(p.includes('Current stage: Spec.')){
 }
 if(p.includes('Current stage: Implement.')){
  const correcting=p.includes('Correct the following verification failures')
- fs.writeFileSync('result',(correcting&&task!=='Blocked')||task==='Browser'||task==='Background'?'clean':'dirty')
+ fs.writeFileSync('result',(correcting&&task!=='Blocked')||task==='Browser'||task==='Background'||task==='ManagerEvidence'?'clean':'dirty')
  reply('Changed result')
 }
 if(p.includes('Current stage: Verify.')||p.includes('Current stage: Accessibility.')){
+ if(task==='ManagerEvidence'&&p.includes('Current stage: Verify.')&&!p.includes('Verify · Supplemental'))
+  reply({factoryReview:{report:'Missing a check',results:[{id:1,status:'unverified',evidence:'Check closing the dialog'}],blockers:[],risks:[]}})
  if(task==='Browser'&&p.includes('click-css #open')&&!p.includes('video and screenshot · Passed'))reply('Parallel reviewer did not see the passing browser report',true)
  reply({factoryReview:{report:'Reviewed',results:p.includes('Current stage: Verify.')?[{id:1,status:'pass',evidence:'inspection'}]:[],blockers:[],risks:[]}})
 }
@@ -238,11 +248,76 @@ reply('Done')
   console.log(
     'PASS selector correction across reload, read-only values, test rerun and shared browser evidence in both reviewers',
   )
+  await checkManagerEvidence(id)
   await checkDashboardPreview(fixed, id)
   await checkTablet(fixed.id, id)
 } finally {
   await stop()
   rmSync(root, { recursive: true, force: true })
+}
+
+async function checkManagerEvidence(id) {
+  const factory = await api(id)
+  factory.config.verification.cycles = 1
+  await api(id + '/config', factory, 200, 'PUT')
+  const shifts = id + '/shifts'
+  const preview = await api(shifts, {
+    action: 'plan',
+    tasks: ['ManagerEvidence'],
+    plan: {
+      mode: 'coordinate',
+      cli: 'claude',
+      goal: 'Collect missing evidence on the existing patch',
+      zone: 'UTC',
+      deadline: Date.now() + 100000,
+      allowEvidence: true,
+      readyLimit: 1,
+      calls: 2,
+    },
+  })
+  assert.equal(preview.assessment.items[0].state, 'eligible')
+  const path = id + '/runs/' + preview.assessment.items[0].id
+  await api(shifts, { action: 'start', id: preview.id })
+  const checked = await until(path, (r) => r.status === 'Waiting' && r.reviews?.length === 2)
+  assert.equal(checked.reviews[0].evidenceOnly, true)
+  assert.equal(checked.review.evidenceOnly, false)
+  assert.deepEqual(checked.review.blockers, [])
+  assert.ok(checked.reviewGate)
+  assert.equal(checked.history.filter((h) => h.step === 2).length, 1)
+  assert.equal(checked.checks.length, 2)
+  assert.ok(checked.checks.every((c) => c.tree === checked.previewTree && c.exit === 0))
+  assert.ok(checked.reviews.every((review) => review.tree === checked.previewTree))
+  assert.equal(checked.expandedTree, checked.previewTree)
+  assert.equal(checked.evidence.length, 3)
+  const extra = checked.evidence.filter((e) => e.stage === 'Verify · Supplemental')
+  assert.equal(extra.length, 1)
+  assert.match(extra[0].plan.steps, /click Close/)
+  assert.ok(checked.evidence.every((e) => !e.error && e.tree === checked.previewTree && e.plan.video))
+  const recording = await fetch(url + path + '/preview/' + extra[0].id + '.webm', {
+    headers: { 'X-Foundry': '1' },
+  })
+  assert.equal(recording.status, 200)
+  const frames = Buffer.from(await recording.arrayBuffer())
+  assert.ok(frames.length > 1000 && frames.subarray(0, 4).toString('hex') === '1a45dfa3')
+  assert.deepEqual(
+    checked.actions.map((a) => a.action),
+    ['recheck'],
+  )
+  const shift = (await until(id, (f) => f.shifts[0].status === 'ended')).shifts[0]
+  assert.equal(shift.callsUsed, 2)
+  assert.equal(shift.journal.filter((j) => j.kind === 'advice' && j.usage?.cli === 'claude').length, 2)
+  assert.equal(shift.assessment.items[0].state, 'ready')
+  assert.equal(
+    shift.journal.filter(
+      (j) => j.kind === 'reserve' && j.action === 'recheck' && j.tree === checked.previewTree,
+    ).length,
+    1,
+  )
+  assert.equal(shift.journal.filter((j) => j.kind === 'recheck').length, 1)
+  assert.equal((await api(path)).status, 'Waiting')
+  console.log(
+    'PASS manager requested one supplemental video on the same Git tree and stopped at human review',
+  )
 }
 
 async function checkLivePreview() {

@@ -2,6 +2,8 @@
 
 Use **Overview → Today** to decide where to start. **Inbox** holds one thread per run. **Runs** includes the full history, even when a ticket needs no action.
 
+When several tickets need attention, [plan a shift](shifts.md). Group identical open questions, choose which runs receive your answer and review the journal from Today.
+
 ## Start with Today
 
 Imagine five runs on a feedback board. Quill needs a decision on sign-in. Voting and profiles depend on that change. Lens and Echo are checking a separate fix. Scout has finished reviewing the backlog. Only one decision needs your attention.

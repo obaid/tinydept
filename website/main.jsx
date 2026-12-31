@@ -35,6 +35,79 @@ const workflow = setupGuide
   .split('```text\n')[1]
   .split('\n```')[0]
 
+function ShiftExample() {
+  const [coordinate, choose] = useState(false)
+  return (
+    <section className="shiftExample" aria-labelledby="shift-heading">
+      <div>
+        <small>MANAGER &nbsp; / &nbsp; EXAMPLE SHIFT</small>
+        <h2 id="shift-heading">
+          What can wait until morning<span>?</span>
+        </h2>
+        <p>
+          Pick a batch of runs and set a deadline. Atlas flags blockers and missing evidence using rules,
+          with optional advice from Claude Code or Codex. You decide what to approve and publish.
+        </p>
+        <a href="/docs/shifts">
+          Plan your first shift <ArrowRight weight="bold" />
+        </a>
+      </div>
+      <div className="shiftSheet">
+        <div className="shiftByline">
+          <AgentAvatar name="Atlas" size={44} />
+          <strong>Atlas</strong>
+          <span>08:00 handoff</span>
+        </div>
+        <div className="shiftModes" role="group" aria-label="Compare example shifts">
+          {['Observe', 'Coordinate'].map((label, i) => (
+            <button
+              key={label}
+              aria-pressed={coordinate === !!i}
+              aria-controls="shift-outcome"
+              onClick={() => choose(!!i)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div id="shift-outcome" aria-live="polite" aria-atomic="true">
+          <p>
+            {coordinate
+              ? 'Atlas schedules the batch. You’ve allowed one extra browser check per eligible run.'
+              : 'Atlas tracks existing runs and recommends next steps. The queue stays in your hands.'}
+          </p>
+          <dl>
+            <div>
+              <dt>Queue navigation</dt>
+              <dd>
+                {coordinate ? (
+                  <>
+                    Atlas requested another check. Focus moved to <b>Previous</b> on the last item.
+                    Review the recording before approving.
+                  </>
+                ) : (
+                  <>
+                    Tests passed, but where does keyboard focus go on the last item? Ask Lens for a
+                    browser check.
+                  </>
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>Sign-in changes</dt>
+              <dd>
+                {coordinate
+                  ? 'Atlas held this task for you. It touches a protected path.'
+                  : 'This task touches a protected path. Atlas flagged it for your review.'}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 function AgentSetup() {
   const [target, setTarget] = useState('local')
   const local = target === 'local'
@@ -650,7 +723,7 @@ function App() {
                 <span className="spark" aria-hidden="true" />
               </h1>
               <p>
-                Your own engineering department.
+                Put your coding agents on shift.
                 <br />
                 From GitHub issue to draft PR <span>with Claude Code or Codex.</span>
               </p>
@@ -706,6 +779,7 @@ function App() {
       </div>
       <section id="inside" aria-labelledby="tour-heading">
         <div className="explore">
+          <ShiftExample />
           <div className="tourHeader">
             <div>
               <small>INSIDE THE APP &nbsp; / &nbsp; RELAY EXAMPLE</small>
@@ -797,6 +871,22 @@ function App() {
             <a href="/docs/relay">
               Read the field test <ArrowRight weight="bold" />
             </a>
+            <details className="behaviorExample">
+              <summary>How to keep this bug from coming back</summary>
+              <p>
+                In <b>Knowledge → Behavior checks</b>, give the review stage a check for a three-item
+                queue. Tab to Next and press Enter twice. When Next becomes disabled, Previous should
+                have focus. Repeat in reverse.
+              </p>
+              <p>
+                Ask for a focus assertion at each end and a recording of this patch. The item count alone
+                can look right. An owner approves the instructions for future runs. Configure required
+                tests separately.
+              </p>
+              <a href="/docs/shifts#turn-a-correction-into-a-behavior-check">
+                Review behavior checks <ArrowRight weight="bold" />
+              </a>
+            </details>
           </div>
           <div className="receipt">
             <div className="receiptTop">

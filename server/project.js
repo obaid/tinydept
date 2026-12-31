@@ -1,3 +1,4 @@
+import { reconcileLearning } from './learning.js'
 import { execFile } from 'node:child_process'
 import { reconcileKnowledge } from './knowledge.js'
 import { currentVersion, releases } from './releases.js'
@@ -196,6 +197,7 @@ export async function projectMode(app, db, root, updateState) {
       existing.version = (existing.version || 0) + 1
     }
     reconcileKnowledge(existing, config)
+    reconcileLearning(existing, config)
     Object.assign(existing, { repo: root, github: info.github, config, name, deliveryMode: delivery })
     db.save(existing)
   }

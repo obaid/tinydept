@@ -1,0 +1,83 @@
+.behavior {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.behavior h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+}
+.behavior .between {
+  gap: 10px;
+}
+.behavior .libEdit {
+  margin: 0;
+}
+.behavior fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.behavior legend {
+  padding: 0 0 8px;
+}
+.behaviorRow {
+  border-top: 1px solid var(--edge);
+  padding-top: 14px;
+}
+.behavior summary {
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 550;
+}
+.behavior summary small {
+  font-weight: 400;
+  margin-left: 4px;
+}
+.behavior small,
+.behaviorSteps dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+.behaviorSteps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+  margin-block: 12px;
+  overflow-wrap: anywhere;
+}
+.behaviorSteps dd {
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  margin: 3px 0 0;
+}
+.behaviorQuote,
+.behaviorVersions > div {
+  display: grid;
+  gap: 10px;
+  background: var(--control);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.behavior .behaviorQuote p {
+  white-space: pre-wrap;
+  color: var(--soft);
+  font-size: 14px;
+}
+.behaviorRow[open] > :not(summary),
+.behaviorVersions > div {
+  margin-top: 12px;
+}
+.behavior .link {
+  justify-self: start;
+}
+.behavior .actions {
+  flex-wrap: wrap;
+}

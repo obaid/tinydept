@@ -100,7 +100,7 @@ export function Dependencies({ run, refresh }) {
   const { f, root, perform, open, busy, displayName } = useApp()
   const downstream = f.runs.filter((other) => other.blockers?.some((item) => item.id === run.id))
   const items = run.blockers || []
-  const operator = root.actor.role !== 'viewer'
+  const operator = root.actor.role !== 'viewer' && (!run.shiftHold || run.status === 'Waiting')
   const editable =
     operator &&
     !run.benchmark &&

@@ -12,6 +12,8 @@ ffmpeg -i launch/Tiny-Dept-Launch.mp4 -vf "select='eq(n,178)+eq(n,310)+eq(n,440)
 
 ## Product tour
 
+The shift example compares Observe and Coordinate on the same two tasks. Coordinate assumes supplemental checks are enabled. All copy is illustrative. The example never dispatches work. The expandable behavior check below the field test shows how an owner can save the lesson for future runs. Keep both links pointed at the shifts chapter.
+
 The nine tour stops use dashboard screenshots of illustrative Relay runs with simulated providers. The historical field test below the tour is separate. Capture only a disposable project, without private paths, credentials or customer data. Update the desktop and mobile WebP pairs in `docs/images` together. Keep dimensions in [GuideScreen](../src/GuideScreen.jsx) in sync. The site, in-app guide and exported Markdown share these examples. Check each link against a real guide heading.
 
 ## Share previews

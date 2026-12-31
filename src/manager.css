@@ -1,0 +1,343 @@
+.shiftPage {
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+}
+.shiftPage .shiftLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(300px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.shiftLayout > .panel {
+  overflow: hidden;
+}
+.shiftBanner {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 20px;
+  padding: 23px 25px;
+  background:
+    radial-gradient(circle, #44665195 0.75px, transparent 1px) 0 0/15px 15px,
+    #10271d;
+  color: #d5ffda;
+}
+.shiftBanner h2 {
+  font:
+    32px/1 Terminal,
+    monospace;
+  letter-spacing: 0;
+  margin-bottom: 5px;
+}
+.shiftBanner p {
+  color: #bed5c8;
+  text-wrap: pretty;
+}
+.shiftPage .shiftBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 17px;
+  padding: 22px 24px;
+}
+.shiftPage :is(p, li) {
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.shiftPage small {
+  color: var(--muted);
+  font:
+    400 12px/1.5 Geist,
+    sans-serif;
+  white-space: normal;
+}
+.shiftPage small.flex {
+  align-items: flex-start;
+}
+.shiftPage :is(ul, ol) {
+  padding-left: 20px;
+  margin: 7px 0;
+}
+.shiftPage :is(li + li) {
+  margin-top: 5px;
+}
+.shiftPage .shiftObjective {
+  display: grid;
+  gap: 9px;
+}
+.shiftObjective textarea {
+  font-size: 15px;
+}
+.shiftModes {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.shiftModes legend {
+  font-size: 13px;
+  font-weight: 500;
+  padding: 0 0 8px;
+}
+.shiftPage .shiftModes label,
+.shiftPage .shiftPicker label {
+  display: grid;
+  grid-template-columns: 17px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 12px;
+  cursor: pointer;
+}
+.shiftPage input:is([type='radio'], [type='checkbox']) {
+  margin: 2px 0 0;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--lime);
+}
+.shiftModes label {
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+}
+.shiftPage :is(.shiftModes, .shiftPicker) label:hover {
+  background: var(--hover);
+}
+.shiftPage :is(.shiftModes, .shiftPicker) label:has(:checked) {
+  border-color: var(--accent-edge);
+  background: var(--accent-bg);
+}
+.shiftPage small:not(.flex) {
+  display: block;
+}
+.shiftModes small,
+.shiftPicker small {
+  margin-top: 3px;
+}
+.shiftPicker {
+  overflow-y: auto;
+  max-height: 304px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+}
+.shiftPicker label + label {
+  border-top: 1px solid var(--edge);
+}
+.shiftPicker p {
+  padding: 10px;
+}
+.shiftClear {
+  margin-top: 8px;
+}
+.shiftPage input[type='search'] {
+  width: 100%;
+  margin-bottom: 10px;
+}
+.shiftPage input[type='datetime-local'] {
+  width: 100%;
+  max-width: 100%;
+}
+.shiftPage :is(.select, select) {
+  min-width: 0;
+  max-width: 100%;
+}
+.shiftHistory {
+  margin-bottom: 16px;
+}
+.shiftLimits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.shiftSubmit {
+  border-top: 1px solid var(--edge);
+  display: grid;
+  gap: 8px;
+  padding-top: 16px;
+}
+.shiftBounds {
+  margin: 0;
+}
+.shiftBounds div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 12px;
+  padding: 10px 0;
+  font-size: 13px;
+  border-top: 1px solid var(--edge);
+}
+.shiftBounds dt {
+  color: var(--muted);
+}
+.shiftBounds dd {
+  text-align: right;
+  margin: 0;
+}
+.shiftPage .shiftGoal {
+  font-size: 16px;
+  color: var(--ink);
+  white-space: pre-wrap;
+}
+.shiftPage .shiftSummary {
+  padding: 15px 18px;
+  border-radius: 7px;
+  background: var(--field);
+  border: 1px solid var(--edge);
+}
+.shiftPage .shiftSummary h3 {
+  color: var(--heading);
+  font:
+    23px/1.1 Terminal,
+    monospace;
+  margin-bottom: 6px;
+}
+.shiftSummary small {
+  margin-top: 6px;
+}
+.shiftSummary ul {
+  color: var(--amber);
+}
+.shiftQuestion {
+  gap: 12px;
+  padding: 16px;
+  border-radius: 8px;
+  border: 1px solid var(--accent-edge);
+}
+.shiftItem {
+  display: grid;
+  gap: 7px;
+  padding: 19px 0;
+  border-top: 1px solid var(--edge);
+}
+.shiftItem:last-child {
+  padding-bottom: 0;
+}
+.shiftItem:focus {
+  outline: 2px solid var(--accent-edge);
+  outline-offset: 5px;
+  border-radius: 6px;
+}
+.shiftItemTop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 13px;
+}
+.shiftItem h3 {
+  font-size: 15px;
+}
+.shiftState {
+  border-radius: 5px;
+  background: var(--hover);
+  color: var(--soft);
+  font:
+    500 12px/1.6 Mono,
+    monospace;
+  padding: 1px 8px;
+}
+.shiftState.ready {
+  color: var(--positive);
+  background: var(--accent-bg);
+}
+.shiftState:is(.blocked, .risk, .waiting) {
+  color: var(--amber);
+  background: var(--amber-bg);
+}
+.shiftState.failed {
+  color: var(--negative);
+  background: var(--error-bg);
+}
+.shiftState.working {
+  color: var(--blue);
+  background: var(--blue-bg);
+}
+.shiftItem .shiftTip {
+  color: var(--ink);
+}
+.shiftItem .actions {
+  margin-top: 4px;
+  gap: 9px 15px;
+}
+.shiftItem .btn {
+  margin-left: auto;
+}
+.shiftPage summary {
+  font-size: 13px;
+  cursor: pointer;
+  padding-block: 6px;
+}
+.shiftPage .shiftConfirm {
+  background: var(--amber-bg);
+  padding: 14px;
+  border-radius: 7px;
+  width: 100%;
+  display: grid;
+  gap: 9px;
+}
+.shiftConfirm p {
+  color: var(--ink);
+}
+.shiftJournal {
+  border-top: 1px solid var(--edge);
+  padding-top: 8px;
+}
+.shiftJournal summary {
+  font-weight: 550;
+}
+.shiftJournal ol {
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  max-height: 480px;
+}
+.shiftJournal li {
+  border-top: 1px solid var(--edge);
+  padding: 12px 0;
+}
+.shiftJournal li p {
+  color: var(--soft);
+  margin: 5px 0;
+}
+@container (max-width: 840px) {
+  .shiftPage .shiftLayout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+}
+@container (max-width: 490px) {
+  .shiftPage .shiftBody {
+    padding: 16px;
+  }
+  .shiftBanner {
+    padding: 18px 16px;
+    column-gap: 14px;
+  }
+  .shiftBanner svg {
+    width: 36px;
+    height: 36px;
+  }
+  .shiftBanner h2 {
+    font-size: 27px;
+  }
+  .shiftBanner p {
+    font-size: 13px;
+  }
+  .shiftModes,
+  .shiftItemTop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shiftItemTop {
+    justify-items: start;
+    gap: 6px;
+  }
+  .shiftItem .btn {
+    margin-left: 0;
+  }
+  .shiftHistory .select {
+    width: 100%;
+  }
+  .shiftPage :is(input, textarea, select) {
+    font-size: 16px;
+  }
+}

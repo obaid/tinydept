@@ -23,6 +23,8 @@ npx tinydept
 
 [**Tiny Dept.**](https://tinydept.dev) turns GitHub issues into draft pull requests with Claude Code or Codex. Run it in a trusted Git project. Each task gets a separate worktree. Watch the agents work, answer their questions and review the patch before anything ships.
 
+**New in 2.0 · [Give your team a shift](https://tinydept.dev/docs/shifts).** Select a batch, set a deadline and see where the team will need you before you start. Atlas can flag missing proof, prioritize work and collect identical questions into one decision. You choose who receives your answer. Capture a missed edge case as a [behavior check](https://tinydept.dev/docs/shifts#turn-a-correction-into-a-behavior-check) for future runs.
+
 **Several workflows for one project?** Open **All factories → New factory**. Keep your engineering pipeline and add a read-only documentation review. Each factory has its own queue, Inbox and blueprint. [Describe your workflow](https://tinydept.dev/docs/setup#describe-your-workflow) or [choose a starter](https://tinydept.dev/docs/team#add-a-factory-to-an-existing-project).
 
 **One ticket across repos?** Use [Knowledge](https://tinydept.dev/docs/design#connect-repositories-and-knowledge) to let the web agent read the API contract, the backend agent edit the service and a reviewer inspect both patches. Each factory has its own permissions and reference material.

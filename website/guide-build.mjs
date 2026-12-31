@@ -23,6 +23,8 @@ export async function buildGuide(version) {
       'Start Tiny Dept. in a Git repo. Describe your workflow in text or a voice note, then review the agents and approval gates before saving.',
     review:
       'Find the decision that unblocks your team. Follow agents on the work board, check the current revision and assign reviews.',
+    shifts:
+      'Observe selected runs or coordinate a batch with a deadline. Review the handoff, inspect evidence and save behavior checks for future runs.',
     design:
       'Connect Git repositories, choose which agents can read or edit each one, and assign notes and reference files to specific stages.',
     'agent-setup':
@@ -42,6 +44,9 @@ export async function buildGuide(version) {
     '- [Local prompt](' + origin + '/prompts/local.txt) for a trusted macOS or Linux checkout.',
     '- [VPS prompt](' + origin + '/prompts/vps.txt) for an existing Linux server over SSH.',
     '- [Team prompt](' + origin + '/prompts/team.txt) for a separate dashboard across repositories.',
+    '- [Plan a shift](' +
+      origin +
+      '/docs/shifts.md) to track blockers and missing proof. Confirm the selected runs, deadline and permissions with the owner before coordinating work.',
     '- [Try the app in the dashboard](' +
       origin +
       '/docs/verification.md#try-the-app-in-the-dashboard) to test a revision over the dashboard connection. Keep preview ports private.',

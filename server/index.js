@@ -4,6 +4,8 @@ import { installBrowserSockets } from './browser-rfb.js'
 import { hasReview, roomsFor } from './browser-room.js'
 import { loadNotes } from './repository-tools.js'
 import { captureKnowledge, knowledgeRoutes, reconcileKnowledge } from './knowledge.js'
+import { captureLearning, learningRoutes, reconcileLearning } from './learning.js'
+import { shiftController } from './shifts.js'
 import { applyRules, checkRules, ruleRoutes } from './rules.js'
 import { officeFeed, deskArtifact } from './office.js'
 import { dashboardUpdates } from './updates.js'
@@ -136,7 +138,12 @@ function enqueue(f, input, source = 'Manual', trial) {
     }
   }
   for (const binding of c.mcp) serverFor(db, f.workspace, binding.serverId)
-  const snapshot = { source, config: c, benchmark: trial, reviewOnly }
+  const snapshot = {
+    source: source === 'Shift' ? 'Manual' : source,
+    config: c,
+    benchmark: trial,
+    reviewOnly,
+  }
   applyRules(f, snapshot)
   const target = primary(c, skipSpec)
   if (trial) {
@@ -177,6 +184,7 @@ function enqueue(f, input, source = 'Manual', trial) {
     version: f.version || 0,
   }
   captureKnowledge(f, r)
+  captureLearning(f, r)
   move(r)
   if (
     source === 'Manual' &&
@@ -190,8 +198,10 @@ function enqueue(f, input, source = 'Manual', trial) {
 }
 const services = integrations({ save, enqueue, runAction, patchHash })
 const githubPolls = issuePoller({ enqueue, save, credentials: services.credentials, record, attribute })
+const shifts = shiftController({ db, enqueue, runAction, active })
 function tick() {
   for (const f of factories) {
+    shifts.tick(f)
     if (f.factoryState) continue
     if (project) services.tick(f)
     for (const a of f.automations) {
@@ -215,7 +225,7 @@ function tick() {
     const requests = f.runs
       .filter((r) => r.asking === 'queued')
       .sort((a, b) => a.discussion.at(-1).at - b.discussion.at(-1).at)
-    for (const r of requests.slice(0, Math.max(slots, 0))) {
+    for (const r of shifts.order(f, requests, Math.max(slots, 0))) {
       discuss(r, () => save(f, r), db)
       slots--
     }
@@ -229,7 +239,8 @@ function tick() {
           r.status === 'Queued' && !r.paused && !active(r.id) && !(r.recovery?.retryAt > Date.now()),
       )
       .sort((a, b) => a.number - b.number)
-    for (const r of ready.slice(0, Math.max(slots, 0))) run(f, r, () => save(f, r), db)
+    for (const r of shifts.order(f, ready, Math.max(slots, 0)))
+      run(f, r, () => save(f, r), db, shifts.canDispatch)
   }
 }
 app.use((req, res, next) => {
@@ -255,6 +266,7 @@ const updateState = dashboardUpdates(
   app,
   () => {
     if (!project || !factories.length) return 'Finish project setup first.'
+    if (shifts.busy()) return 'Wait for the shift assessment to finish.'
     for (const f of factories) {
       for (const r of f.runs) {
         if (active(r.id) || r.status === 'Running' || r.asking || r.shipping || publishing.has(r.id))
@@ -358,6 +370,8 @@ app.param('rid', (req, res, next, id) => {
 ownershipRoutes(app, db, scoped)
 ruleRoutes(app, save)
 knowledgeRoutes(app, save, git, loadNotes)
+learningRoutes(app, save)
+shifts.routes(app)
 const previewBusy = previewRoutes(app, save, db)
 function scoped(req) {
   const workspaces = workspaceList(db, req.actor)
@@ -554,6 +568,8 @@ app.get('/api/:fid', (req, res) => {
   if (f.revision && req.query.revision === f.revision) return res.json({ unchanged: true })
   res.json({
     ...f,
+    learning: undefined,
+    shifts: req.actor.owner && !req.actor.control ? f.shifts : undefined,
     reviewRouting: routing(db, f.workspace, f.reviewOwner, req.actor),
     rules: f.rules?.map(({ history, ...row }) => row),
     automations: f.automations.map(({ secret, baseline, ...a }) => a),
@@ -561,6 +577,8 @@ app.get('/api/:fid', (req, res) => {
       ({
         history,
         knowledge,
+        learned,
+        changedPaths,
         repositories,
         rules,
         config,
@@ -623,7 +641,11 @@ app.get('/api/:fid', (req, res) => {
 app.put('/api/:fid/config', (req, res) => {
   const f = req.f
   const next = config.parse(req.body.config)
-  if (f.knowledge && !req.actor.owner && JSON.stringify(next.agents) !== JSON.stringify(f.config.agents))
+  if (
+    (f.knowledge || f.learning?.checks?.some((c) => !c.archived)) &&
+    !req.actor.owner &&
+    JSON.stringify(next.agents) !== JSON.stringify(f.config.agents)
+  )
     throw Error('The owner manages agents with knowledge or repository grants.')
   checkRules(f.rules, next)
   for (const binding of next.mcp) serverFor(db, f.workspace, binding.serverId)
@@ -645,6 +667,7 @@ app.put('/api/:fid/config', (req, res) => {
   if (access !== undefined) f.projectAccess = access
   f.version = (f.version || 0) + 1
   reconcileKnowledge(f, next)
+  reconcileLearning(f, next)
   f.config = next
   f.name = name
   save(f)
@@ -902,6 +925,12 @@ app.post('/api/:fid/runs/:rid', async (req, res) => {
 // Ticket decisions and Inbox decisions take the same path through every gate.
 async function runAction(f, r, actor, body, guard = () => {}) {
   if (hasReview(r)) throw Error('End the live walkthrough before changing this run.')
+  if (
+    r.shiftHold &&
+    ['Queued', 'Running', 'Blocked'].includes(r.status) &&
+    !['cancel', 'stop-asking'].includes(body.action)
+  )
+    throw Error('The shift has parked this run. Ask the owner to take over in Manager first.')
   const { action, feedback } = body
   if (!['cancel', 'stop-asking'].includes(action)) requireEnabled(f)
   if (r.reviewOwner && !['ask', 'stop-asking', 'sync-pr'].includes(action)) {
@@ -935,6 +964,8 @@ async function runAction(f, r, actor, body, guard = () => {}) {
   if (r.asking) throw Error('Wait for the agent to reply or stop the follow-up first.')
   if (action === 'ask') {
     ask(r, body, actor.name)
+    if (actor.managerShift) r.discussion.at(-1).managerShift = actor.managerShift
+    else shifts.takeOver(f, r, 'A person took over the conversation.')
     Object.assign(r.discussion.at(-1), origin)
     save(f, r)
     return
@@ -1022,6 +1053,7 @@ async function runAction(f, r, actor, body, guard = () => {}) {
         (e) => e.id === r.supplement && e.tree === r.previewTree && e.error,
       )
       r.expand = !!r.config.verification.browser && (!body.target || !!note || !!failedExtra)
+      if (actor.managerShift) r.managerRecheck = actor.managerShift
       r.status = 'Queued'
       r.error = null
       delete r.checkpoint
@@ -1195,6 +1227,7 @@ async function runAction(f, r, actor, body, guard = () => {}) {
           step: r.step,
           at: Date.now(),
           ...originTurn,
+          ...(actor.managerShift ? { managerShift: actor.managerShift } : {}),
           text: nonempty.max(8000).parse(feedback),
         })
       delete r.questions
@@ -1207,6 +1240,8 @@ async function runAction(f, r, actor, body, guard = () => {}) {
     const automationSource = f.automations.find((a) => a.id === r.automationId)
     if (automationSource && actionGroup === 'Intake' && ['cancel', 'approve'].includes(action))
       record(f, automationSource, action === 'cancel' ? 'Intake cancelled' : 'Intake approved', r)
+    if (!actor.managerShift && !actor.groupShift)
+      shifts.takeOver(f, r, 'A person submitted ' + action + '.')
     r.actions = [
       ...(r.actions || []),
       { action, step: actionStep, group: actionGroup, by: actor.name, at: r.updated, ...origin },
@@ -1250,6 +1285,7 @@ function shutdown(reason) {
   closePreviews()
   cancelSignIns()
   clearInterval(timer)
+  shifts.stop()
   services.stop()
   githubPolls.stop()
   for (const factory of factories) for (const r of factory.runs) if (active(r.id)) stop(r, true)

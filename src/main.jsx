@@ -40,10 +40,12 @@ import {
   Stack,
   ArrowUpRight,
   ArrowsClockwise,
+  ClipboardText,
 } from '@phosphor-icons/react'
 import { api, Context, useApp, Empty, Modal, Status } from './common'
 import { Metrics, Range, NewRun, Pipeline, Table, Runs } from './Overview'
 const Inbox = React.lazy(() => import('./Inbox').then((m) => ({ default: m.Inbox })))
+const Manager = React.lazy(() => import('./Manager'))
 const QueueInfo = React.lazy(() => import('./Inbox').then((m) => ({ default: m.QueueInfo })))
 const Setup = React.lazy(() => import('./Setup'))
 const RunPage = React.lazy(() => import('./controls').then((m) => ({ default: m.Run })))
@@ -54,7 +56,16 @@ import './styles.css'
 import './dashboard.css'
 const pageLabel = (name) => (name === 'Skills' ? 'Skills & MCP' : name)
 const groups = [
-  ['Workspace', { Overview: SquaresFour, Runs: PlayCircle, Inbox: Tray, Activity: ListBullets }],
+  [
+    'Workspace',
+    {
+      Overview: SquaresFour,
+      Runs: PlayCircle,
+      Inbox: Tray,
+      Manager: ClipboardText,
+      Activity: ListBullets,
+    },
+  ],
   [
     'Factory',
     { Blueprint: Graph, Agents: Robot, Knowledge: Database, Skills: Books, Automations: Lightning },
@@ -878,6 +889,8 @@ function App() {
                     <Metrics expanded />
                   ) : page === 'Inbox' ? (
                     <Inbox />
+                  ) : page === 'Manager' ? (
+                    <Manager />
                   ) : page === 'Runs' ? (
                     <>
                       <QueueInfo />

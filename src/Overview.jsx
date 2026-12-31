@@ -450,6 +450,7 @@ export function Table({ rows, title, recent }) {
               <span className="runId">#{r.number}</span>
               <span title={r.title}>
                 {r.title}
+                {r.shiftHold && <small className="runNow">On hold · {r.shiftHold}</small>}
                 {deliveryStatus(r) && r.status !== 'Running' && r.status !== 'Blocked' && (
                   <small className="runNow">
                     {deliveryStatus(r)}

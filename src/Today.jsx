@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { ArrowUpRight } from '@phosphor-icons/react'
+import { ArrowUpRight, ClipboardText } from '@phosphor-icons/react'
 import { useApp, ago } from './common'
 import { decisionTitle } from './attention'
 import { deliveryStatus } from './delivery'
@@ -50,16 +50,36 @@ function Lane({ label, rows, describe, decide = false }) {
 
 export function Today() {
   const { f, day, go, root } = useApp()
-  if (!f.runs.length) return null
+  const shift = f.shifts?.[0]
+  if (!f.runs.length && !shift) return null
   const { decisions, working, automatic, handled } = day
   return (
     <section className="panel today" aria-label="Today">
       <div className="between wrap">
         <h2>Today</h2>
-        <button className="link" onClick={() => go('Inbox')}>
-          View inbox <ArrowUpRight />
-        </button>
+        <div className="actions wrap">
+          {!shift && root.actor.owner && !f.factoryState && (
+            <button className="link" onClick={() => go('Manager', { view: 'plan' })}>
+              <ClipboardText /> Plan a shift
+            </button>
+          )}
+          <button className="link" onClick={() => go('Inbox')}>
+            View inbox <ArrowUpRight />
+          </button>
+        </div>
       </div>
+      {shift && (
+        <button className="dayRun" onClick={() => go('Manager', { shift: shift.id })}>
+          <AgentAvatar name={shift.plan.name} size={26} />
+          <span>
+            <b>
+              {shift.plan.name} · {shift.status === 'ended' ? 'Shift handoff' : 'Shift ' + shift.status}
+            </b>
+            <span>{shift.assessment.summary}</span>
+          </span>
+          <ArrowUpRight />
+        </button>
+      )}
       {!!day.delegated.length && (
         <button
           className="link"

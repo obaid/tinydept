@@ -234,6 +234,25 @@ try {
     await click('Back to office')
     await page.locator('.ticker a').click()
     await page.waitForURL(site + '/#inside')
+    const exampleShift = page.getByRole('group', { name: 'Compare example shifts' })
+    assert.equal(await exampleShift.getByText('Observe').getAttribute('aria-pressed'), 'true')
+    assert.match(await page.locator('#shift-outcome').innerText(), /Tests passed/)
+    await click('Coordinate')
+    assert.equal(await exampleShift.getByText('Coordinate').getAttribute('aria-pressed'), 'true')
+    assert.match(await page.locator('#shift-outcome').innerText(), /Atlas held this task/)
+    await fits()
+    await click('Observe')
+    await page.locator('.behaviorExample summary').click()
+    await page.getByText(/focus assertion at each end/).waitFor()
+    await fits()
+    const shiftLinks = ['/docs/shifts', '/docs/shifts#turn-a-correction-into-a-behavior-check']
+    assert.deepEqual(
+      await page
+        .locator('.shiftExample a, .behaviorExample a')
+        .evaluateAll((links) => links.map((a) => a.getAttribute('href'))),
+      shiftLinks,
+    )
+    await page.locator('.behaviorExample summary').click()
     const stops = await page.locator('.tabs button').all()
     const destinations = new Set()
     assert.equal(stops.length, 9)
@@ -259,6 +278,7 @@ try {
     assert.ok(destinations.has('/docs/design#connect-repositories-and-knowledge'))
     assert.ok(destinations.has('/docs/design#assign-knowledge-to-stages'))
     assert.ok(destinations.has('/docs/verification#try-the-app-in-the-dashboard'))
+    for (const target of shiftLinks) destinations.add(target)
     await click('Copy example')
     const example = await page.evaluate(() => navigator.clipboard.readText())
     assert.match(example, /read-only and wait for my approval/)

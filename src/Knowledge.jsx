@@ -3,6 +3,7 @@ import { GitBranch, Plus, Trash, BookOpen, Check, PencilSimple, ArrowRight } fro
 import { api, useApp, Select } from './common'
 import AgentAvatar from './AgentAvatar'
 import { Bindings } from './Team'
+import { Learning, RunLearning } from './Learning'
 import './knowledge.css'
 
 const primary = { alias: 'primary' }
@@ -454,11 +455,19 @@ export function Knowledge() {
           )}
         </div>
       </div>
+      <Learning />
     </div>
   )
 }
 export function RunKnowledge({ run: r }) {
-  if (!r.knowledge) return null
+  return (
+    <>
+      {r.knowledge && <RunSources run={r} />}
+      <RunLearning run={r} />
+    </>
+  )
+}
+function RunSources({ run: r }) {
   const k = r.knowledge
   return (
     <details className="entry libSnapshot">

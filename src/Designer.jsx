@@ -4,7 +4,7 @@ import { api, Toggle, useApp } from './common'
 import './designer.css'
 
 // Only send bounded mono samples. The server never opens an arbitrary media file.
-async function transcribe(file) {
+export async function transcribe(file) {
   if (file.size > 24 * 1024 * 1024) throw Error('Choose a voice note under 24 MB.')
   const audio = new OfflineAudioContext(1, 1, 16000)
   const decoded = await audio.decodeAudioData(await file.arrayBuffer()).catch(() => {

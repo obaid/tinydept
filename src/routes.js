@@ -4,6 +4,7 @@ const fields = {
   Overview: ['view'],
   Runs: ['stage', 'status', 'source', 'q'],
   Inbox: ['filter', 'thread'],
+  Manager: ['shift', 'view', 'run'],
   Activity: ['run', 'kind', 'q'],
 }
 

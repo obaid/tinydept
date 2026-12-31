@@ -2,6 +2,12 @@
 
 Tiny Dept. is in public beta. Check the sidebar for the running version. To try the latest release, finish active runs, back up [local project data](maintenance.md) and use the dashboard update action when available. For a single local project, stop the existing process and run `npx tinydept@latest` in the project. For a [team server](team.md#return-to-the-same-dashboard), restart with `npx tinydept@latest team` using the same data directory. For a [managed VPS](self-hosting.md#update-or-stop-the-service), use the service upgrade steps.
 
+## 2.0.0
+
+- [Plan a shift](shifts.md) from **Manager**. Preview a fixed batch before committing, choose Observe or Coordinate, set a deadline and limit work. Use built-in rules or request recommendations through Codex or Claude Code.
+- Open the [handoff](shifts.md#review-the-handoff) from Today. Review evidence, answer an identical question for selected runs, or take over one task. Existing approvals and dependency checks still apply.
+- [Teach agents a behavior check](shifts.md#turn-a-correction-into-a-behavior-check) in **Knowledge**. Review suggestions from corrections and repeated findings. Owners decide what becomes a reusable instruction, rule or task.
+
 ## 0.15.1
 
 - [Review an agent’s reply and send it back for changes](review.md#send-feedback-back-to-an-agent) directly from an approval thread. Edit an existing reply or write your own instructions. The run stays paused until you send them.

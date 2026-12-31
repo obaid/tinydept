@@ -48,6 +48,10 @@ Pick one recurring type of change. For the next few tickets, note how long it to
 
 If every spec needs the same clarification, improve the task template. If the same bug escapes twice, add a check. If a stage never changes a decision, try removing it. Make one change at a time so you can tell what helped.
 
+## When several runs need you
+
+Open [Manager](shifts.md) to check a batch of runs before you leave. Start with Observe. If the handoff helps, try Coordinate with two tasks and a deadline. Read the evidence behind each result, answer repeated questions together and turn corrections into checks for the next batch.
+
 ## Choose a starting point
 
 - **Just exploring?** [Run a practice project](quickstart.md) from a failing check to a working patch.

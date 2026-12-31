@@ -43,7 +43,7 @@ In **New run → Advanced options**, choose **Review for improvements only** to 
 
 To use the same factory from another session, keep the dashboard running and [connect Claude Code or Codex once per project](../setup.md#connect-claude-code-or-codex-to-this-factory). The guide covers `.mcp.json`, `.codex/config.toml`, project trust and a read-only test.
 
-For a local stdio MCP client, use command `npx` and arguments `["--yes", "tinydept@0.15.1", "mcp"]` in the project directory with the dashboard running. The tools are `factory_list_runs`, `factory_get_run`, `factory_get_logs`, `factory_get_blueprint`, `factory_create_run` and `factory_propose_improvement`. Supply `title`, `task`, `reason` and optionally a project run number in `dependsOn` when requesting a follow-up. See [reviewing follow-ups and choosing access](../review.md#ask-an-agent-to-find-the-next-task).
+For a local stdio MCP client, use command `npx` and arguments `["--yes", "tinydept@2.0.0", "mcp"]` in the project directory with the dashboard running. The tools are `factory_list_runs`, `factory_get_run`, `factory_get_logs`, `factory_get_blueprint`, `factory_create_run` and `factory_propose_improvement`. Supply `title`, `task`, `reason` and optionally a project run number in `dependsOn` when requesting a follow-up. See [reviewing follow-ups and choosing access](../review.md#ask-an-agent-to-find-the-next-task).
 
 ### Naming agents
 
@@ -57,6 +57,10 @@ In **New run**, use **Attach files**, drop files on the task box or paste a scre
 - Agents can read page images and text from PDFs up to 20 pages. DOCX provides body text only. Export a Word file to PDF to preserve layout and embedded pictures. Text is split into 12,000-character sections. The combined limit is 24 pages or sections, including one per image.
 - Run details list the original downloads. Each stage, follow-up and scorer can call the read-only `read_reference` MCP tool for a numbered file and page. Check the command activity for reads. Agents receive filenames and page counts and are instructed to treat reference material as data.
 - The runner stores originals and prepared pages in the local SQLite database with the run, outside its worktree. Workspace members can download originals. Material agents read can reach the selected model provider and appear in their outputs. Leave out secrets. Benchmark replays reuse the original references.
+
+### Shift management
+
+The owner can [plan a shift](../shifts.md) for up to 20 runs within a factory. Observe keeps the queue untouched. Coordinate uses at most four slots within factory capacity. Expiry, pause and stop block new dispatch at safe boundaries. Release parked runs individually with **Take over**. Manager recommendations never count as approvals. The runner stores confirmed shifts and journals in its local database. Back up the full data directory before upgrading. Behavior checks are versioned per factory and pinned to new runs.
 
 ### Inbox and run settings
 

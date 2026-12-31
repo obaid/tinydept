@@ -18,6 +18,10 @@ In **Blueprint**, choose **Add agent** or open an existing stage. **Agents** let
 
 Expand **Profile** under an agent to check its instructions, tools, skills and recent reports. Open a report to see the run it came from.
 
+## Teach agents what to verify
+
+Open **Knowledge → Behavior checks** to [save a repeatable check](shifts.md#turn-a-correction-into-a-behavior-check) for selected stages. Owners can review suggestions from real corrections and decide what to keep. For automated enforcement, include the assertion in the test suite and require that command during verification.
+
 ## Connect repositories and knowledge
 
 Suppose your web app and API live in separate Git repositories. The frontend agent needs to read the API contract. The backend agent only needs the API. A reviewer needs to see both results. You can run all three in the same factory.

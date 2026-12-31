@@ -218,7 +218,7 @@ export function evaluate(r) {
     blockers.length === results.filter((x) => x.status === 'unverified').length
   return { tree: r.previewTree, at: Date.now(), results, blockers, risks, evidenceOnly }
 }
-export function resolveReview(r) {
+export function resolveReview(r, delegateEvidence = false) {
   const v = policy(r)
   const decision = evaluate(r)
   r.review = decision
@@ -227,6 +227,7 @@ export function resolveReview(r) {
     delete r.rework
     return 'pass'
   }
+  if (r.managerRecheck || (delegateEvidence && decision.evidenceOnly)) return 'hold'
   // An invented selector must not send the editor into a loop trying to
   // change the application to match a broken check.
   if (failedTarget(r) && r.checks?.at(-1)?.exit === 0) return 'hold'
