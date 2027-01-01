@@ -1111,24 +1111,8 @@ dialog a {
   }
 }
 
-.setupShortcuts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  margin-top: 16px;
-  gap: 0 10px;
-}
-.setupShortcuts a {
-  padding: 7px 8px;
-  font-size: 14px;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.setupShortcuts a:hover {
-  text-decoration-thickness: 2px;
-}
 .agentSetupLink {
+  margin-top: 20px;
   padding: 6px 8px;
   font-size: 15px;
   font-weight: 650;

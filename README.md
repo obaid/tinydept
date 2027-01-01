@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <strong>Tiny Dept. · Public beta</strong> &nbsp;·&nbsp; <a href="#license">Personal use only</a>
+  <strong>Tiny Dept. · Public beta</strong> &nbsp;·&nbsp; <a href="#license">License</a>
 </p>
 
 <p align="center">

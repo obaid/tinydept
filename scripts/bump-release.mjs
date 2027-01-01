@@ -27,6 +27,8 @@ for (const file of [
   'src/Setup.jsx',
   'src/controls.jsx',
 ]) {
+  // Historical package references are part of the license scope and release record.
+  if (file === 'docs/license.md' || file === 'docs/changes.md') continue
   const original = readFileSync(file, 'utf8')
   if (!original.includes(name + '@' + previous)) continue
   changes.set(

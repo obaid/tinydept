@@ -31,4 +31,6 @@ Yes. You can inspect the public source, make personal modifications and submit f
 
 ## Which version does this cover?
 
-The license applies to the material distributed with it and explicitly includes the official npm package `tinydept@2.4.0`. That archive predates the license, so its package metadata still says `UNLICENSED`. See the [license text](https://tinydept.dev/license.txt) for the exact scope and exceptions.
+Version 2.4.1 is the first npm release to include the full `LICENSE` file. You can find it next to `package.json` in the installed package.
+
+The license also explicitly covers the official npm package `tinydept@2.4.0`. That archive predates the license, so its package metadata still says `UNLICENSED`. See the [license text](https://tinydept.dev/license.txt) for the exact scope and exceptions.

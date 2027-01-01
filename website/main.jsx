@@ -945,12 +945,9 @@ function App() {
                   {copied ? <Check /> : <Copy />}
                 </button>
               </div>
-              <div className="setupShortcuts">
-                <button className="agentSetupLink" onClick={() => show('agent')} aria-haspopup="dialog">
-                  <Robot weight="bold" /> Set up with your agent <ArrowRight weight="bold" />
-                </button>
-                <a href="/docs/license">Personal use only</a>
-              </div>
+              <button className="agentSetupLink" onClick={() => show('agent')} aria-haspopup="dialog">
+                <Robot weight="bold" /> Set up with your agent <ArrowRight weight="bold" />
+              </button>
             </div>
           ) : (
             <Demo {...{ stage, go, night, setNight, revision, revise, autoMode, mode }} />

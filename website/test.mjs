@@ -107,6 +107,8 @@ try {
     ...chapters.map((name) => (name === 'README.md' ? '/docs' : '/docs/' + name.slice(0, -3))),
   ]) {
     await crawler.goto(site + path)
+    if (path === '/')
+      assert.equal(await crawler.getByText('Personal use only', { exact: true }).count(), 0)
     const meta = (key) =>
       crawler.locator('meta[property="' + key + '"],meta[name="' + key + '"]').getAttribute('content')
     assert.equal(await meta('og:url'), 'https://tinydept.dev' + path)
@@ -158,11 +160,10 @@ try {
       await page.getByRole('link', { name: 'Security', exact: true }).getAttribute('href'),
       '/docs/feedback#report-a-security-issue-privately',
     )
-    for (const name of ['Personal use only', 'License']) {
-      const license = page.getByRole('link', { name, exact: true })
-      assert.equal(await license.getAttribute('href'), '/docs/license')
-      assert.ok(await license.isVisible())
-    }
+    assert.equal(await page.getByText('Personal use only', { exact: true }).count(), 0)
+    const license = page.locator('footer').getByRole('link', { name: 'License', exact: true })
+    assert.equal(await license.getAttribute('href'), '/docs/license')
+    assert.ok(await license.isVisible())
     const film = button('See how it works')
     await expectVisible(film)
     const bounds = await film.boundingBox()
