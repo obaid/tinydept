@@ -325,3 +325,54 @@ dialog textarea.remoteTyping {
   font-size: 16px;
   resize: none;
 }
+
+.widthChips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0;
+}
+.widthChips input {
+  max-width: 140px;
+}
+.widthChips button:not(.btn) {
+  font:
+    12px ui-monospace,
+    monospace;
+  border: 1px solid var(--border, currentColor);
+  border-radius: 5px;
+  padding: 6px 8px;
+}
+.widthChips button[data-failed='true'] {
+  color: var(--red, #df6751);
+}
+.widthChips button[aria-pressed='true'],
+.widthChips button:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+  color: var(--accent, currentColor);
+}
+
+.layoutFrames {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 12px;
+}
+.layoutFrames figure {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  margin: 8px 0;
+}
+.layoutFrames img {
+  width: 100%;
+  display: block;
+  border-radius: 6px;
+  cursor: zoom-in;
+}
+.layoutFrames figcaption {
+  font:
+    12px ui-monospace,
+    monospace;
+}

@@ -2,6 +2,15 @@
 
 Use this guide for a project started with `npx tinydept`. For the standalone server started with `npx tinydept team` or `npm start`, see the [team backup steps](#back-up-and-restore). A second clone of a project gets a separate local history.
 
+## Recover a silent stage
+
+1. Open **Settings → Run settings → Stalled agent recovery**. Choose a quiet period of 1–25 minutes or **Off**. The default is five minutes. Save before creating a new run. Use a longer window if your tools spend several minutes working silently.
+2. Open the run and inspect **Command activity**. Each active project stage has its own timer. Claude assistant and tool messages or Codex item events reset the timer. Status noise, another agent’s activity and time spent waiting for your approval do not count as progress.
+3. If the CLI stays silent, Tiny Dept. ends that attempt. A safe retry starts the same stage group in new worktrees using the last joined snapshot. Unfinished edits in the abandoned group are discarded. Completed stages, earlier approvals and the base commit stay in place. The retry uses your CLI subscription.
+4. After a second stall, inspect the last command and any external effects before retrying manually. Tiny Dept. also stops for review when it cannot safely repeat work, including a stage with external MCP bindings, a recorded external action, publishing or a partial checkout update.
+
+This safeguard applies to project runs. It does not restart a hung dashboard, grant approvals, or change the separate 30-minute CLI deadline. Browser sessions and test commands use their own timeouts.
+
 ## Know what lives where
 
 | Location | Contents |

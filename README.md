@@ -23,7 +23,9 @@ npx tinydept
 
 [**Tiny Dept.**](https://tinydept.dev) turns GitHub issues into draft pull requests with Claude Code or Codex. Run it in a trusted Git project. Each task gets a separate worktree. Watch the agents work, answer their questions and review the patch before anything ships.
 
-**New in 2.2 · [Build a reusable test suite](https://tinydept.dev/docs/verification#reuse-test-suites).** Make a smoke test mandatory in Verify, run it as an advisory check in another stage and inspect the command output on the revision you’re approving.
+**New in 2.4 · [See the bug that 29 passing tests missed](https://tinydept.dev/#layout-check).** At 1024px, a deal’s stage read “Nego” instead of “Negotiation”. Lens caught the clipped label, sent the measurements to Patch and repeated the browser check before asking for approval. [Set up breakpoint checks and compare revisions](https://tinydept.dev/docs/verification#catch-layout-defects-before-approval).
+
+**[Build a reusable test suite](https://tinydept.dev/docs/verification#reuse-test-suites).** Make a smoke test mandatory in Verify, run it as an advisory check in another stage and inspect the command output on the revision you’re approving.
 
 **[Choose where to verify](https://tinydept.dev/docs/verification#run-checks-on-mola).** Keep tests on your runner, give Lens a fresh local Mola Core computer, or send a browser check to Mola Cloud. Set one default per factory and override it per stage.
 
@@ -221,6 +223,10 @@ Imagine a feedback board that forgets which request you were reading. Give the f
 **Teach the team.** Turn a reviewed Inbox answer into [project memory](https://tinydept.dev/docs/design#save-project-memory-and-approval-rules) or require a human review after a specific stage.
 
 **Try the app before approval.** Choose [Live preview](https://tinydept.dev/docs/verification#try-the-app-in-the-dashboard) to test desktop and phone layouts alongside the primary patch. The preview works through your dashboard connection, even on a VPS. Copy a link for another authorized reviewer to start a private copy of the same revision.
+
+**Catch layout bugs before approval.** Ask Lens to test a real customer journey. Lens checks the final page at standard sizes, your chosen widths and CSS breakpoints. Patch gets the measurements, fixes the issue and sends it back for another check. Compare before and after at the same width before you approve. [Set up the browser check](docs/verification.md#catch-layout-defects-before-approval).
+
+**Recover a stalled run.** If a project agent goes quiet for five minutes, Tiny Dept. can retry the stage once from a clean worktree. [Set the timeout and review the limits](docs/maintenance.md#recover-a-silent-stage).
 
 **Make checks mandatory.** In **Settings → Run settings**, [require verified changes](https://tinydept.dev/docs/verification#require-tests-on-every-patch). Tiny Dept. plans the checks, runs the team’s tests offline, and returns blocking findings to the editor within your revision limit. Review the evidence on the exact patch before authorizing a PR. [Learn how recovery works](https://tinydept.dev/docs/review#recover-interrupted-work).
 

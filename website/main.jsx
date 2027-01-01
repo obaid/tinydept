@@ -35,6 +35,67 @@ const workflow = setupGuide
   .split('```text\n')[1]
   .split('\n```')[0]
 
+function LayoutExample() {
+  const [fixed, setFixed] = useState(false)
+  return (
+    <section className="layoutExample" id="layout-check" aria-labelledby="layout-heading">
+      <div>
+        <small>NEW IN 2.4 &nbsp; / &nbsp; BROWSER CHECKS</small>
+        <h2 id="layout-heading">
+          29 tests passed. The label still got cut off<span>.</span>
+        </h2>
+        <p>
+          In a CRM trial, we narrowed a dropdown at tablet sizes. Lens checked the app’s CSS breakpoints,
+          caught the bug at 1024px and sent the measurements to Patch. Switch revisions to see what
+          changed.
+        </p>
+        <a href="/docs/verification#catch-layout-defects-before-approval">
+          Set up browser checks <ArrowRight weight="bold" />
+        </a>
+      </div>
+      <div className="layoutReplay">
+        <div className="replayTop">
+          <AgentAvatar name="Lens" size={36} />
+          <strong>Lens · Verify</strong>
+          <span>1024px</span>
+        </div>
+        <div className="shiftModes" role="group" aria-label="Compare revisions at 1024px">
+          {['Before', 'After Patch'].map((label, i) => (
+            <button
+              key={label}
+              aria-pressed={fixed === !!i}
+              aria-controls="layout-result"
+              onClick={() => setFixed(!!i)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div id="layout-result" aria-live="polite" aria-atomic="true" data-fixed={fixed}>
+          <div className="dealPreview" aria-hidden="true">
+            <strong>Brand refresh</strong>
+            <span>Deal stage</span>
+            <div>
+              <b>Negotiation</b>
+              <CaretDown weight="bold" />
+            </div>
+          </div>
+          <div className="layoutReadout">
+            <strong>{fixed ? 'Ready for your review' : 'Approval blocked'}</strong>
+            <span>{fixed ? '151px' : '39px'} available · 77px needed</span>
+          </div>
+          <p>
+            {fixed
+              ? 'Patch removed the width limit. Lens repeated the 22 steps and confirmed the full label at all four failing widths.'
+              : '“Negotiation” was clipped at 1024, 1025, 1099 and 1100px. Lens sent all four widths back to Patch.'}
+          </p>
+        </div>
+        <small>Recreated from a test run. No code runs in your project.</small>
+      </div>
+    </section>
+  )
+}
+
 function ShiftExample() {
   const [coordinate, choose] = useState(false)
   return (
@@ -122,7 +183,7 @@ function SuiteExample() {
   return (
     <section className="workflowExample" id="test-suites" aria-labelledby="suites-heading">
       <div>
-        <small>NEW IN 2.2 &nbsp; / &nbsp; TEST SUITES</small>
+        <small>TEST SUITES &nbsp; / &nbsp; STAGE POLICIES</small>
         <h2 id="suites-heading">
           Which failures should block a run<span>?</span>
         </h2>
@@ -909,6 +970,7 @@ function App() {
       </div>
       <section id="inside" aria-labelledby="tour-heading">
         <div className="explore">
+          <LayoutExample />
           <ShiftExample />
           <div className="tourHeader">
             <div>

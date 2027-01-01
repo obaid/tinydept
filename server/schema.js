@@ -74,6 +74,7 @@ export const primary = (c, skipSpec = false) => {
 }
 export const enabled = (r, a) => a.enabled && !(r.skipSpec && a.optional)
 
+export const widths = z.array(z.number().int().min(320).max(1920)).max(32)
 export const visualCheck = z.object({
   path: z
     .string()
@@ -93,14 +94,27 @@ export const visualCheck = z.object({
           v
             .split('\n')
             .every((s) =>
-              /^(?:(?:click|click-css|expect|exact|focused|focus|focus-css|disabled|enabled|visible|hidden) .+|press (?:Tab|Shift\+Tab|Enter|Space|Escape|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)|(?:fill|value) .+ = .+|reload|fit)$/.test(
+              /^(?:(?:click|click-css|expect|exact|focused|focus|focus-css|disabled|enabled|visible|hidden) .+|press (?:Tab|Shift\+Tab|Enter|Space|Escape|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)|(?:fill|value|select) .+ = .+|fail-next (?:PATCH|PUT|POST|DELETE) \/[a-zA-Z0-9_-][a-zA-Z0-9_./-]{0,140}|reload|fit)$/.test(
                 s.trim(),
               ),
             )),
-      'Use up to 24 lines of click, click-css, fill, expect, exact, press, focus, focus-css, focused, disabled, enabled, visible, hidden, value, fit or reload.',
-    ),
+      'Use up to 24 lines of click, click-css, fill, select, expect, exact, press, focus, focus-css, focused, disabled, enabled, visible, hidden, value, fail-next, fit or reload.',
+    )
+    .refine((s) => {
+      const lines = s.split('\n').map((l) => l.trim())
+      return lines.every(
+        (l, i) =>
+          !l.startsWith('fail-next ') ||
+          (/^(?:click|click-css|press|select) /.test(lines[i + 1] || '') &&
+            lines
+              .slice(i + 2)
+              .some((t) => /^(?:value|visible|hidden|exact|expect|enabled|disabled) /.test(t))),
+      )
+    }, 'After fail-next, trigger the write with one action and assert the result.'),
   video: z.boolean().default(false),
   mobile: z.boolean().default(false),
+  responsive: z.boolean().optional(),
+  widths: widths.optional(),
 })
 const verificationEnvironment = z.enum(['runner', 'mola-core', 'mola-cloud']).optional()
 const suitePolicy = z
@@ -129,6 +143,7 @@ export const config = z.preprocess(
     .object({
       maxConcurrentRuns: z.number().int().min(1).max(4),
       holdForReview: z.boolean(),
+      stallMinutes: z.union([z.literal(0), z.number().int().min(1).max(25)]).optional(),
       verificationEnvironment,
       testSuites: z.array(suite).max(12).optional(),
       suitePolicy: suitePolicy.optional(),
@@ -138,6 +153,7 @@ export const config = z.preprocess(
           command: nonempty.max(512),
           cycles: z.number().int().min(0).max(3).default(2),
           browser: z.boolean().default(false),
+          responsive: z.boolean().optional(),
         })
         .optional(),
       preview: z

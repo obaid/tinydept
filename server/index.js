@@ -38,6 +38,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { feedbackPlan, measure } from './feedback.js'
 import {
+  verificationHold,
   reviewProblem,
   needsVideo,
   beforeShip,
@@ -86,7 +87,9 @@ import {
   patch,
   publish,
   patchHash,
+  evidenceFolder,
 } from './runner.js'
+import { checkArtifacts } from './visual.js'
 const local =
   process.env.FOUNDRY_SUPERVISED === '1' &&
   process.env.PORT === 'auto' &&
@@ -611,6 +614,7 @@ app.get('/api/:fid', (req, res) => {
         const agentNames = agents.map((a) => a.name)
         return {
           ...r,
+          verificationHold: verificationHold({ ...r, config, review, checks, suiteRuns }),
           verificationEnvironment: environmentFor(config, config.agents[r.step]),
           scopedRepositories: knowledge?.managed,
           reviewRouting: reviewFor(db, r, req.actor),
@@ -1186,6 +1190,14 @@ async function runAction(f, r, actor, body, guard = () => {}) {
           throw Error(failure || 'Recheck the required suites before approval.')
       }
       if (!r.intake && (r.reviewGate || beforeShip(r)) && reviewProblem(r)) throw Error(reviewProblem(r))
+      if (!r.intake && r.review?.proofIds?.length) {
+        const expected = r.updated
+        if (!(await checkArtifacts(evidenceFolder(r), r)))
+          throw Error('Missing review media. Recheck this revision before approval.')
+        guard()
+        if (r.status !== 'Waiting' || r.updated !== expected || hasReview(r) || previewBusy(r.id))
+          throw Error('Review changed. Reopen this run.')
+      }
       if (beforeShip(r)) validateEvidence(r, body)
       if (r.intake && body.shipDraft) throw Error('Approve intake separately from publishing.')
       if (r.intake && f.runs.filter((item) => ['Queued', 'Blocked'].includes(item.status)).length >= 50)

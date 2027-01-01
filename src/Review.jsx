@@ -4,10 +4,11 @@ import React, { useEffect, useState, useMemo } from 'react'
 import { Code, DownloadSimple, ArrowLeft, ArrowRight } from '@phosphor-icons/react'
 import { filesFromPatch } from './diff'
 import { group } from './groups'
-import { latestChecks } from './delivery'
+import { latestChecks, verificationHold } from './delivery'
+import { Media } from './Preview'
 import AgentAvatar from './AgentAvatar'
 import Markdown from './Markdown'
-import { api, Select } from './common'
+import { api, Select, useApp } from './common'
 
 export function Findings({ run }) {
   const reports = group(run)
@@ -211,6 +212,72 @@ export function ChangeReview({ path, number, repo, inline = false }) {
   )
 }
 
+function LayoutComparison({ run, before, after, widths }) {
+  const { f } = useApp()
+  const [selected, select] = useState(widths[0])
+  const [open, toggle] = useState(false)
+  const base = f.id + '/runs/' + run.id + '/preview/'
+  return (
+    <details className="layoutComparison" onToggle={(e) => toggle(e.currentTarget.open)}>
+      <summary>
+        Compare {widths.length} corrected {widths.length === 1 ? 'width' : 'widths'} · {before.by}
+      </summary>
+      {open && (
+        <>
+          <div className="widthChips">
+            {widths.map((w) => (
+              <button type="button" key={w} aria-pressed={selected === w} onClick={() => select(w)}>
+                {w}px
+              </button>
+            ))}
+          </div>
+          <p>
+            Original finding · {before.widths.find((w) => w.width === selected).problem}. Select an image
+            to inspect it at full size.
+          </p>
+          <div className="layoutFrames">
+            {[before, after].map((item, i) => {
+              const label = (i ? 'After' : 'Before') + ' · ' + selected + 'px · ' + item.tree.slice(0, 8)
+              return (
+                <figure key={item.id + selected}>
+                  <figcaption>{label}</figcaption>
+                  <Media path={base + item.id + '-' + selected + '.png'} alt={label} />
+                </figure>
+              )
+            })}
+          </div>
+        </>
+      )}
+    </details>
+  )
+}
+function Corrections({ run, checks }) {
+  return checks
+    .filter((e) => !e.error && e.widths?.length)
+    .map((after) => {
+      const before = run.evidence?.findLast(
+        (e) =>
+          e.stage === after.stage &&
+          e.tree !== after.tree &&
+          e.plan.path === after.plan.path &&
+          e.plan.steps === after.plan.steps &&
+          e.widths?.some((w) => w.frame && w.problem),
+      )
+      if (!before) return null
+      const widths = before.widths
+        .filter(
+          (w) =>
+            w.frame &&
+            w.problem &&
+            after.widths.some((row) => row.frame && !row.problem && row.width === w.width),
+        )
+        .map((w) => w.width)
+      return widths.length ? (
+        <LayoutComparison key={after.id} run={run} before={before} after={after} widths={widths} />
+      ) : null
+    })
+}
+
 export function VerificationReport({ run: r }) {
   const plan = r.plan
   const current = r.review?.tree === r.previewTree ? r.review : null
@@ -223,15 +290,19 @@ export function VerificationReport({ run: r }) {
     !!current?.blockers.length ||
     (tested && tests.exit !== 0) ||
     checks.some((item) => item.error)
-  const phase = failed
-    ? 'Changes needed'
-    : current
-      ? 'Review complete'
-      : tested
-        ? 'Review in progress'
-        : r.suiteRuns?.length
-          ? 'Verification results'
-          : 'Verification plan'
+  const phase =
+    verificationHold(r) ||
+    (failed
+      ? 'Changes needed'
+      : current
+        ? r.status === 'Waiting' && r.reviewGate && !r.questions?.length
+          ? 'Ready for approval'
+          : 'Review complete'
+        : tested
+          ? 'Review in progress'
+          : r.suiteRuns?.length
+            ? 'Verification results'
+            : 'Verification plan')
   return (
     <section className="proofBoard" aria-label="Verification summary">
       <div className="between wrap">
@@ -243,6 +314,35 @@ export function VerificationReport({ run: r }) {
             : ''}
         </small>
       </div>
+      {current && (
+        <p>
+          {current.results.filter((x) => x.status === 'pass').length} of {current.results.length}{' '}
+          criteria passed{tested && tests.exit === 0 ? ' · Tests passed' : ''}
+          {checks
+            .filter((e) => !e.error && e.widths?.length)
+            .map((e) => (
+              <span key={e.id}>
+                {' '}
+                · {e.widths.filter((w) => !w.problem).length}/{e.widths.length} widths
+              </span>
+            ))}
+        </p>
+      )}
+      <Corrections run={r} checks={checks} />
+      {r.reviews
+        ?.filter((d) => d.handoff)
+        .map((d, i) => (
+          <details key={d.at}>
+            <summary>
+              {d.handoff.from} → {d.handoff.to} · Revision {i + 1} · {d.tree.slice(0, 8)}
+            </summary>
+            <ul>
+              {d.blockers.map((s, j) => (
+                <li key={j}>{s}</li>
+              ))}
+            </ul>
+          </details>
+        ))}
       {current?.blockers.length > 0 && (
         <div role="alert" className="warning">
           <b>Blocking findings</b>
@@ -260,7 +360,7 @@ export function VerificationReport({ run: r }) {
         </details>
       )}
       <div className="proofList">
-        {plan?.criteria.map(({ criterion, check }, i) => {
+        {plan?.criteria.map(({ criterion, check, via, widths }, i) => {
           const result = current?.results.find((x) => x.id === i + 1)
           return (
             <details key={i} open={result && result.status !== 'pass' ? true : undefined}>
@@ -270,7 +370,15 @@ export function VerificationReport({ run: r }) {
                 </span>
                 {criterion}
               </summary>
-              <p>{check}</p>
+              <p>
+                {via && (
+                  <strong>
+                    {{ browser: 'Browser', tests: 'Tests', inspection: 'Code review' }[via]} ·{' '}
+                  </strong>
+                )}
+                {check}
+              </p>
+              {!!widths?.length && <p>Required widths · {widths.join(', ')} px</p>}
               {result && <p>{result.evidence}</p>}
             </details>
           )
@@ -319,6 +427,12 @@ export function VerificationReport({ run: r }) {
               </summary>
               <p>{new Date(item.at).toLocaleString()}</p>
               {item.error && <p>{item.error}</p>}
+              {!!item.widths?.length && (
+                <p>
+                  Layout ·{' '}
+                  {item.widths.map((w) => w.width + 'px ' + (w.problem ? 'failed' : '✓')).join(' · ')}
+                </p>
+              )}
               <pre>{item.plan.path + '\n' + item.plan.steps}</pre>
             </details>
           ))

@@ -320,7 +320,12 @@ export async function projectMode(app, db, root, updateState) {
           info.scripts.includes('test') &&
           (nativeServer() ? body.verification === true : body.verification !== false)
         )
-          c.verification = { command: 'npm test', cycles: 2, browser: false }
+          c.verification = {
+            command: 'npm test',
+            cycles: 2,
+            browser: body.browser === true,
+            ...(body.browser === true ? { responsive: true } : {}),
+          }
         value = definition.parse({ version: 1, config: c, name: body.name, delivery: body.delivery })
         shared = { value, text: write(root, value, undefined) }
       } else if (load(root)?.text !== shared.text)

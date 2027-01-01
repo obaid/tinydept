@@ -316,11 +316,21 @@ function History({ run, detail, retry }) {
   )
 }
 
-const categories = ['For you', 'All', 'Questions', 'Approvals', 'Blocked', 'Failures', 'Answered']
+const categories = [
+  'For you',
+  'All',
+  'Questions',
+  'Approvals',
+  'Evidence',
+  'Blocked',
+  'Failures',
+  'Answered',
+]
 function category(r) {
   if (r.status === 'Blocked') return 'Blocked'
   if (r.questions?.length) return 'Questions'
   if (r.status === 'Failed' || r.shipError || brokenPR(r)) return 'Failures'
+  if (r.verificationHold) return 'Evidence'
   return 'Approvals'
 }
 
@@ -333,6 +343,8 @@ function request(r) {
       tone: r.status === 'Completed' ? 'done' : 'inactive',
     }
   switch (category(r)) {
+    case 'Evidence':
+      return { icon: WarningCircle, label: r.verificationHold, action: 'Review evidence' }
     case 'Blocked':
       return {
         icon: LockSimple,
@@ -432,7 +444,7 @@ function BlockingRuns({ run }) {
           parent?.status === 'Waiting'
             ? parent.questions?.length
               ? 'Needs answers'
-              : 'Needs approval'
+              : parent?.verificationHold || 'Needs approval'
             : parent?.status
         const condition = merged
           ? !parent?.pr

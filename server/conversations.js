@@ -1,3 +1,4 @@
+import { verificationHold } from '../src/delivery.js'
 import { randomBytes, randomUUID, createHash } from 'node:crypto'
 import { pending } from './inbox.js'
 import { group } from './stages.js'
@@ -45,7 +46,8 @@ function state(r) {
   if (r.paused) return r.status === 'Running' ? 'Pausing after this stage' : 'Paused'
   if (r.intake && r.status === 'Waiting') return 'Intake approval'
   if (r.asking) return 'Answering a follow-up · still paused'
-  if (r.status === 'Waiting') return pending(r).length ? 'Needs answers' : 'Needs approval'
+  if (r.status === 'Waiting')
+    return pending(r).length ? 'Needs answers' : verificationHold(r) || 'Needs approval'
   return r.status
 }
 const heading = (r) => '**Tiny Dept. · Run ' + r.number + '**'

@@ -63,8 +63,8 @@ async function api(path, body, status = 200, method = body ? 'POST' : 'GET') {
   assert.equal(res.status, status, JSON.stringify(data).slice(0, 200))
   return data
 }
-async function until(path, condition) {
-  for (let i = 0; i < 500; i++) {
+async function until(path, condition, polls = 500) {
+  for (let i = 0; i < polls; i++) {
     const r = await api(path)
     if (condition(r)) return r
     if (r.status === 'Failed') assert.fail(r.error)
@@ -138,6 +138,7 @@ if(p.includes('Current stage: Triage.')){
  reply({factoryTriage:{outcome:task,report:'Ready'}})
 }
 if(p.includes('Current stage: Spec.')){
+ if(task==='Layout')reply({factoryPlan:{report:'Mobile review',criteria:[{criterion:'Legible stage',check:'Select the long option'}],browser:{steps:'select #stage = Negotiation\\nvalue #stage = Negotiation'}}})
  if(task==='ManagerEvidence')reply({factoryPlan:{report:'Dialog',criteria:[{criterion:'Open and close',check:'Click both buttons'}],browser:{steps:'click Open\\nexact Inside only'}}})
  if(task==='Browser'||task==='Background'){
   const steps=task==='Browser'?'click-css .wrong\\nexpect Inside only\\nclick Close\\nreload\\nclick-css .wrong\\nexact Inside only':'click Open\\nexpect Background'
@@ -148,6 +149,22 @@ if(p.includes('Current stage: Spec.')){
 }
 if(p.includes('Current stage: Implement.')){
  const correcting=p.includes('Correct the following verification failures')
+ if(task==='Layout'){
+   const flag=process.env.HOME+'/stalled-editor'
+   if(!fs.existsSync(flag)){
+     fs.writeFileSync(flag, process.cwd())
+     fs.writeFileSync('abandoned.txt','must not enter the patch')
+     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,110000)
+     reply('Stalled attempt survived',true)
+   }
+   if(process.cwd()===fs.readFileSync(flag,'utf8')||fs.existsSync('abandoned.txt'))reply('Dirty retry',true)
+   if(correcting&&!p.includes('Layout failed at 1024px'))reply('Editor missing measurements',true)
+   let html=fs.readFileSync('preview.cjs','utf8')
+   if(!correcting)html=html.replace('<p>Background</p>','<select id="stage"><option>Lead</option><option>Negotiation</option></select><p>Background</p>')
+   fs.writeFileSync('preview.cjs',correcting?html.replace('width:42px','width:180px'):html.replace('<select id="stage">','<style>@media(min-width:1024px) and (max-width:1100px){#stage{width:42px}}</style><select id="stage">'))
+   fs.writeFileSync('result','clean')
+   reply('Stage control updated')
+ }
  fs.writeFileSync('result',(correcting&&task!=='Blocked')||task==='Browser'||task==='Background'||task==='ManagerEvidence'?'clean':'dirty')
  reply('Changed result')
 }
@@ -263,6 +280,37 @@ reply('Done')
   factory.config.preview = { command: 'node preview.cjs', port: 3550 }
   factory.config.verification = { command: 'npm test', cycles: 0, browser: true }
   await api(id + '/config', factory, 200, 'PUT')
+  const layoutConfig = await api(id)
+  layoutConfig.config.stallMinutes = 1
+  layoutConfig.config.verification = { command: 'npm test', cycles: 1, browser: true, responsive: true }
+  await api(id + '/config', layoutConfig, 200, 'PUT')
+  const layout = await add('Layout')
+  const corrected = await until(layout, (r) => r.status === 'Waiting', 900)
+  assert.equal(
+    corrected.activity.filter(
+      (a) => a.kind === 'recovery' && a.reason === 'stall' && a.text.includes('queued for recovery'),
+    ).length,
+    1,
+  )
+  console.log('PASS one-minute silent editor recovery in a clean worktree')
+  assert.equal(corrected.corrections, 1)
+  assert.equal(corrected.checks.length, 2)
+  assert.equal(corrected.history.filter((x) => x.step === 2).length, 2)
+  assert.equal(corrected.reviews[0].handoff.from, 'Lens')
+  assert.equal(corrected.reviews[0].handoff.to, 'Patch')
+  assert.match(corrected.evidence[0].error, /Layout failed at 1024px/)
+  assert.notEqual(corrected.evidence[0].tree, corrected.previewTree)
+  assert.equal(corrected.evidence.at(-1).tree, corrected.previewTree)
+  assert.ok(corrected.evidence.at(-1).widths.some((w) => w.width === 1024 && w.frame && !w.problem))
+  assert.ok(corrected.evidence[0].widths.some((w) => w.width === 1023 && w.frame && !w.problem))
+  assert.equal(corrected.evidence.at(-1).error, undefined)
+  assert.deepEqual(corrected.review.blockers, [])
+  console.log('PASS automatic layout handoff, clean browser recheck and human gate')
+  const restore = await api(id)
+  restore.config.verification.cycles = 0
+  delete restore.config.stallMinutes
+  delete restore.config.verification.responsive
+  await api(id + '/config', restore, 200, 'PUT')
   const modal = await add('Background')
   const wrong = await until(modal, (r) => r.status === 'Waiting')
   assert.match(wrong.evidence.at(-1).error, /Expected text not found/)

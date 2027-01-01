@@ -282,7 +282,7 @@ function Search({ notifications }) {
               <span className="runId">#{r.number}</span> {r.title}
               {!!r.agentNames?.length && <small className="runNow">{r.agentNames.join(' + ')}</small>}
             </span>
-            <Status s={r.status} questions={r.questions?.length} />
+            <Status s={r.status} hold={r.verificationHold} questions={r.questions?.length} />
           </button>
         ))}
         {!runs.length && !agents.length && (notifications || !foundPages.length) && (

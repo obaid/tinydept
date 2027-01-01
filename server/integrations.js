@@ -1,3 +1,4 @@
+import { verificationHold } from '../src/delivery.js'
 import { provider, providers, vault } from './providers.js'
 import { polling, previewIssues } from './issue-polling.js'
 import { execFile } from 'node:child_process'
@@ -438,7 +439,7 @@ export function integrations({
             : r.status === 'Waiting'
               ? r.questions?.length
                 ? 'Needs answers'
-                : 'Needs approval'
+                : verificationHold(r) || 'Needs approval'
               : r.status === 'Running'
                 ? 'Started'
                 : r.status

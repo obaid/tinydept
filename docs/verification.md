@@ -83,6 +83,44 @@ Available from 0.12.1 for a single owner on Linux. Use a dedicated non-root acco
 
 Preview startup and required tests each have a three-minute limit including dependency installation. Temporary copies are removed when the command ends, the preview stops or it expires. Only evidence and test results stay with the run.
 
+## Catch layout defects before approval
+
+[Try the 1024px example](https://tinydept.dev/#layout-check). In an isolated CRM trial, we deliberately narrowed a dropdown. All 29 tests and all 22 browser steps passed, including a failed save and a reload. The final layout check caught the clipped stage name at four widths. Lens sent the finding to Patch, which removed the narrow rule. The second review included fresh measurements and screenshots at all four sizes before it requested approval.
+
+### Set up a responsive review
+
+1. Set up a working preview and [require tests](#require-tests-on-every-patch). Set **Automatic revisions** to one or two. Keep approval on the review stage. A gate on the editing stage requires a person to send the change back.
+2. In **Settings → Run settings**, turn on **Generate browser steps and record video** and **Check layout at CSS breakpoints and standard widths**. During standard Docker onboarding with an npm test script, you can enable both under **Verify in Chromium and record video**.
+3. To specify the exact interaction, open the review agent in **Blueprint**. Set a browser check with **Include video with screenshot** and **Check layout at CSS breakpoints and standard widths**. The lead agent’s check takes priority over generated steps. Save and start a new run.
+4. Use synthetic records. Leave the feature on screen at the end of the check. For a pipeline that already has one deal in the test session, the last few steps could be:
+
+```text
+select .stage-select = Negotiation
+value .stage-select = Negotiation
+reload
+value .stage-select = Negotiation
+fit
+```
+
+5. Use **Add width** on a stage check to include a particular device size, then save. Chromium plays the journey once and resizes the final screen. It checks 390, 761, 900, 901, 1181, 1321 and 1440 CSS pixels, your extra widths and any required sizes in the verification plan. It also reads accessible CSS width media queries in px, em and rem and samples both sides of each breakpoint. A breakpoint at 1024px adds 1023, 1024 and 1025 when space permits. Each check allows 32 sizes between 320 and 1920px. Required sizes and previously failing widths take priority. Reduce the required list if it exceeds the limit.
+6. Open **Responsive layout** in the run. Select a width to see its screenshot or **Play video** to review the journey. The measurements cover horizontal overflow of the active dialog or page and estimate space for selected text in visible single-select controls. A failed layout check leaves the browser at the first failing width. These checks do not test every device or every intermediate screen.
+7. Open **Lens → Patch** to read the original findings. The editor receives the measurements. Tiny Dept. repeats the tests and the browser journey against the revised files. It retests failing widths even when the fix removes a CSS rule. In the verification report, expand the comparison and select a corrected width to inspect both revisions side by side.
+8. Check the verification report before approving. **Needs evidence** means a required check or capture is missing. Open the Inbox **Evidence** tab and review the details before choosing **Recheck this patch**. **Changes needed** means a defect or required suite still blocks approval. A team gate or exhausted retry limit can require you to request changes yourself. A passing review leaves the approval decision with you when you enabled a gate.
+
+### Test a failed save
+
+In a stage browser check, start with one saved deal in Negotiation. Use synthetic data. Adjust the selector and path to match your application.
+
+```text
+fail-next PATCH /api/deals/
+select .stage-select = Won
+value .stage-select = Negotiation
+reload
+value .stage-select = Negotiation
+```
+
+The browser returns HTTP 503 for one matching write to the preview. The matching request never reaches the server. Use POST, PATCH, PUT or DELETE with an exact local path, or end the path with a slash to match a directory. Put the triggering click, select or key press immediately after the instruction and assert the expected recovery. The report records the simulated failure. An unmatched request leaves an evidence gap. Other requests still reach the preview.
+
 ## Require tests on every patch
 
 1. Open **Settings → Run settings** and switch on **Require verified changes**. On native servers this starts off. On Docker setups, the Code change and Factory loop starters enable it when setup detects an npm test script. Existing teams can opt in. Runs already in progress keep their original settings.
@@ -215,7 +253,7 @@ Open **Visual evidence** if several captures exist. Confirm the agent, stage and
 
 When a native modal dialog is open, `expect` and `exact` check text in the dialog, including read-only text areas. Close the dialog before checking the page behind it.
 
-Use one command per line, up to 24. `click` uses exact visible text. `click-css` targets one matching element. `fill selector = value` enters text. `expect` looks for visible text, with exact matching for numbers. `exact` requires the entire visible label. `reload` refreshes the current page. Avoid real credentials or private test data in recorded steps.
+Use one command per line, up to 24. `click` uses exact visible text. `click-css` targets one matching element. `fill selector = value` enters text. `select selector = label` chooses a native dropdown option by its visible label. `expect` looks for visible text, with exact matching for numbers. `exact` requires the entire visible label. `reload` refreshes the current page. Avoid real credentials or private test data in recorded steps.
 
 
 Use `focus` with a button’s accessible name or `focus-css` with a CSS selector. `press` accepts Tab, Shift+Tab, Enter, Space, Escape and arrow keys. `focused`, `enabled` and `disabled` check a button by its accessible name. `visible` and `hidden` take a CSS selector. `value selector = text` checks a form field. `fit` checks for horizontal overflow of the active native dialog or the page. It cannot detect every overlap or clipped label.

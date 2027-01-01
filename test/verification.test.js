@@ -97,6 +97,15 @@ test('a failed test, a blocker or a failed criterion returns to editing and stop
     },
     (r) => {
       r.plan.browser = { steps: 'exact Saved' }
+      r.evidence = [
+        {
+          tree: 'abc',
+          stage: 'Verify',
+          plan: r.plan.browser,
+          error: 'Step 1 failed · exact Saved · Expected text not found',
+          failure: 'check',
+        },
+      ]
     },
   ]) {
     const r = run()
@@ -286,4 +295,230 @@ test('bad generated selector pauses instead of spending revisions changing the p
   r.status = 'Waiting'
   change()
   assert.equal(r.plan.browser.steps, plan.steps.replaceAll('.row', '#requests button:first-child'))
+})
+
+test('agent watchdog uses activity, not wall time or noisy status lines', async (t) => {
+  const { watchAgent } = await import('../server/recovery.js')
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const r = { ...run(), activeSteps: [3, 4], checkpoint: 'input', resilient: true }
+  r.config.stallMinutes = 1
+  let stalls = 0
+  const cb = () => {
+    stalls++
+  }
+  const a = watchAgent(r, 'claude', cb)
+  const b = watchAgent({ ...r, step: 4 }, 'codex', cb)
+  t.mock.timers.tick(44000)
+  a.progress({ type: 'assistant' })
+  b.progress({ type: 'item.completed' })
+  t.mock.timers.tick(17000)
+  assert.equal(stalls, 0)
+  a.progress({ type: 'system' })
+  b.stop()
+  t.mock.timers.tick(44000)
+  assert.equal(stalls, 1)
+  a.stop()
+  for (const changes of [
+    { asking: true },
+    { reviewingBrowser: true },
+    { benchmark: true },
+    { resilient: false },
+    { checkpoint: 'joined' },
+    { activeSteps: [] },
+    { config: { stallMinutes: 0 } },
+  ])
+    assert.equal(watchAgent({ ...r, ...changes }, 'claude', cb), undefined)
+})
+
+test('a stalled group replays at most once and never crosses a side-effect boundary', () => {
+  const r = { ...run(), resilient: true, checkpoint: 'input', activeSteps: [3, 4], status: 'Running' }
+  for (const extra of [
+    { externalAction: true },
+    { pr: {} },
+    { shipping: true },
+    { publishCommit: 'sha' },
+    { paused: true },
+    { managerRecheck: true },
+    { questions: [{}] },
+    { committing: true },
+    { checkpoint: 'joined' },
+    { config: { ...r.config, mcp: [{ stages: ['Accessibility'] }] } },
+  ]) {
+    assert.equal(recover({ ...r, ...extra }, 'stall'), false, JSON.stringify(extra))
+  }
+  assert(recover(r, 'stall', undefined, 100))
+  assert.equal(r.status, 'Queued')
+  assert.equal(r.recovery.retryAt, 2100)
+  assert.equal(r.recovery.reason, 'stall')
+  assert.equal(r.step, 3)
+  assert.equal(r.activeSteps, undefined)
+  assert.equal(recover(JSON.parse(JSON.stringify(r)), 'stall'), false)
+})
+
+test('incomplete measurements, ambiguous targets and unavailable previews hold for review', () => {
+  for (const item of [
+    undefined,
+    { failure: 'timeout', error: 'Command timed out' },
+    { failure: 'preview', error: 'Preview unavailable' },
+    { failure: 'check', error: 'Multiple visible matches' },
+    { widths: [] },
+  ]) {
+    const r = run()
+    r.config.verification.responsive = true
+    r.plan.browser = { steps: 'exact Saved', responsive: true }
+    if (item) r.evidence = [{ stage: 'Verify', tree: 'abc', plan: r.plan.browser, ...item }]
+    assert.equal(resolveReview(r), 'hold')
+    assert.equal(r.corrections, undefined)
+  }
+})
+
+test('layout failures carry evidence to the configured editor and never auto-approve', () => {
+  const r = run()
+  r.plan.browser = { steps: 'exact Saved', responsive: true }
+  r.config.agents[2].name = 'Taylor'
+  r.config.agents[3].name = 'Lin'
+  r.evidence = [
+    {
+      tree: 'abc',
+      stage: 'Verify',
+      plan: r.plan.browser,
+      failure: 'check',
+      error: 'Layout failed at 761px · Horizontal overflow by 25px',
+    },
+  ]
+  assert.equal(resolveReview(r), 'revise')
+  assert.match(r.rework, /Lin → Taylor.*abc/)
+  assert.match(r.rework, /761px/)
+  assert.deepEqual(r.reviews[0].handoff, { from: 'Lin', to: 'Taylor' })
+  assert.equal(r.config.agents[3].gate, true)
+  r.step = 3
+  assert.equal(resolveReview(r), 'hold')
+})
+
+test('responsive verification prioritizes named sizes and regression widths over newly discovered CSS', async () => {
+  const { sampleWidths, layoutWidths } = await import('../server/browser-exercise.js')
+  const { layoutPlan } = await import('../server/verification.js')
+  const r = run()
+  r.plan.criteria[0].widths = [320, 768]
+  r.plan.criteria[0].criterion = 'Fits at 820px'
+  r.evidence = [
+    { tree: 'older', stage: 'Verify', widths: [{ width: 1024, problem: 'Clipped' }, { width: 1153 }] },
+    { tree: 'older', stage: 'Other', widths: [{ width: 1180, problem: 'Clipped' }] },
+  ]
+  const check = layoutPlan(r, r.config.agents[3], { responsive: true, widths: [1280, 768] })
+  assert.deepEqual(check.widths, [320, 768, 820, 1024, 1280])
+  const sizes = sampleWidths(
+    check.widths,
+    Array.from({ length: 100 }, (_, i) => 400 + i),
+  )
+  assert.equal(sizes.length, 32)
+  assert.ok([...check.widths, ...layoutWidths].every((w) => sizes.includes(w)))
+  assert.ok([1023, 1024, 1025].every((w) => sampleWidths([], [1024]).includes(w)))
+  assert.throws(() =>
+    sampleWidths(
+      Array.from({ length: 32 }, (_, i) => 700 + i),
+      [],
+    ),
+  )
+})
+
+test('a positive verdict needs complete captures and matching failure injection for this revision', async () => {
+  const { sampleWidths } = await import('../server/browser-exercise.js')
+  const { verificationHold } = await import('../src/delivery.js')
+  const r = run()
+  r.status = 'Waiting'
+  r.reviewGate = true
+  r.plan.criteria[0].via = 'browser'
+  r.plan.criteria[0].widths = [768]
+  const plan = (r.plan.browser = {
+    responsive: true,
+    video: true,
+    steps: 'fail-next PATCH /api/deals/\nclick Save\nexact Try again',
+  })
+  const sizes = sampleWidths([768], [1024])
+  const evidence = {
+    id: 'current',
+    stage: 'Verify',
+    tree: 'abc',
+    plan,
+    sizes,
+    widths: sizes.map((width) => ({ width, frame: true })),
+    faults: [{ step: 1, method: 'PATCH', status: 503 }],
+  }
+  for (const missing of [
+    { faults: [] },
+    { widths: evidence.widths.slice(1) },
+    { widths: evidence.widths.map((w) => ({ ...w, frame: w.width !== 1024 })) },
+    { sizes: [...sizes, 1536] },
+    { tree: 'old' },
+  ]) {
+    const copy = structuredClone(r)
+    copy.evidence = [{ ...evidence, ...missing }]
+    assert.equal(resolveReview(copy), 'hold')
+    assert.equal(verificationHold(copy), 'Needs evidence')
+    assert.ok(reviewProblem(copy))
+  }
+  r.evidence = [evidence]
+  assert.equal(resolveReview(r), 'pass')
+  assert.equal(verificationHold(r), '')
+  assert.equal(r.review.results[0].proof, 'current')
+  r.evidence = []
+  assert.match(reviewProblem(r), /evidence is missing/)
+})
+
+test('failure injection requires a local write, immediate trigger and a subsequent assertion', async () => {
+  const { visualCheck } = await import('../server/schema.js')
+  const parse = (steps) => visualCheck.safeParse({ path: '/', steps }).success
+  for (const bad of ['GET /api/foo', 'PATCH https://example.test/', 'PUT //foo', 'POST /api/?token'])
+    assert.equal(parse('fail-next ' + bad + '\nclick Save\nexact Error'), false)
+  assert.equal(parse('fail-next POST /api/foo\nclick Save'), false)
+  assert.equal(parse('fail-next PUT /api/foo\nreload\nexact Error'), false)
+  assert.equal(parse('fail-next PATCH /api/foo/\nselect #stage = Won\nvalue #stage = Open'), true)
+})
+
+test('a layout-only failure preserves proven interactions and does not trigger redundant evidence work', () => {
+  const r = run()
+  r.plan.criteria[0].via = 'browser'
+  const plan = (r.plan.browser = { responsive: true, steps: 'click Save\nexact Saved' })
+  r.evidence = [
+    {
+      id: 'proof',
+      stage: 'Verify',
+      tree: 'abc',
+      plan,
+      failure: 'check',
+      error: 'Layout failed at 1024px · clipped',
+    },
+  ]
+  assert.equal(resolveReview(r), 'revise')
+  assert.equal(r.review.results[0].status, 'pass')
+  assert.equal(r.review.results[0].proof, 'proof')
+  assert.equal(r.expand, undefined)
+  assert.equal(r.corrections, 1)
+})
+
+test('missing, empty and superseded review files prevent a release', async (t) => {
+  const { checkArtifacts } = await import('../server/visual.js')
+  const { mkdtemp, rm, writeFile } = await import('node:fs/promises')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const { randomUUID } = await import('node:crypto')
+  const dir = await mkdtemp(join(tmpdir(), 'tinydept-proof-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const id = randomUUID()
+  const r = {
+    previewTree: 'abc',
+    review: { proofIds: [id] },
+    evidence: [{ id, tree: 'abc', plan: { video: true }, widths: [{ width: 1024, frame: true }] }],
+  }
+  for (const suffix of ['.png', '.webm', '-1024.png']) {
+    const path = join(dir, id + suffix)
+    assert.equal(await checkArtifacts(dir, r), false)
+    await writeFile(path, '')
+    assert.equal(await checkArtifacts(dir, r), false)
+    await writeFile(path, 'present')
+  }
+  assert.equal(await checkArtifacts(dir, r), true)
+  r.previewTree = 'other'
+  assert.equal(await checkArtifacts(dir, r), false)
 })

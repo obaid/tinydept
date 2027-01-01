@@ -1203,6 +1203,7 @@ dialog a {
   }
 }
 
+.layoutExample,
 .shiftExample {
   display: grid;
   align-items: center;
@@ -1212,11 +1213,13 @@ dialog a {
   margin-bottom: clamp(48px, 6vw, 86px);
   border-bottom: 1px solid #ffffff38;
 }
+.layoutExample h2,
 .shiftExample h2 {
   font-size: clamp(51px, 5.8vw, 91px);
   line-height: 0.9;
   max-width: 13ch;
 }
+.layoutExample > div:first-child p,
 .shiftExample > div:first-child p {
   font-size: clamp(16px, 1.3vw, 19px);
   line-height: 1.56;
@@ -1301,10 +1304,12 @@ dialog a {
   margin: 4px 0 0;
 }
 @media (max-width: 840px) {
+  .layoutExample,
   .shiftExample {
     grid-template-columns: minmax(0, 1fr);
   }
   .shiftExample h2,
+  .layoutExample > div:first-child p,
   .shiftExample > div:first-child p {
     max-width: none;
   }
@@ -1685,5 +1690,124 @@ footer {
 @media (max-width: 515px) {
   .playLink {
     display: none;
+  }
+}
+
+.layoutExample {
+  scroll-margin-top: 40px;
+}
+.layoutExample h2 {
+  max-width: 16ch;
+  font-size: clamp(45px, 5.1vw, 78px);
+}
+.layoutReplay {
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 12px;
+  box-shadow: 0 7px 0 #101527;
+  padding: clamp(16px, 2.3vw, 32px);
+}
+.replayTop,
+.layoutReadout {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.replayTop span {
+  margin-left: auto;
+  font:
+    14px Mono,
+    monospace;
+}
+.layoutReplay .shiftModes {
+  margin: 16px 0;
+}
+.dealPreview {
+  background:
+    radial-gradient(#a5afbf 1px, transparent 1px) center/12px 12px,
+    #e0e8ee;
+  padding: 20px 14px;
+  border: 1px solid #b3bac8;
+  border-radius: 7px;
+  display: grid;
+  justify-content: center;
+  grid-template-columns: minmax(0, 245px);
+}
+.dealPreview > * {
+  background: white;
+  padding: 0 18px;
+}
+.dealPreview > strong {
+  border-radius: 6px 6px 0 0;
+  padding-top: 15px;
+}
+.dealPreview > span {
+  font-size: 12px;
+  padding-top: 8px;
+  color: #505668;
+}
+.dealPreview > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 0 0 6px 6px;
+  padding: 7px 18px 15px;
+  box-shadow: 0 3px #141a3233;
+}
+.dealPreview b {
+  display: block;
+  width: 39px;
+  white-space: nowrap;
+  overflow: hidden;
+  font-size: 14px;
+  margin: 5px 0 5px 8px;
+  font-weight: 600;
+  color: #814600;
+  background: #ffedca;
+  box-shadow:
+    0 0 0 7px #ffedca,
+    18px 0 0 7px #ffedca;
+  border-radius: 1px;
+}
+.dealPreview svg {
+  width: 11px;
+  color: #814600;
+  flex-shrink: 0;
+}
+.layoutReplay [data-fixed='true'] .dealPreview b {
+  width: 151px;
+}
+.layoutReadout {
+  margin: 18px 0 8px;
+  justify-content: space-between;
+  gap: 5px;
+}
+.layoutReadout strong {
+  color: #983210;
+}
+[data-fixed='true'] .layoutReadout strong {
+  color: #18623f;
+}
+.layoutReadout span {
+  font:
+    13px Mono,
+    monospace;
+}
+.layoutReplay p {
+  line-height: 1.5;
+  font-size: 15px;
+}
+.layoutReplay small {
+  display: block;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed #999781;
+  color: #505668;
+  font-size: 12px;
+}
+@media (max-width: 820px) {
+  .layoutExample h2 {
+    max-width: none;
   }
 }

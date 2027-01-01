@@ -26,6 +26,7 @@ import { BlockerPicker, Dependencies } from './Blockers'
 import { Questions } from './Inbox'
 import { Shipping, DraftEditor } from './Shipping'
 import {
+  verificationHold,
   reviewProblem,
   failedTarget,
   needsVideo,
@@ -426,15 +427,35 @@ function Settings() {
                 ))}
               </Select>
             </label>
+            <p>
+              The reviewer sends blockers to the editing stage and checks the revised patch. Your
+              approval gates still apply.
+            </p>
             <Toggle
               value={c.verification.browser}
-              set={(browser) => S({ ...c, verification: { ...c.verification, browser } })}
+              set={(browser) =>
+                S({ ...c, verification: { ...c.verification, browser, responsive: browser } })
+              }
             >
               Generate browser steps and record video
             </Toggle>
             <p>
               For web apps with a working preview. A check you set on the lead reviewer takes priority.
             </p>
+            {(c.verification.browser || c.agents.some((a) => a.visual)) && (
+              <>
+                <Toggle
+                  value={!!c.verification.responsive}
+                  set={(responsive) => S({ ...c, verification: { ...c.verification, responsive } })}
+                >
+                  Check layout at CSS breakpoints and standard widths
+                </Toggle>
+                <p>
+                  Checks the lead reviewer’s browser session from 390 to 1440 px for overflow and clipped
+                  dropdown labels.
+                </p>
+              </>
+            )}
           </>
         )}
         <Toggle value={!!c.requireVideo} set={(v) => S({ ...c, requireVideo: v })}>
@@ -444,6 +465,28 @@ function Settings() {
           Applies to new runs. Record browser steps on the current patch at the pre-Ship gate or before
           manual publication.
         </p>
+        {root.project && (
+          <>
+            <label>
+              Stalled agent recovery
+              <Select
+                label="Stalled agent recovery"
+                value={c.stallMinutes ?? 5}
+                onChange={(value) => S({ ...c, stallMinutes: Number(value) })}
+              >
+                {[0, ...Array.from({ length: 25 }, (_, i) => i + 1)].map((n) => (
+                  <option key={n} value={n}>
+                    {n ? 'After ' + n + (n === 1 ? ' minute' : ' minutes') + ' without progress' : 'Off'}
+                  </option>
+                ))}
+              </Select>
+            </label>
+            <p>
+              For new project runs, retry a silent stage once in a clean worktree. External tools,
+              publishing and approval gates require human review.
+            </p>
+          </>
+        )}
         <label>
           Concurrent runs per factory
           <Select
@@ -496,7 +539,7 @@ function Settings() {
             <p>
               Agents can read this project’s blueprint, run titles and recent stage events. To connect an
               external MCP client, configure it to run{' '}
-              <code>npx --yes tinydept@2.2.0 mcp{root.list.length > 1 ? ' --factory ' + f.id : ''}</code>{' '}
+              <code>npx --yes tinydept@2.4.0 mcp{root.list.length > 1 ? ' --factory ' + f.id : ''}</code>{' '}
               in this project while the dashboard is running.{' '}
               <a
                 className="link"
@@ -968,6 +1011,9 @@ function EditAgent({ i, preset }) {
   const admin = root.actor.role === 'admin' && (!f.knowledge || root.actor.owner)
   const stages = agents.slice()
   stages[i] = a
+  const reviewSteps = f.config.verification
+    ? verificationSteps({ config: { ...f.config, agents: stages } })?.review
+    : null
   const separate = clarifies(a) || (i > 0 && agents[i - 1].enabled && clarifies(agents[i - 1]))
   const parallel = together(stages, i) || together(stages, i + 1)
   function commit(remove = false) {
@@ -1126,9 +1172,15 @@ function EditAgent({ i, preset }) {
                 {a.write
                   ? 'Capture this stage’s edits after the agent finishes.'
                   : 'Start the app before this stage and give the agent a screenshot tool.'}{' '}
-                A failed check stops the group.
+                {reviewSteps?.includes(i)
+                  ? 'Blocking findings go back to the editing stage within the automatic revision limit. Required approvals still apply.'
+                  : 'A failed check stops the group.'}
               </p>
-              <CheckFields value={a.visual} set={(visual) => S({ ...a, visual })} />
+              <CheckFields
+                value={a.visual}
+                requireLayout={reviewSteps?.[0] === i && !!f.config.verification?.responsive}
+                set={(visual) => S({ ...a, visual })}
+              />
             </>
           )}
           <Toggle value={a.optional} set={(optional) => S({ ...a, optional })}>
@@ -2592,7 +2644,7 @@ export function Run({ id, full = false }) {
       )}
       <div className="runSummary">
         <div className="between">
-          <Status questions={asking} s={r.status} />
+          <Status questions={asking} s={r.status} hold={verificationHold(r)} />
           <span className="flex small">
             <Source s={r.source} />
             {r.source} · Created {ago(r.created)}
@@ -2728,7 +2780,9 @@ export function Run({ id, full = false }) {
           <h3>
             {r.recovery.reason === 'quota'
               ? 'Waiting for subscription capacity'
-              : 'Resuming after restart'}
+              : r.recovery.reason === 'stall'
+                ? 'Agent stalled · retrying in a clean worktree'
+                : 'Resuming after restart'}
           </h3>
           <p>
             Retry {r.recovery.attempts} scheduled for {new Date(r.recovery.retryAt).toLocaleString()}.
@@ -2742,6 +2796,22 @@ export function Run({ id, full = false }) {
         </section>
       )}
       {r.status === 'Waiting' && <ReviewOwner key={r.id} run={r} onChange={refresh} />}
+      {r.activity?.some(
+        (a) => a.kind === 'recovery' && (a.reason === 'stall' || a.text.includes('stalled ·')),
+      ) && (
+        <details className="panel pad">
+          <summary>Stall recovery history</summary>
+          {r.activity
+            .filter(
+              (a) => a.kind === 'recovery' && (a.reason === 'stall' || a.text.includes('stalled ·')),
+            )
+            .map((a, i) => (
+              <p key={i}>
+                {new Date(a.at).toLocaleTimeString()} · {a.text}
+              </p>
+            ))}
+        </details>
+      )}
       {!reviewing && <VerificationReport run={r} />}
       {reviewing && (
         <section className="reviewDesk panel pad" aria-label="Review and decide">
@@ -2806,6 +2876,9 @@ export function Run({ id, full = false }) {
                   </button>
                 )}
               </div>
+              {r.recovery?.reason === 'stall' && (
+                <p role="status">Retrying the stalled stage once in a fresh worktree.</p>
+              )}
               {r.activeSteps?.length ? (
                 r.activeSteps.map((step) => {
                   const agent = r.config.agents[step]

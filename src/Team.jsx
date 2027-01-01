@@ -538,6 +538,7 @@ export function Proof({ r }) {
   const checks = r.activity?.filter((a) => a.kind === 'login') || []
   if (!checks.length) return null
   const complete = auth.length === checks.length
+  const incomplete = r.activity?.filter((a) => a.kind === 'recovery' && a.awaitingInit).length || 0
   return (
     <div className="panel pad proof">
       <div className="between">
@@ -552,7 +553,11 @@ export function Proof({ r }) {
       <p>
         {complete
           ? 'Claude.ai sign-in confirmed. Every listed Claude call reported API key source “none”.'
-          : 'Some Claude calls lack a verified key source. Check the activity log.'}
+          : incomplete && auth.length + incomplete === checks.length
+            ? incomplete +
+              (incomplete === 1 ? ' attempt stalled' : ' attempts stalled') +
+              ' before Claude confirmed the key source. These attempts remain unverified.'
+            : 'Some Claude calls lack a verified key source. Check the activity log.'}
       </p>
     </div>
   )

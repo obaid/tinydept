@@ -54,14 +54,23 @@ async function check(child) {
   try {
     const context = await previewContext(browser, url, viewport, plan.video ? process.cwd() : undefined)
     const page = await context.newPage()
+    const widths = []
+    const frames = []
+    const proof = {
+      capture: async (width, image) => {
+        const key = 'png-' + width
+        await writeFile(key + '.png', image)
+        frames.push({ width, ...(await artifact(key + '.png', key, 8000000)) })
+      },
+    }
     let error, failure
     try {
-      await exercise(page, url, plan)
+      await exercise(page, url, plan, undefined, widths, proof)
     } catch (e) {
       failure =
         e.message.includes('Command timed out') || e.name === 'TimeoutError'
           ? 'timeout'
-          : e.message.startsWith('Step ')
+          : e.message.startsWith('Step ') || e.message.startsWith('Layout failed at ')
             ? 'check'
             : 'preview'
       error = e.message.split('\n')[0].replaceAll(url, 'preview').slice(0, 220)
@@ -72,6 +81,11 @@ async function check(child) {
     return {
       error,
       failure,
+      widths,
+      frames,
+      sizes: proof.sizes,
+      omitted: proof.omitted,
+      faults: proof.faults,
       start: started - start,
       browser: Date.now() - started,
       png: await artifact('result.png', 'png', 8000000),

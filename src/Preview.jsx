@@ -18,7 +18,57 @@ import { checklist } from './checklist'
 import './preview.css'
 
 export const defaultCheck = { path: '/', steps: '', mobile: false, video: false }
-export function CheckFields({ value, set }) {
+function Widths({ value, set }) {
+  const [draft, edit] = useState('')
+  const list = value.widths || []
+  const w = Number(draft)
+  const valid = Number.isInteger(w) && w >= 320 && w <= 1920 && !list.includes(w) && list.length < 25
+  const add = () => {
+    if (valid) {
+      set({ ...value, widths: [...list, w].sort((a, b) => a - b) })
+      edit('')
+    }
+  }
+  return (
+    <div>
+      <div className="widthChips">
+        <input
+          aria-label="Additional width in pixels"
+          type="number"
+          min="320"
+          max="1920"
+          placeholder="Width in px"
+          value={draft}
+          onChange={(e) => edit(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              add()
+            }
+          }}
+        />
+        <button className="btn" type="button" disabled={!valid} onClick={add}>
+          Add width
+        </button>
+        {list.map((n) => (
+          <button
+            type="button"
+            key={n}
+            aria-label={'Remove ' + n + 'px'}
+            onClick={() => set({ ...value, widths: list.filter((x) => x !== n) })}
+          >
+            {n}px ×
+          </button>
+        ))}
+      </div>
+      <p>
+        Optional widths from 320 to 1920 px. Each check captures up to 32 sizes, including standard
+        widths and CSS breakpoints.
+      </p>
+    </div>
+  )
+}
+export function CheckFields({ value, set, requireLayout = false }) {
   return (
     <div className="checkFields">
       <label>
@@ -46,6 +96,23 @@ export function CheckFields({ value, set }) {
         full text or <code>reload</code>. Try <code>press Escape</code>, <code>focused Settings</code>{' '}
         and <code>fit</code> for keyboard and layout checks. Steps and media are saved. Use{' '}
         <code>{'{{testEmail}}'}</code> and <code>{'{{testPassword}}'}</code> for disposable accounts.
+      </p>
+      <Toggle
+        value={requireLayout || !!value.responsive}
+        disabled={requireLayout}
+        set={(responsive) =>
+          set({ ...value, responsive, widths: responsive ? value.widths : undefined })
+        }
+      >
+        Check layout at CSS breakpoints and standard widths
+        {requireLayout ? ' · Required by Run settings' : ''}
+      </Toggle>
+      {(requireLayout || value.responsive) && <Widths value={value} set={set} />}
+      <p>
+        End on the screen you want to measure. Use <code>select #stage = Negotiation</code> for a
+        dropdown. Checks document and dialog overflow and the selected label on native dropdowns. To
+        simulate one failed save, put <code>fail-next PATCH /api/items/</code> before the save action and
+        assert the result.
       </p>
       <Toggle value={value.mobile} set={(mobile) => set({ ...value, mobile })}>
         Mobile width · 390 px
@@ -160,7 +227,7 @@ function Recording({ url }) {
     />
   )
 }
-function Media({ path, video }) {
+export function Media({ path, video, alt }) {
   const [url, set] = useState('')
   useEffect(() => {
     let alive = true,
@@ -191,7 +258,7 @@ function Media({ path, video }) {
         <Recording key={url} url={url} />
       ) : (
         <a href={url} target="_blank" rel="noopener noreferrer">
-          <img src={url} alt="Browser screenshot from this run" />
+          <img src={url} alt={alt || 'Browser screenshot from this run'} />
         </a>
       )}
       <a href={url} className="link" download={path.split('/').at(-1)}>
@@ -253,6 +320,9 @@ function VerificationSteps({ item }) {
 export function Evidence({ path, item, stale }) {
   const { displayName } = useApp()
   const [video, set] = useState(false)
+  const [width, choose] = useState()
+  const selected = item.widths?.find((w) => w.width === width && w.frame)
+  const suffix = video ? '.webm' : (selected ? '-' + width : '') + '.png'
   return (
     <div className="runEvidence">
       <div className="between">
@@ -274,13 +344,58 @@ export function Evidence({ path, item, stale }) {
           </button>
         )}
       </div>
-      <Media
-        key={String(video)}
-        path={path + '/' + item.id + (video ? '.webm' : '.png')}
-        video={video}
-      />
+      <Media key={item.id + suffix} path={path + '/' + item.id + suffix} video={video} />
       {stale && <p role="alert">From an earlier or separate stage snapshot</p>}
       <Timings times={item.timings} />
+      {!!item.widths?.length && (
+        <details open={!!item.error}>
+          <summary>
+            Responsive layout · {item.widths.filter((w) => !w.problem).length} of {item.widths.length}{' '}
+            widths passed
+          </summary>
+          <div className="widthChips">
+            {item.widths.some((w) => w.frame) && (
+              <button
+                type="button"
+                aria-pressed={!video && !selected}
+                onClick={() => {
+                  set(false)
+                  choose(undefined)
+                }}
+              >
+                Final
+              </button>
+            )}
+            {item.widths.map((w) =>
+              w.frame ? (
+                <button
+                  key={w.width}
+                  type="button"
+                  aria-pressed={!video && width === w.width}
+                  title={w.problem || 'Passed'}
+                  data-failed={!!w.problem}
+                  onClick={() => {
+                    set(false)
+                    choose(w.width)
+                  }}
+                >
+                  {w.width}px{w.problem ? ' !' : ''}
+                </button>
+              ) : (
+                <span key={w.width}>
+                  {w.width}px · {w.problem || 'Passed'}
+                </span>
+              ),
+            )}
+          </div>
+          {selected && !video && (
+            <p aria-live="polite">
+              {width}px · {selected.problem || 'Passed'}
+            </p>
+          )}
+          {!!item.omitted && <p>{item.omitted} additional CSS samples skipped at the 32-width limit.</p>}
+        </details>
+      )}
       {item.error && (
         <p role="alert">
           {item.failure === 'timeout'
@@ -291,6 +406,11 @@ export function Evidence({ path, item, stale }) {
           {item.error}
         </p>
       )}
+      {item.faults?.map((f) => (
+        <p key={f.step}>
+          Step {f.step} · Simulated {f.method} failure · HTTP {f.status}
+        </p>
+      ))}
       <VerificationSteps item={item} />
       <details>
         <summary>

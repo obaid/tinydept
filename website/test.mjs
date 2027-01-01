@@ -38,6 +38,9 @@ try {
     return response.text()
   }
   const index = await checkText('/llms.txt', 'text/plain')
+  assert.match(index, /verification\.md#catch-layout-defects-before-approval/)
+  assert.match(index, /verification\.md#test-a-failed-save/)
+  assert.match(index, /maintenance\.md#recover-a-silent-stage/)
   assert.match(index, /verification\.md#reuse-test-suites/)
   assert.match(index, /verification\.md#run-checks-on-mola/)
   assert.equal(await (await get('/examples/factory-loop.yaml')).text(), read('server/factory-loop.yaml'))
@@ -239,6 +242,21 @@ try {
     await click('Back to office')
     await page.locator('.ticker a').click()
     await page.waitForURL(site + '/#inside')
+    const replay = page.locator('#layout-check')
+    const labelClipped = () =>
+      replay.locator('.dealPreview b').evaluate((el) => el.scrollWidth > el.clientWidth)
+    assert.equal(
+      await replay.locator('a').getAttribute('href'),
+      '/docs/verification#catch-layout-defects-before-approval',
+    )
+    assert.match(await replay.innerText(), /Approval blocked/)
+    assert.ok(await labelClipped())
+    await replay.getByRole('button', { name: 'After Patch' }).click()
+    assert.match(await replay.innerText(), /Ready for your review/)
+    assert.equal(await labelClipped(), false)
+    await fits()
+    await replay.getByRole('button', { name: 'Before', exact: true }).click()
+    assert.ok(await labelClipped())
     const exampleShift = page.getByRole('group', { name: 'Compare example shifts' })
     assert.equal(await exampleShift.getByText('Observe').getAttribute('aria-pressed'), 'true')
     assert.match(await page.locator('#shift-outcome').innerText(), /Tests passed/)
@@ -308,6 +326,7 @@ try {
     assert.ok(destinations.has('/docs/design#connect-repositories-and-knowledge'))
     assert.ok(destinations.has('/docs/design#assign-knowledge-to-stages'))
     assert.ok(destinations.has('/docs/verification#try-the-app-in-the-dashboard'))
+    destinations.add('/docs/verification#catch-layout-defects-before-approval')
     destinations.add('/docs/verification#reuse-test-suites')
     destinations.add('/docs/verification#run-checks-on-mola')
     for (const target of shiftLinks) destinations.add(target)

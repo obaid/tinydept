@@ -318,7 +318,7 @@ async function download(action, dir, kind, info) {
   if (
     file.length !== size ||
     digest(file) !== expected ||
-    !file.subarray(0, 4).equals(Buffer.from(kind === 'png' ? '89504e47' : '1a45dfa3', 'hex'))
+    !file.subarray(0, 4).equals(Buffer.from(kind.startsWith('png') ? '89504e47' : '1a45dfa3', 'hex'))
   )
     throw Error('Mola returned invalid ' + kind + ' evidence.')
   return file
@@ -364,13 +364,55 @@ async function run({ environment, repo, tree, signal }, request) {
         .object({
           error: z.string().max(220).optional(),
           failure: z.enum(['check', 'preview', 'timeout']).optional(),
+          frames: z
+            .array(fileInfo.extend({ width: z.number().int().min(320).max(1920) }))
+            .max(32)
+            .default([]),
+          sizes: z.array(z.number().int().min(320).max(1920)).max(32).optional(),
+          omitted: z.number().int().nonnegative().optional(),
+          faults: z
+            .array(
+              z.object({
+                step: z.number().int().min(1).max(24),
+                method: z.enum(['PATCH', 'POST', 'PUT', 'DELETE']),
+                status: z.literal(503),
+              }),
+            )
+            .max(12)
+            .optional(),
+          widths: z
+            .array(
+              z.object({
+                width: z.number().int().min(320).max(1920),
+                problem: z.string().max(120).optional(),
+              }),
+            )
+            .max(32)
+            .optional(),
           start: z.number().nonnegative(),
           browser: z.number().nonnegative(),
         })
         .parse(data)
+      if (meta.frames.reduce((n, f) => n + f.size, 0) > 24000000)
+        throw Error('Layout frames exceed the transfer limit.')
+      const frames = []
+      for (const frame of meta.frames) {
+        const row = meta.widths?.find((w) => w.width === frame.width)
+        if (!row || row.frame) throw Error('Unexpected Mola layout screenshot.')
+        row.frame = true
+        frames.push({
+          width: frame.width,
+          image: await download(action, dir, 'png-' + frame.width, frame),
+        })
+      }
       return {
+        frames,
+        sizes: meta.sizes,
+        omitted: meta.omitted,
+        faults: meta.faults,
         error: meta.error,
         failure: meta.failure,
+        widths: meta.widths,
         timings: { startup: setup, app: meta.start, browser: meta.browser },
         image: await download(action, dir, 'png', data.png),
         video: request.plan.video ? await download(action, dir, 'webm', data.webm) : undefined,
@@ -399,7 +441,7 @@ export async function molaTests(options) {
 export async function molaCapture(options) {
   const { folder, tree, by, stage, environment, config = {} } = options
   const plan = visualCheck.parse(options.check)
-  const { image, video, ...result } = await run(options, {
+  const { image, video, frames, ...result } = await run(options, {
     command: config.command || 'npm start',
     port: config.port || 3000,
     plan,
@@ -407,6 +449,7 @@ export async function molaCapture(options) {
   options.signal?.throwIfAborted()
   const id = randomUUID()
   await mkdir(folder, { recursive: true })
+  for (const frame of frames) await writeFile(join(folder, id + '-' + frame.width + '.png'), frame.image)
   if (video) await writeFile(join(folder, id + '.webm'), video)
   await writeFile(join(folder, id + '.png'), image)
   return { image, item: { id, by, stage, environment, at: Date.now(), tree, plan, ...result } }

@@ -38,6 +38,8 @@ export async function capture(options) {
       plan.video && !room ? temp : undefined,
     )
     const page = await context.newPage()
+    const widths = []
+    const proof = { capture: (width, image) => writeFile(join(temp, width + '.png'), image) }
     let error, failure
     const recording = plan.video && room ? join(temp, 'session.webm') : undefined
     if (room) {
@@ -45,14 +47,14 @@ export async function capture(options) {
       await room.open(page, viewport, recording)
     }
     try {
-      await exercise(page, session.url, plan, room)
+      await exercise(page, session.url, plan, room, widths, proof)
     } catch (e) {
       // No actions occurred if the operator never started a guided session.
       if (room?.guided && room.phase === 'ready') throw e
       failure =
         e.message.includes('Command timed out') || e.name === 'TimeoutError'
           ? 'timeout'
-          : e.message.startsWith('Step ')
+          : e.message.startsWith('Step ') || e.message.startsWith('Layout failed at ')
             ? 'check'
             : 'preview'
       error = e.message.split('\n')[0].replaceAll(session.url, 'preview').slice(0, 220)
@@ -71,6 +73,9 @@ export async function capture(options) {
         throw Error('The browser did not produce a video. Retry the check.')
       await rename(file, join(folder, id + '.webm'))
     }
+    for (const row of widths)
+      if (row.frame)
+        await rename(join(temp, row.width + '.png'), join(folder, id + '-' + row.width + '.png'))
     await writeFile(join(folder, id + '.png'), image)
     return {
       image,
@@ -83,6 +88,10 @@ export async function capture(options) {
         plan,
         error,
         failure,
+        widths,
+        sizes: proof.sizes,
+        omitted: proof.omitted,
+        faults: proof.faults,
         timings: { ...session.timings, browser: Date.now() - started },
       },
     }
@@ -115,6 +124,33 @@ export async function attach(r, folder, item) {
   })
   while (items.length > 24) {
     const old = items.shift()
-    await Promise.all(['.webm', '.png'].map((ext) => rm(join(folder, old.id + ext), { force: true })))
+    await removeCapture(folder, old)
   }
+}
+
+export async function removeCapture(folder, item) {
+  const frames = (item.widths || [])
+    .filter((row) => row.frame && Number.isInteger(row.width))
+    .map((row) => '-' + row.width + '.png')
+  await Promise.all(
+    ['.webm', '.png', ...frames].map((ext) => rm(join(folder, item.id + ext), { force: true })),
+  )
+}
+
+// A recorded decision references immutable capture ids, never the latest
+// screenshot in another stage. A restored database may lack the media files.
+export async function checkArtifacts(folder, r) {
+  const ids = r.review?.proofIds || []
+  for (const id of ids) {
+    const item = r.evidence?.find((e) => e.id === id && e.tree === r.previewTree)
+    if (!item || !/^[a-f0-9-]{36}$/.test(id)) return false
+    const names = [id + '.png', ...(item.plan.video ? [id + '.webm'] : [])]
+    for (const row of item.widths || [])
+      if (row.frame && Number.isInteger(row.width)) names.push(id + '-' + row.width + '.png')
+    for (const name of names) {
+      const file = await stat(join(folder, name)).catch(() => null)
+      if (!file?.isFile() || !file.size) return false
+    }
+  }
+  return true
 }

@@ -72,7 +72,7 @@ export const statusIcons = {
   Blocked: LockSimple,
   Cancelled: MinusCircle,
 }
-export function Status({ s, questions }) {
+export function Status({ s, questions, hold }) {
   const Icon = statusIcons[s]
   return (
     <span className={'status ' + s}>
@@ -81,7 +81,7 @@ export function Status({ s, questions }) {
         size={14}
         weight={s === 'Running' ? 'bold' : 'fill'}
       />
-      {questions ? 'Needs answers' : s === 'Waiting' ? 'Needs approval' : s}
+      {questions ? 'Needs answers' : s === 'Waiting' ? hold || 'Needs approval' : s}
     </span>
   )
 }

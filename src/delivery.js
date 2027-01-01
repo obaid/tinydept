@@ -134,14 +134,22 @@ export function failedTarget(r) {
 export function latestChecks(r) {
   const byPlan = new Map()
   for (const item of currentChecks(r)) {
-    const { path, mobile, steps, video } = item.plan
+    const { path, mobile, steps, video, responsive } = item.plan
     // The new run of a stage supersedes its failed generated attempt, even
     // after correcting a selector. Keep other distinct passing plans.
     if (item.stage !== 'Manual review') {
       for (const [key, previous] of byPlan)
         if (previous.error && previous.stage === item.stage) byPlan.delete(key)
     }
-    const key = JSON.stringify([item.stage, path, !!mobile, steps, !!video])
+    const key = JSON.stringify([
+      item.stage,
+      path,
+      !!mobile,
+      steps,
+      !!video,
+      !!responsive,
+      item.plan.widths,
+    ])
     byPlan.delete(key)
     byPlan.set(key, item)
   }
@@ -168,6 +176,13 @@ export function proofLines(r) {
         (e.error ? 'FAILED · ' + e.error : e.plan.steps ? 'Passed' : 'Capture only') +
         ' · ' +
         e.plan.path +
+        (e.faults?.length
+          ? ' · Simulated local failures: ' +
+            e.faults.map((f) => 'step ' + f.step + ' ' + f.method + ' → ' + f.status).join(', ')
+          : '') +
+        (e.widths?.length
+          ? ' · Widths: ' + e.widths.map((w) => w.width + 'px ' + (w.problem || 'OK')).join(', ')
+          : '') +
         (e.plan.steps ? '\n  ' + e.plan.steps.split('\n').join(' → ') : '')
       )
     })
@@ -246,6 +261,19 @@ export function reviewProblem(r) {
     return 'Missing evidence. Add review notes or capture a visual check, then select Recheck this patch.'
   if (!r.review || r.review.tree !== r.previewTree || r.review.blockers.length)
     return 'Resolve the outstanding verification findings before approval.'
+  if (r.review.proofIds?.some((id) => !currentChecks(r).some((e) => e.id === id && !e.error)))
+    return 'Review evidence is missing for this revision. Recheck this patch.'
+  if (needsVideo(r)) return 'Record a passing video check on this revision first.'
   if (currentChecks(r).at(-1)?.error) return 'The latest browser check failed. Rerun it before approval.'
+  return ''
+}
+
+export function verificationHold(r) {
+  if (r.status !== 'Waiting' || r.intake || r.questions?.length) return ''
+  if (r.verificationHold) return r.verificationHold
+  if (!r.reviewGate && !r.suiteGate) return ''
+  if (r.review?.missingProof || r.review?.evidenceOnly) return 'Needs evidence'
+  if (r.review?.blockers?.length || r.suiteGate) return 'Changes needed'
+  if (r.config && (reviewProblem(r) || needsVideo(r))) return 'Needs evidence'
   return ''
 }

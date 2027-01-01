@@ -470,7 +470,7 @@ export function Table({ rows, title, recent }) {
               </span>
             </span>
             <span>
-              <Status questions={r.questions?.length} s={r.status} />
+              <Status questions={r.questions?.length} s={r.status} hold={r.verificationHold} />
             </span>
             <span className="stage" title={names}>
               {r.agentNames?.length === 1 ? (

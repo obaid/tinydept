@@ -32,7 +32,7 @@ export async function buildGuide(version) {
     relay:
       'A supervised test on Relay produced ten drafts from ten GitHub issues. See what the agents checked and the keyboard bug they missed.',
     verification:
-      'Set required and advisory test suites for each factory or stage. Run checks on Runner, Mola Core or Mola Cloud and review recordings for the current revision.',
+      'Choose test suites and verification environments. Catch layout bugs at CSS breakpoints, simulate a failed save and compare screenshots before approval.',
     changes:
       'See what changed in Tiny Dept. ' +
       version +
@@ -51,6 +51,15 @@ export async function buildGuide(version) {
     '- [Plan a shift](' +
       origin +
       '/docs/shifts.md) to track blockers and missing proof. Confirm the selected runs, deadline and permissions with the owner before coordinating work.',
+    '- [Check responsive layouts](' +
+      origin +
+      '/docs/verification.md#catch-layout-defects-before-approval) at CSS breakpoints and requested widths. Compare screenshots on the corrected revision and preserve the human approval gate.',
+    '- [Simulate a failed save](' +
+      origin +
+      '/docs/verification.md#test-a-failed-save) in a preview. Use synthetic data and assert the recovery.',
+    '- [Recover a silent stage](' +
+      origin +
+      '/docs/maintenance.md#recover-a-silent-stage) and understand the retry limit.',
     '- [Reuse test suites](' +
       origin +
       '/docs/verification.md#reuse-test-suites) across stages. Review shell commands with the owner before enabling them. Required failures block approval. Advisory results stay in the report.',

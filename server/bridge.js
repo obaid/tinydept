@@ -18,6 +18,7 @@ export async function stageBridge({
   gitTools = [],
   readGit,
   screenshot,
+  screenshotAt,
   references = [],
   project,
   repositories,
@@ -92,8 +93,13 @@ export async function stageBridge({
       label: 'Visual check · screenshot',
       spec: {
         name: 'preview_screenshot',
-        description: 'Inspect the screenshot from this stage’s isolated browser check.',
-        inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+        description:
+          'Inspect the screenshot from this stage’s isolated browser check. Optionally choose a captured viewport width.',
+        inputSchema: {
+          type: 'object',
+          properties: screenshotAt ? { width: { type: 'integer', minimum: 320, maximum: 1920 } } : {},
+          additionalProperties: false,
+        },
       },
     })
   for (const spec of projectSpecs)
@@ -171,9 +177,12 @@ export async function stageBridge({
           return { content: [{ type: 'text', text: JSON.stringify(result) }] }
         }
         if (params.name === 'preview_screenshot') {
+          const width = params.arguments?.width
+          if (width !== undefined && !screenshotAt) throw Error('No layout frames available.')
+          const image = width === undefined ? screenshot : await screenshotAt(width)
           log('Completed · ' + label)
           return {
-            content: [{ type: 'image', data: screenshot.toString('base64'), mimeType: 'image/png' }],
+            content: [{ type: 'image', data: image.toString('base64'), mimeType: 'image/png' }],
           }
         }
         const text = target.git

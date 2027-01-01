@@ -38,11 +38,15 @@ export function previewRoutes(app, save, db) {
   })
   app.get(route + '/:file', (req, res) => {
     const { file } = req.params
-    const match = /^([a-f0-9-]{36})\.(png|webm)$/.exec(file)
+    const match = /^([a-f0-9-]{36})(?:-(\d{3,4}))?\.(png|webm)$/.exec(file)
     if (
       !match ||
       ![...(req.r.evidence || []), ...(canWatch(req.actor) ? req.r.browserReviews || [] : [])].some(
-        (e) => e.id === match[1] && (match[2] === 'png' || e.plan.video),
+        (e) =>
+          e.id === match[1] &&
+          (match[2]
+            ? match[3] === 'png' && e.widths?.some((w) => w.frame && String(w.width) === match[2])
+            : match[3] === 'png' || e.plan.video),
       )
     )
       return res.sendStatus(404)

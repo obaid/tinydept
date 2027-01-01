@@ -2,6 +2,14 @@
 
 Tiny Dept. is in public beta. Check the sidebar for the running version. To try the latest release, finish active runs, back up [local project data](maintenance.md) and use the dashboard update action when available. For a single local project, stop the existing process and run `npx tinydept@latest` in the project. For a [team server](team.md#return-to-the-same-dashboard), restart with `npx tinydept@latest team` using the same data directory. For a [managed VPS](self-hosting.md#update-or-stop-the-service), use the service upgrade steps.
 
+## 2.4.0
+
+- [Check your CSS breakpoints](verification.md#catch-layout-defects-before-approval) and add custom widths in Blueprint. Review a screenshot at each tested size and compare corrected widths before approving.
+- [Simulate a failed save](verification.md#test-a-failed-save) in the browser. Test recovery with an assertion and a reload.
+- Find incomplete reviews in **Inbox → Evidence**. The review connects browser results to the tested revision and checks for missing media before approval.
+- [Stalled agent recovery](maintenance.md#recover-a-silent-stage) watches each CLI separately. Eligible project stages get one clean retry after five quiet minutes. Change the timeout or disable it in Run settings.
+- See who requested a revision and why. Lens sends blocking defects back to Patch within the configured limit. Browser setup failures wait for inspection. Human approval gates still apply.
+
 ## 2.2.0
 
 - Owners can [create reusable test suites](verification.md#reuse-test-suites) in **Settings → Test suites**. Choose required or advisory checks for the factory, then customize each stage in **Blueprint**.

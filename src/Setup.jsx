@@ -167,6 +167,7 @@ export default function Setup({ launch, setLaunch, offline }) {
     reviewCli: '',
     template: 'loop',
     tools: true,
+    browser: false,
     verification: !nativeChecks && !!p.scripts?.includes('test'),
     instructions: !!p.docs.length,
     spec: true,
@@ -532,9 +533,20 @@ export default function Setup({ launch, setLaunch, offline }) {
                         </p>
                       )}
                       {!shared && p.scripts?.includes('test') && !nativeChecks && (
-                        <Toggle {...toggle('verification')}>
-                          Require npm test in Docker before review
-                        </Toggle>
+                        <>
+                          <Toggle {...toggle('verification')}>
+                            Require npm test in Docker before review
+                          </Toggle>
+                          {data.verification && (
+                            <>
+                              <Toggle {...toggle('browser')}>Verify in Chromium and record video</Toggle>
+                              <p>
+                                For web apps with a working preview. Reviewers send defects back for up
+                                to two fixes before approval.
+                              </p>
+                            </>
+                          )}
+                        </>
                       )}
                       {!!p.docs.length && !shared && (
                         <Toggle {...toggle('instructions')}>
