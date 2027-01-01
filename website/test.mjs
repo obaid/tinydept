@@ -355,6 +355,11 @@ try {
       await fits()
     }
     assert.deepEqual([...destinations], [], 'Every product tour link must lead to a guide chapter')
+    await page.goto(site + '/#verification')
+    await page.waitForFunction(() => {
+      const heading = document.getElementById('verification-heading')?.getBoundingClientRect()
+      return heading && heading.top >= 0 && heading.bottom <= innerHeight
+    })
     await page.close()
   }
   assert.deepEqual(errors, [])

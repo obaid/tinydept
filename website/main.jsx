@@ -677,6 +677,15 @@ function App() {
     start = useRef(),
     board = useRef()
   useEffect(() => {
+    // On a direct link the browser can look for the fragment before React mounts.
+    const hash = location.hash
+    const section = hash && document.getElementById(hash.slice(1))
+    if (!section) return
+    document.fonts.ready.then(() => {
+      if (location.hash === hash && section.isConnected) section.scrollIntoView()
+    })
+  }, [])
+  useEffect(() => {
     try {
       localStorage.setItem('tinydept.sky', night ? 'night' : 'day')
     } catch {}
