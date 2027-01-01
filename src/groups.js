@@ -55,3 +55,24 @@ export function verificationSteps(r) {
     .find((i) => !agents[i].write && /^spec$/i.test(agents[i].stage))
   return { writer, review, spec }
 }
+
+export const verificationEnvironments = {
+  runner: 'Runner',
+  'mola-core': 'Mola Core',
+  'mola-cloud': 'Mola Cloud',
+}
+
+export function environmentFor(config, agent) {
+  return agent?.verificationEnvironment ?? config.verificationEnvironment ?? 'runner'
+}
+
+// Include disabled stages so re-enabling one never requests a new permission implicitly.
+export function machineAccess(config) {
+  return [
+    ...new Set(
+      [config, ...config.agents]
+        .map((a) => a.verificationEnvironment)
+        .filter((id) => id && id !== 'runner'),
+    ),
+  ].sort()
+}

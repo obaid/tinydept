@@ -585,6 +585,27 @@ async function checkDashboardPreview(run, factory) {
     await page.goto(dashboard + '/runs/' + run.id)
     const dialog = page.getByRole('dialog', { name: 'Live preview' })
     const preview = page.getByRole('region', { name: 'Run preview' }).first()
+    await button(preview, 'Play video').click()
+    const clip = preview.getByLabel('Browser verification recording')
+    await clip.waitFor()
+    await page.waitForFunction(() => document.querySelector('.runEvidence video')?.currentTime > 0)
+    // Inject transient and persistent decoder failures without changing the saved evidence.
+    const reloads = await clip.evaluate((video) => {
+      let attempts = 0
+      video.load = () => attempts++
+      Object.defineProperty(video, 'error', { value: { code: 3 } })
+      Object.defineProperty(video, 'currentTime', { value: 0 })
+      for (let i = 0; i < 3; i++) video.dispatchEvent(new Event('error'))
+      return attempts
+    })
+    assert.equal(reloads, 2)
+    await preview.getByRole('alert').filter({ hasText: 'Download the video' }).waitFor()
+    assert.match(
+      await preview.getByRole('link', { name: 'Download video' }).getAttribute('href'),
+      /^blob:/,
+    )
+    await button(preview, 'Screenshot').click()
+    console.log('PASS recording playback, bounded decoder recovery and video download fallback')
     await button(preview, 'Live preview').click()
     await dialog.locator('img').waitFor()
     const info = await opens[0].json()

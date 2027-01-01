@@ -6,6 +6,8 @@ Start with a change your team shipped recently. Write down who clarified it, wha
 
 ## Build the smallest useful loop
 
+Choose the factory’s **Verification environment** in **Settings → Run settings**. In a stage editor, use **Factory default** or choose Runner, Mola Core or Mola Cloud. In YAML, `verificationEnvironment` accepts `runner`, `mola-core` or `mola-cloud` under `config` and on individual agents. Omit it on an agent to inherit. [Connect and authorize Mola](verification.md#run-checks-on-mola) on each installation.
+
 [Read the starter blueprint](https://tinydept.dev/examples/factory-loop.yaml) or open **Blueprint → Definition** in your factory.
 
 | Kind of work | A starting loop | Where a person decides |

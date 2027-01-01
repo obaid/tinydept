@@ -112,11 +112,16 @@ export function Source({ s }) {
 export function Empty({ children }) {
   return <div className="empty">{children}</div>
 }
-export function Select({ value, onChange, children, label, icon: Icon }) {
+export function Select({ value, onChange, children, label, icon: Icon, disabled }) {
   return (
     <span className="select">
       {Icon && <Icon size={16} />}
-      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
+      <select
+        aria-label={label}
+        disabled={disabled}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      >
         {children}
       </select>
       <CaretDown size={13} />

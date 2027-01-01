@@ -1,3 +1,4 @@
+import { verificationEnvironments } from './groups.js'
 import React, { useEffect, useState, useMemo } from 'react'
 import { Code, DownloadSimple, ArrowLeft, ArrowRight } from '@phosphor-icons/react'
 import { filesFromPatch } from './diff'
@@ -279,7 +280,8 @@ export function VerificationReport({ run: r }) {
               >
                 {!tested ? 'Previous' : tests.exit === 0 ? 'Passed' : 'Failed'}
               </span>
-              {tests.command} · Exit {tests.exit} · {(tests.duration / 1000).toFixed(1)}s
+              {verificationEnvironments[tests.environment || 'runner']} · {tests.command} · Exit{' '}
+              {tests.exit} · {(tests.duration / 1000).toFixed(1)}s
             </summary>
             <p>
               {tests.image} · {tests.tree.slice(0, 10)} · {new Date(tests.at).toLocaleString()}
@@ -303,8 +305,8 @@ export function VerificationReport({ run: r }) {
                 >
                   {item.error ? 'Failed' : item.plan.steps ? 'Passed' : 'Captured'}
                 </span>
-                {item.stage} · {item.plan.mobile ? '390px' : 'Desktop'} ·{' '}
-                {item.plan.video ? 'Video' : 'Screenshot'}
+                {item.stage} · {verificationEnvironments[item.environment || 'runner']} ·{' '}
+                {item.plan.mobile ? '390px' : 'Desktop'} · {item.plan.video ? 'Video' : 'Screenshot'}
               </summary>
               <p>{new Date(item.at).toLocaleString()}</p>
               {item.error && <p>{item.error}</p>}

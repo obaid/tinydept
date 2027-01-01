@@ -43,7 +43,7 @@ In **New run → Advanced options**, choose **Review for improvements only** to 
 
 To use the same factory from another session, keep the dashboard running and [connect Claude Code or Codex once per project](../setup.md#connect-claude-code-or-codex-to-this-factory). The guide covers `.mcp.json`, `.codex/config.toml`, project trust and a read-only test.
 
-For a local stdio MCP client, use command `npx` and arguments `["--yes", "tinydept@2.0.0", "mcp"]` in the project directory with the dashboard running. The tools are `factory_list_runs`, `factory_get_run`, `factory_get_logs`, `factory_get_blueprint`, `factory_create_run` and `factory_propose_improvement`. Supply `title`, `task`, `reason` and optionally a project run number in `dependsOn` when requesting a follow-up. See [reviewing follow-ups and choosing access](../review.md#ask-an-agent-to-find-the-next-task).
+For a local stdio MCP client, use command `npx` and arguments `["--yes", "tinydept@2.1.0", "mcp"]` in the project directory with the dashboard running. The tools are `factory_list_runs`, `factory_get_run`, `factory_get_logs`, `factory_get_blueprint`, `factory_create_run` and `factory_propose_improvement`. Supply `title`, `task`, `reason` and optionally a project run number in `dependsOn` when requesting a follow-up. See [reviewing follow-ups and choosing access](../review.md#ask-an-agent-to-find-the-next-task).
 
 ### Naming agents
 
@@ -96,6 +96,8 @@ Keep two runs working in parallel and order only the tasks that depend on each o
 - Blocked tasks consume no execution slots. The scheduler skips them when looking for ready work. The server rejects cycles, duplicate prerequisites and references outside the current factory. Only an operator or admin can override a blocker.
 
 ### Run previews and visual checks
+
+Use **Settings → Run settings → Verification environment** for this factory and **Blueprint → stage → Verification environment** for a stage override. The [Mola setup guide](../verification.md#run-checks-on-mola) covers network access, credentials and cleanup. Runner checks, live preview and interactive handoff use the setup below.
 
 1. For a private Linux project, [enable native previews and tests](../verification.md#native-previews-without-docker) and skip to step 3. For Docker, start the engine and make the preview image available with `docker pull node:24-bookworm-slim`. Use `npx tinydept install-browser` on the runner for Live preview and automatic capture or use installed Chrome with Playwright’s FFmpeg for video.
 2. Set **Settings → Run previews** to the foreground start command and port for new runs. Defaults are `npm start` and `3000`. The process runs in `/tmp` with `PORT` set. For dependencies, build a trusted local image with Node, tar, sh, sleep, your runtime and offline packages. Set `FOUNDRY_PREVIEW_IMAGE` before starting the runner. Preview startup uses only local images. Managed setup and `install-browser` can pull the default image.

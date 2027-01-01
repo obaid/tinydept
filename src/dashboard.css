@@ -779,3 +779,26 @@ form:has(> .settingsNav) > footer,
     to {opacity:0}
   }
 }
+
+.environmentPicker {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.environmentPicker p,
+.environmentProbe span {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.environmentProbe {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.environmentProbe span {
+  flex: 1 1 175px;
+}

@@ -1,3 +1,4 @@
+import { verificationTarget } from './mola.js'
 import { livePreviews } from './live-preview.js'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
@@ -161,6 +162,7 @@ export function previewRoutes(app, save, db) {
         const folder = evidenceFolder(r)
         const { item } = await capture({
           ...snapshot,
+          environment: verificationTarget(r, r.config.agents[r.step]),
           folder,
           check,
           by: req.actor.name,

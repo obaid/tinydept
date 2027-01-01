@@ -36,7 +36,15 @@ import { Designer, DraftReview } from './Designer'
 import { StartingLoop, Loops, Outcome } from './Loops'
 import { Signins } from './Signins'
 import ModelPicker from './ModelPicker'
-import { group, clarifies, together } from './groups'
+import {
+  group,
+  clarifies,
+  together,
+  verificationSteps,
+  verificationEnvironments,
+  environmentFor,
+  machineAccess,
+} from './groups'
 import React, { useState, useEffect } from 'react'
 import { parse, stringify } from 'yaml'
 import {
@@ -124,11 +132,98 @@ function ProviderFields({ cli = 'codex', model, set, subject }) {
   )
 }
 
+function EnvironmentPicker({ value, set, stage = false }) {
+  const { root, f } = useApp()
+  const [probe, setProbe] = useState()
+  const inherited = environmentFor(f.config)
+  const current = value || (stage ? inherited : 'runner')
+  const cloud = current === 'mola-cloud'
+  const owner = root.actor.owner && !root.actor.control
+  async function check() {
+    setProbe({ current, pending: true })
+    try {
+      await api(f.id + '/environments/' + current)
+      setProbe({ current, message: 'Connected · No computer created' })
+    } catch (error) {
+      setProbe({ current, message: error.message })
+    }
+  }
+  return (
+    <div className="environmentPicker">
+      <label>
+        Verification environment
+        <Select
+          label="Verification environment"
+          value={value || (stage ? '' : 'runner')}
+          disabled={!owner}
+          onChange={(v) => {
+            setProbe(null)
+            set(v || undefined)
+          }}
+        >
+          {stage && <option value="">Factory default · {verificationEnvironments[inherited]}</option>}
+          {Object.entries(verificationEnvironments).map(([id, label]) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
+          ))}
+        </Select>
+      </label>
+      <p>
+        {stage
+          ? 'Applies to this stage’s browser checks. The first reviewer also runs required tests.'
+          : 'Default for required tests and browser checks on new runs. Override it per stage in Blueprint.'}
+      </p>
+      {current === 'runner' ? (
+        <p>Uses this runner’s Docker or native preview settings.</p>
+      ) : (
+        <>
+          <p>
+            {cloud
+              ? 'Sends the staged Git snapshot and check to Mola Cloud. Computers use your account quota and may incur charges.'
+              : 'Starts a local virtual machine on the runner. Run npx mola-core start on that machine first.'}{' '}
+            Each check gets a fresh computer with network access. Live previews stay on the runner.
+          </p>
+          {owner && (
+            <div className="environmentProbe">
+              <button type="button" className="btn" disabled={!!probe?.pending} onClick={check}>
+                {probe?.pending ? 'Checking…' : 'Check connection'}
+              </button>
+              <span role="status">{probe?.current === current && probe.message}</span>
+              <a
+                className="link"
+                href="/docs/verification#run-checks-on-mola"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Setup guide <ArrowUpRight />
+              </a>
+            </div>
+          )}
+          {!f.verificationAccess?.includes(current) && <p>Owner confirmation required when saving.</p>}
+        </>
+      )}
+    </div>
+  )
+}
 function useConfig(live = false) {
   const { f, perform, close } = useApp()
   const [version, setVersion] = useState(f.version || 0)
-  return (config, name = f.name, after = close, deliveryMode, projectAccess, nativePreview) =>
-    perform(
+  return (config, name = f.name, after = close, deliveryMode, projectAccess, nativePreview) => {
+    const authorizeMachines = machineAccess(config).filter((id) => !f.verificationAccess?.includes(id))
+    if (
+      authorizeMachines.length &&
+      !confirm(
+        'Allow this factory to use ' +
+          authorizeMachines.map((id) => verificationEnvironments[id]).join(' and ') +
+          ' for verification? Each check copies the staged Git snapshot and runs commands on a fresh, networked computer.' +
+          (authorizeMachines.includes('mola-cloud')
+            ? ' This sends code to Mola Cloud, uses account quota and may incur charges. Check tracked files for secrets first.'
+            : ''),
+      )
+    )
+      return
+    return perform(
       () =>
         api(
           f.id + '/config',
@@ -138,6 +233,7 @@ function useConfig(live = false) {
             deliveryMode,
             projectAccess,
             nativePreview,
+            authorizeMachines,
             version: live ? f.version || 0 : version,
           },
           'PUT',
@@ -148,6 +244,7 @@ function useConfig(live = false) {
       },
       'Factory settings saved',
     )
+  }
 }
 function Settings() {
   const { f, open, root } = useApp()
@@ -165,6 +262,7 @@ function Settings() {
   const [name, N] = useState(f.name),
     [c, S] = useState(f.config)
   const save = useConfig()
+  const testsOn = environmentFor(c, c.agents[verificationSteps({ config: c })?.review[0]])
   const sections = [
     ['general', 'General'],
     ...(root.project && root.actor.owner
@@ -258,6 +356,10 @@ function Settings() {
       <ProjectRules key={f.id} />
       <section className="panel pad" id="settings-runs" tabIndex={-1}>
         <h2>Run settings</h2>
+        <EnvironmentPicker
+          value={c.verificationEnvironment}
+          set={(verificationEnvironment) => S({ ...c, verificationEnvironment })}
+        />
         <Toggle
           value={!!c.verification}
           set={(v) =>
@@ -284,12 +386,15 @@ function Settings() {
               />
             </label>
             <p>
-              Runs offline on the staged files.{' '}
-              {native?.enabled
-                ? 'Uses the native preview dependencies.'
-                : root.nativeServer
-                  ? 'Enable native execution under Previews first.'
-                  : 'Use a local image with your test dependencies installed.'}
+              {testsOn !== 'runner'
+                ? 'Runs on ' +
+                  verificationEnvironments[testsOn] +
+                  ' in a clean snapshot. Include dependency setup in the command if needed.'
+                : native?.enabled
+                  ? 'Uses the native preview dependencies.'
+                  : root.nativeServer
+                    ? 'Enable native execution under Previews first.'
+                    : 'Use a local image with your test dependencies installed.'}
             </p>
             <label>
               Automatic revisions
@@ -369,7 +474,7 @@ function Settings() {
             <p>
               Agents can read this project’s blueprint, run titles and recent stage events. To connect an
               external MCP client, configure it to run{' '}
-              <code>npx --yes tinydept@2.0.0 mcp{root.list.length > 1 ? ' --factory ' + f.id : ''}</code>{' '}
+              <code>npx --yes tinydept@2.1.0 mcp{root.list.length > 1 ? ' --factory ' + f.id : ''}</code>{' '}
               in this project while the dashboard is running.{' '}
               <a
                 className="link"
@@ -440,6 +545,8 @@ function Settings() {
               ? 'Enable previews above before starting a check.'
               : 'Docker runs offline. Include dependencies in the preview image.'}{' '}
           New runs use this command and port. The app must listen on PORT.
+          {machineAccess(c).length > 0 &&
+            ' Mola checks also use this command (default npm start) and port, without runner variables or installed dependencies.'}
         </p>
         <label>
           Start command
@@ -720,6 +827,16 @@ function Agents({ blueprint }) {
                   <b>
                     {blueprint ? a.stage : a.name}
                     {!blueprint && <span className="agentRole"> · {a.stage}</span>}
+                    {(a.verificationEnvironment ||
+                      (f.config.verificationEnvironment &&
+                        (a.visual ||
+                          (f.config.verification &&
+                            verificationSteps({ config: f.config })?.review[0] === i)))) && (
+                      <span className="agentRole">
+                        {' '}
+                        · {verificationEnvironments[environmentFor(f.config, a)]}
+                      </span>
+                    )}
                     {a.visual && (
                       <span className="agentRole">
                         {' '}
@@ -957,6 +1074,11 @@ function EditAgent({ i, preset }) {
               and sources.
             </p>
           )}
+          <EnvironmentPicker
+            stage
+            value={a.verificationEnvironment}
+            set={(verificationEnvironment) => S({ ...a, verificationEnvironment })}
+          />
           <Toggle value={!!a.visual} set={(v) => S({ ...a, visual: v ? defaultCheck : undefined })}>
             Run a visual check
           </Toggle>

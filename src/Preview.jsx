@@ -1,6 +1,7 @@
+import { verificationEnvironments, environmentFor } from './groups.js'
 import { LivePreview } from './LivePreview'
 import { canSchedule } from './delivery'
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import {
   ArrowUpRight,
   Browser,
@@ -135,6 +136,30 @@ function Timings({ times }) {
     </p>
   )
 }
+function Recording({ url }) {
+  const retries = useRef(0)
+  const [failed, setFailed] = useState(false)
+  if (failed)
+    return <p role="alert">This browser couldn’t play the recording. Download the video to review it.</p>
+  return (
+    <video
+      autoPlay
+      muted
+      playsInline
+      controls
+      src={url}
+      aria-label="Browser verification recording"
+      onError={({ currentTarget: player }) => {
+        // Chromium can fail to initialize a new decoder when switching clips.
+        // Reload the same in-memory blob only at startup. Never repeat the check.
+        if (player.error?.code === 3 && player.currentTime === 0 && retries.current < 2) {
+          retries.current++
+          player.load()
+        } else setFailed(true)
+      }}
+    />
+  )
+}
 function Media({ path, video }) {
   const [url, set] = useState('')
   useEffect(() => {
@@ -163,14 +188,7 @@ function Media({ path, video }) {
   return (
     <>
       {video ? (
-        <video
-          autoPlay
-          muted
-          playsInline
-          controls
-          src={url}
-          aria-label="Browser verification recording"
-        />
+        <Recording key={url} url={url} />
       ) : (
         <a href={url} target="_blank" rel="noopener noreferrer">
           <img src={url} alt="Browser screenshot from this run" />
@@ -240,6 +258,7 @@ export function Evidence({ path, item, stale }) {
       <div className="between">
         <strong>
           {item.stage === 'Manual review' ? displayName(item.by) : item.by} · {item.stage}
+          {' · ' + verificationEnvironments[item.environment || 'runner']}
         </strong>
         {item.plan.video && (
           <button type="button" className="link" onClick={() => set(!video)}>
@@ -302,6 +321,9 @@ export function Preview({ run, refresh, full }) {
   const setup = native?.enabled ? native.problem : root.nativeServer || (native && !native.docker)
   const stable = operator && run.base && !['Running', 'Queued'].includes(run.status)
   const canStart = !setup && stable
+  const target = run.config
+    ? environmentFor(run.config, run.config.agents[run.step])
+    : run.verificationEnvironment || 'runner'
   useEffect(() => {
     if (!canStart) return
     let live = true
@@ -434,27 +456,34 @@ export function Preview({ run, refresh, full }) {
             {direct}
             {status}
           </details>
-          <details>
-            <summary>
-              <Camera /> Visual check
-            </summary>
-            <p>Runs in a fresh copy. Your interactive preview and approval stay unchanged.</p>
-            {item && (
-              <button type="button" className="link" onClick={() => setPlan(item.plan)}>
-                Reuse these browser steps
-              </button>
-            )}
-            <CheckFields value={plan} set={setPlan} />
-            <button
-              type="button"
-              className="btn"
-              disabled={!!busy || !plan.path}
-              onClick={() => act('capture')}
-            >
-              {busy === 'capture' ? 'Checking…' : 'Capture evidence'}
-            </button>
-          </details>
         </>
+      )}
+      {(canStart || (stable && target !== 'runner')) && (
+        <details>
+          <summary>
+            <Camera /> Visual check
+          </summary>
+          <p>
+            Runs in a fresh copy on {verificationEnvironments[target]}. Your interactive preview and
+            approval stay unchanged.
+            {target === 'mola-cloud' &&
+              ' Sends the staged snapshot to Mola Cloud and uses account quota.'}
+          </p>
+          {item && (
+            <button type="button" className="link" onClick={() => setPlan(item.plan)}>
+              Reuse these browser steps
+            </button>
+          )}
+          <CheckFields value={plan} set={setPlan} />
+          <button
+            type="button"
+            className="btn"
+            disabled={!!busy || !plan.path}
+            onClick={() => act('capture')}
+          >
+            {busy === 'capture' ? 'Checking…' : 'Capture evidence'}
+          </button>
+        </details>
       )}
       {busy === 'capture' && <p role="status">Running browser steps in Chromium…</p>}
       {error && (

@@ -102,12 +102,14 @@ export const visualCheck = z.object({
   video: z.boolean().default(false),
   mobile: z.boolean().default(false),
 })
+const verificationEnvironment = z.enum(['runner', 'mola-core', 'mola-cloud']).optional()
 export const config = z.preprocess(
   upgrade,
   z
     .object({
       maxConcurrentRuns: z.number().int().min(1).max(4),
       holdForReview: z.boolean(),
+      verificationEnvironment,
       requireVideo: z.boolean().optional(),
       verification: z
         .object({
@@ -163,6 +165,7 @@ export const config = z.preprocess(
             stage: nonempty.max(48),
             write: z.boolean().default(false),
             clarify: z.boolean().optional(),
+            verificationEnvironment,
             visual: visualCheck.optional(),
             parallel: z.boolean().optional(),
             optional: z.boolean().default(false),

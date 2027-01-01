@@ -2,6 +2,11 @@
 
 Tiny Dept. is in public beta. Check the sidebar for the running version. To try the latest release, finish active runs, back up [local project data](maintenance.md) and use the dashboard update action when available. For a single local project, stop the existing process and run `npx tinydept@latest` in the project. For a [team server](team.md#return-to-the-same-dashboard), restart with `npx tinydept@latest team` using the same data directory. For a [managed VPS](self-hosting.md#update-or-stop-the-service), use the service upgrade steps.
 
+## 2.1.0
+
+- [Choose a verification environment](verification.md#run-checks-on-mola) in **Settings → Run settings**. Use Runner, Mola Core or Mola Cloud. In **Blueprint**, override one stage or follow the factory default.
+- Review where tests and browser checks ran beside the evidence. Live preview and handoff stay on the runner. Existing factories keep their current behavior.
+
 ## 2.0.0
 
 - [Plan a shift](shifts.md) from **Manager**. Preview a fixed batch before committing, choose Observe or Coordinate, set a deadline and limit work. Use built-in rules or request recommendations through Codex or Claude Code.

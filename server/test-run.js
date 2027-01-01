@@ -1,3 +1,4 @@
+import { molaTests } from './mola.js'
 import { nativeTests } from './native-preview.js'
 import { nativePolicy } from './preview-settings.js'
 import { execFile, spawn } from 'node:child_process'
@@ -9,7 +10,9 @@ import { loadSnapshot } from './preview.js'
 const exec = promisify(execFile)
 
 // The command is the team's saved policy. Never evaluate a model or ticket's command on the host.
-export async function runTests({ repo, tree, command, signal }) {
+export async function runTests(options) {
+  if (options.environment && options.environment !== 'runner') return molaTests(options)
+  const { repo, tree, command, signal } = options
   const name = 'foundry-test-' + randomUUID()
   const image =
     process.env.FOUNDRY_TEST_IMAGE || process.env.FOUNDRY_PREVIEW_IMAGE || 'node:24-bookworm-slim'

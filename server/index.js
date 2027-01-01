@@ -1,3 +1,5 @@
+import { machineAccess, environmentFor } from '../src/groups.js'
+import { probeMachine } from './mola.js'
 import { ownershipRoutes, routing, reviewFor } from './ownership.js'
 import { localListener } from './local-listener.js'
 import { installBrowserSockets } from './browser-rfb.js'
@@ -166,6 +168,7 @@ function enqueue(f, input, source = 'Manual', trial) {
     scopeVersion: 1,
     resilient: !!project && !trial,
     config: c,
+    verificationAccess: f.verificationAccess?.slice(),
     rules: snapshot.rules,
     reviewOwner: f.reviewOwner && { ...f.reviewOwner },
     step: -1,
@@ -603,6 +606,7 @@ app.get('/api/:fid', (req, res) => {
         const agentNames = agents.map((a) => a.name)
         return {
           ...r,
+          verificationEnvironment: environmentFor(config, config.agents[r.step]),
           scopedRepositories: knowledge?.managed,
           reviewRouting: reviewFor(db, r, req.actor),
           approvalRules:
@@ -638,6 +642,11 @@ app.get('/api/:fid', (req, res) => {
     ),
   })
 })
+app.get('/api/:fid/environments/:provider', async (req, res) => {
+  if (!req.actor.owner || req.actor.control || localControl(req)) return res.sendStatus(403)
+  const provider = z.enum(['mola-core', 'mola-cloud']).parse(req.params.provider)
+  res.set('Cache-Control', 'no-store').json(await probeMachine(provider))
+})
 app.put('/api/:fid/config', (req, res) => {
   const f = req.f
   const next = config.parse(req.body.config)
@@ -647,6 +656,20 @@ app.put('/api/:fid/config', (req, res) => {
     JSON.stringify(next.agents) !== JSON.stringify(f.config.agents)
   )
     throw Error('The owner manages agents with knowledge or repository grants.')
+  const requested = machineAccess(next)
+  const granted = f.verificationAccess || []
+  if (requested.length || granted.length || machineAccess(f.config).length) {
+    if (!req.actor.owner || req.actor.control || localControl(req))
+      throw Error('Only the runner owner can edit a factory using Mola.')
+    if (
+      requested.some(
+        (id) =>
+          !granted.includes(id) &&
+          !(Array.isArray(req.body.authorizeMachines) && req.body.authorizeMachines.includes(id)),
+      )
+    )
+      throw Error('Confirm the verification environment as the owner in Settings.')
+  }
   checkRules(f.rules, next)
   for (const binding of next.mcp) serverFor(db, f.workspace, binding.serverId)
   const name = nonempty.max(42).parse(req.body.name)
@@ -668,6 +691,7 @@ app.put('/api/:fid/config', (req, res) => {
   f.version = (f.version || 0) + 1
   reconcileKnowledge(f, next)
   reconcileLearning(f, next)
+  if (requested.length || granted.length) f.verificationAccess = requested
   f.config = next
   f.name = name
   save(f)

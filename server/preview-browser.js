@@ -26,22 +26,7 @@ export async function launchBrowser() {
   }
 }
 
-// Never share dashboard cookies or execute project JavaScript in the dashboard.
-// Every preview gets a new browser and can only fetch its own loopback origin.
-export async function previewContext(browser, origin, viewport, recordVideo) {
-  const context = await browser.newContext({
-    viewport,
-    serviceWorkers: 'block',
-    acceptDownloads: false,
-    ...(recordVideo ? { recordVideo: { dir: recordVideo, size: viewport } } : {}),
-  })
-  context.setDefaultTimeout(6500)
-  await context.route('**/*', (route) =>
-    new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
-  )
-  await context.routeWebSocket('**/*', (socket) => socket.close())
-  return context
-}
+export { previewContext } from './browser-exercise.js'
 
 // Mobile browsers only summon the on-screen keyboard during a local touch
 // gesture. Share bounded hit boxes ahead of time, never field contents.

@@ -1,3 +1,4 @@
+import { verificationTarget } from './mola.js'
 import { accessFor, knowledgePrompt } from './knowledge.js'
 import { learningContext } from './learning.js'
 import { loadNotes, repositoryTools } from './repository-tools.js'
@@ -27,7 +28,7 @@ import {
   scopePrompt,
   mentionsQuestions,
 } from './inbox.js'
-import { clarifies, scopeEnabled } from '../src/groups.js'
+import { clarifies, scopeEnabled, verificationEnvironments } from '../src/groups.js'
 import { gh, event, sync, githubCredentials } from './github.js'
 import { createHash } from 'node:crypto'
 import { spawn, execFile } from 'node:child_process'
@@ -748,10 +749,13 @@ export async function previewSnapshot(r) {
 async function visual(r, signal, save, check = r.config.agents[r.step].visual) {
   const agent = r.config.agents[r.step]
   const folder = evidenceFolder(r)
-  r.progress = agent.name + ' · Checking the app in Chromium'
-  record(r, 'visual', 'Starting browser check · ' + check.path, { agent: agent.name })
+  const environment = verificationTarget(r, agent)
+  const location = environment ? ' · ' + verificationEnvironments[environment] : ''
+  r.progress = agent.name + ' · Checking the app in Chromium' + location
+  record(r, 'visual', 'Starting browser check · ' + check.path + location, { agent: agent.name })
   save()
   const options = {
+    environment,
     repo: cwd(r),
     tree: await git(cwd(r), 'write-tree'),
     folder,
@@ -761,7 +765,8 @@ async function visual(r, signal, save, check = r.config.agents[r.step].visual) {
     by: agent.name,
     stage: agent.stage,
   }
-  const room = process.env.TINYDEPT_SERVER_DIR ? sharedBrowser(r, agent, signal, save) : null
+  const room =
+    !environment && process.env.TINYDEPT_SERVER_DIR ? sharedBrowser(r, agent, signal, save) : null
   let result
   try {
     result = await capture({ ...options, room })
@@ -1047,6 +1052,7 @@ async function supplement(r, v, signal, save, db) {
   const check = await browserPlan(r, agent, prompt, signal, save, db)
   const folder = evidenceFolder(r)
   const { item } = await capture({
+    environment: verificationTarget(r, agent),
     repo,
     tree,
     folder,
@@ -1069,10 +1075,12 @@ async function startChecks(r, v, signal, save) {
   if (r.supplement && !r.evidence?.some((e) => e.id === r.supplement && e.tree === tree))
     delete r.supplement
   delete r.review
-  r.progress = 'Running required tests'
-  record(r, 'test', 'Running ' + v.command + ' · ' + tree.slice(0, 10))
+  const environment = verificationTarget(r, r.config.agents[v.review[0]])
+  const location = environment ? ' · ' + verificationEnvironments[environment] : ''
+  r.progress = 'Running required tests' + location
+  record(r, 'test', 'Running ' + v.command + ' · ' + tree.slice(0, 10) + location)
   save()
-  const result = await runTests({ repo, tree, command: v.command, signal })
+  const result = await runTests({ repo, tree, command: v.command, signal, environment })
   ;(r.checks ??= []).push(result)
   if (r.checks.length > 12) r.checks.shift()
   record(
@@ -1082,7 +1090,8 @@ async function startChecks(r, v, signal, save) {
       ' · exit ' +
       result.exit +
       ' · ' +
-      tree.slice(0, 10),
+      tree.slice(0, 10) +
+      location,
   )
   save()
 }

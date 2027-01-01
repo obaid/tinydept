@@ -178,6 +178,19 @@ test('scoped access, member revocation, MCP approval, immutable stage history an
       (await operator('portfolio')).map((f) => f.id),
       [id],
     )
+    await member(id + '/environments/mola-cloud', null, 'GET', 403)
+    const machines = await owner(id)
+    machines.config.agents[0].verificationEnvironment = 'mola-cloud'
+    await owner(id + '/config', machines, 'PUT', 400)
+    machines.authorizeMachines = ['mola-cloud']
+    await member(id + '/config', machines, 'PUT', 400)
+    await owner(id + '/config', machines, 'PUT')
+    const authorized = await owner(id)
+    assert.deepEqual(authorized.verificationAccess, ['mola-cloud'])
+    assert.equal((await owner(secret)).verificationAccess, undefined)
+    delete authorized.config.agents[0].verificationEnvironment
+    await owner(id + '/config', authorized, 'PUT')
+    assert.deepEqual((await owner(id)).verificationAccess, [])
     await member(id + '/reviewers', null, 'GET', 403)
     await member(id + '/rules', {}, 'POST', 403)
     for (const other of [member, operator, reader]) await other(id + '/knowledge', {}, 'POST', 403)
