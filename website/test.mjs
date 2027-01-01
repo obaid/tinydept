@@ -46,6 +46,9 @@ try {
   assert.equal(await (await get('/examples/factory-loop.yaml')).text(), read('server/factory-loop.yaml'))
   assert.ok(index.startsWith('# Tiny Dept. ' + JSON.parse(read('package.json')).version))
   const full = await checkText('/llms-full.txt', 'text/plain')
+  assert.equal(await checkText('/license.txt', 'text/plain'), read('LICENSE'))
+  assert.ok(index.includes('https://tinydept.dev/license.txt'))
+  assert.ok(full.includes(read('LICENSE').trimEnd()))
   const prompts = setupPrompts(read('docs/agent-setup.md'))
   for (const [target, prompt] of Object.entries(prompts)) {
     const path = '/prompts/' + target + '.txt'
@@ -155,6 +158,11 @@ try {
       await page.getByRole('link', { name: 'Security', exact: true }).getAttribute('href'),
       '/docs/feedback#report-a-security-issue-privately',
     )
+    for (const name of ['Personal use only', 'License']) {
+      const license = page.getByRole('link', { name, exact: true })
+      assert.equal(await license.getAttribute('href'), '/docs/license')
+      assert.ok(await license.isVisible())
+    }
     const film = button('See how it works')
     await expectVisible(film)
     const bounds = await film.boundingBox()
@@ -357,6 +365,7 @@ try {
     await click('Close')
     await click('Install')
     assert.equal(await page.locator('dialog code').innerText(), 'npx tinydept')
+    assert.equal(await page.locator('dialog a[href="/docs/license"]').count(), 1)
     await click('Close')
     console.log(
       'All desks, demo, keyboard revision, approval, install, film and screenshots passed at',
@@ -376,6 +385,10 @@ try {
           .slice(2),
       )
       assert.equal(await page.locator('article a[href^="mailto:"]').count(), 0)
+      if (name === 'license.md') {
+        assert.ok(await page.getByRole('link', { name: 'full license', exact: true }).isVisible())
+        assert.equal(await page.locator('article a[href="https://tinydept.dev/license.txt"]').count(), 2)
+      }
       if (name === 'feedback.md') {
         for (const path of ['issues/new/choose', 'issues', 'security/advisories/new']) {
           const href = 'https://github.com/obaid/tinydept/' + path

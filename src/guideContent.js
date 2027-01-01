@@ -33,6 +33,7 @@ export const sections = [
       ['troubleshooting', 'Troubleshooting'],
       ['changes', 'Release notes'],
       ['feedback', 'Feedback and security'],
+      ['license', 'Personal use license'],
     ],
   ],
 ]

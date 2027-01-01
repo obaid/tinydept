@@ -1,5 +1,7 @@
 # Set up Tiny Dept. with your agent
 
+Use these prompts for [personal, noncommercial projects](license.md).
+
 Open Claude Code, Codex or another terminal agent in the project you want to work on. Copy one prompt into the chat. You can use it as written. Choose **Local** for one project on this computer, **VPS** for an always-on project, or **Team** for a separate dashboard across repositories. For **one task across multiple repos**, use Local or VPS, then [assign access in Knowledge](design.md#connect-repositories-and-knowledge). For another workflow in the same repo, stay in your existing dashboard and [add a factory](team.md#add-a-factory-to-an-existing-project).
 
 ## Local setup
@@ -8,6 +10,8 @@ Use a trusted checkout on macOS or Linux. The agent can start the dashboard and 
 
 ```text
 Set up Tiny Dept. locally for this Git project.
+Check https://tinydept.dev/docs/license.md before setup.
+Tiny Dept. is for personal, noncommercial use only.
 Use https://tinydept.dev/docs/setup.md for guidance.
 
 Check the trusted repo, branch, commit and local edits.
@@ -42,6 +46,8 @@ Use an existing Linux server. Your agent can work over SSH from your laptop or f
 
 ```text
 Install Tiny Dept. on my existing Linux VPS for this project.
+Check https://tinydept.dev/docs/license.md before setup.
+Tiny Dept. is for personal, noncommercial use only.
 Read https://tinydept.dev/docs/self-hosting.md first.
 Ask for the SSH alias, repo and path if missing. Use my
 authorized non-root SSH connection. Check the remote Git
@@ -92,6 +98,8 @@ Use this on the machine holding the repositories. The team dashboard has its own
 
 ```text
 Help me start a Tiny Dept. team dashboard on this machine.
+Check https://tinydept.dev/docs/license.md before setup.
+Tiny Dept. is for personal, noncommercial use only.
 Read https://tinydept.dev/docs/team.md first. Confirm that
 I want a separate dashboard for independent projects.
 If I need one factory to work across multiple repositories,

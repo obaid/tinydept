@@ -1,5 +1,7 @@
 # Run multiple factories
 
+Team mode supports personal projects with friends. Each participant must follow the [personal use license](license.md). Organizational and commercial use require separate written permission.
+
 Say you maintain Relay and its documentation. You want a code review before a sign-in change, but a shorter loop for a docs fix. Give each a factory, then open **All factories** to see both queues. Each factory has its own pipeline, run numbers, project rules and default reviewer.
 
 ## Choose where to run

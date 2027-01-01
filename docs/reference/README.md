@@ -1,6 +1,6 @@
 # Tiny Dept. operator reference
 
-[Back to Tiny Dept.](../../README.md)
+[Back to Tiny Dept.](../../README.md) · [Personal use license](../license.md)
 
 **New here?** Start with the [Tiny Dept. user guide](../README.md). Learn [what to automate](../design.md), [set up your first project](../setup.md) or [walk through a first run](../first-run.md). In the dashboard, open **Documentation** to search the guide and try the interactive factory loop.
 

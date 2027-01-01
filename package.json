@@ -3,7 +3,7 @@
   "private": true,
   "version": "2.4.0",
   "description": "Run a software factory in your Git project with Claude Code or Codex, isolated worktrees, approvals and a local dashboard.",
-  "license": "UNLICENSED",
+  "license": "SEE LICENSE IN LICENSE",
   "keywords": [
     "foundry",
     "software-factory",
@@ -85,6 +85,7 @@
     "src/attention.js",
     "src/referenceRules.js",
     "worker",
+    "LICENSE",
     "CONTRIBUTING.md",
     "SECURITY.md",
     "README.md"

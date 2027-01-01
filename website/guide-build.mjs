@@ -16,6 +16,8 @@ export async function buildGuide(version) {
   const shell = await readFile('dist/docs.html', 'utf8')
   const title = '# Tiny Dept. ' + version
   const descriptions = {
+    license:
+      'Check which personal projects qualify, how the license covers self-hosting and team mode, and what requires separate written permission.',
     README:
       'See one small change go from a user report to a tested patch. Choose a local project, a VPS or a team dashboard.',
     team: 'Add a second factory to your repo, pause or restore a workflow, and compare a project dashboard with a team server across repositories.',
@@ -42,6 +44,8 @@ export async function buildGuide(version) {
     title,
     '',
     '> Tiny Dept. runs Claude Code or Codex in per-run Git worktrees. Read the chapter for the requested task. Examples are not authorization to start work, change settings or publish.',
+    '',
+    'Tiny Dept. is for personal, noncommercial use only. [Full license](' + origin + '/license.txt).',
     '',
     '## Start here',
     '',
@@ -83,7 +87,9 @@ export async function buildGuide(version) {
     '',
     'Check the installed version and project path first. Team mode uses separate storage and never imports project histories. Let the owner enter credentials privately. Preserve existing work, configuration and approvals.',
   ]
-  const full = [title + ' · User guide and operator reference']
+  const license = await read('LICENSE')
+  await put('license.txt', license)
+  const full = [title + ' · User guide and operator reference', license.trimEnd()]
   const exportPage = async (path) => {
     const text = portableMarkdown(await read(path), path)
     await put(path, text)

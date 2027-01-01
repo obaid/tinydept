@@ -1,0 +1,62 @@
+Tiny Dept. Personal Use License 1.0
+
+Copyright (c) 2026–2027 Obaid Ahmed and contributors
+
+1. What this license covers
+
+This license covers the original Tiny Dept. software, documentation and
+assets distributed with it (the "Software"). It also covers the original
+Tiny Dept. material in the official tinydept@2.4.0 package on npm.
+Third-party components, fonts, artwork and other separately licensed
+material remain under their own terms.
+
+2. What you may do
+
+The copyright holders grant you, as an individual, a worldwide, royalty-free,
+non-exclusive, non-transferable license to download, install, run, study,
+copy and modify the Software solely for your own personal, noncommercial
+purposes. These include learning, experimentation and unpaid hobby projects.
+You may use your own computer or a server you control. You may collaborate
+with other individuals on a shared personal project if each person uses the
+Software under these same terms.
+
+Keep this license and all applicable copyright and attribution notices with
+your copies. You may fork the public repository and submit changes to the
+Tiny Dept. project. Nothing here limits rights granted under the hosting
+platform's terms or rights you have under applicable law.
+
+3. What requires separate written permission
+
+No commercial use is permitted under this license. This includes use for
+an employer, business or client, internal business operations, paid services,
+or developing, testing or operating a product or service intended to earn
+revenue. This restriction applies even before the first sale and even if
+you do not charge anyone for access to Tiny Dept.
+
+Use on behalf of any organization, including a nonprofit, also requires
+separate written permission. Except as expressly allowed above, you may not
+redistribute, sublicense, sell or rent the Software or modified copies, or
+offer them as a hosted service. All rights not expressly granted are reserved.
+
+4. Your projects
+
+This license does not claim ownership of your repositories or the output
+you create. It does not impose its terms on independent output merely
+because you used Tiny Dept. to create it. Any portion of the Software
+copied into a project remains subject to its applicable license. The limits
+on how you may use Tiny Dept. still apply.
+
+5. Termination
+
+Your permissions under this license end automatically if you violate its
+terms. If that happens, stop using the Software and delete copies under
+your control, except to the extent applicable law permits otherwise.
+
+6. Disclaimer
+
+To the fullest extent permitted by law, the Software is provided "as is",
+without warranties of any kind, express or implied, including warranties
+of merchantability, fitness for a particular purpose and noninfringement.
+To the fullest extent permitted by law, the copyright holders and
+contributors are not liable for any claims, damages or other liability
+arising from the Software or its use.

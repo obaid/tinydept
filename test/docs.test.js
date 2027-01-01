@@ -42,6 +42,16 @@ test('documentation files, links, section anchors and README assets resolve', ()
   }
 })
 
+test('the package and user guides point to the personal use license', () => {
+  const manifest = JSON.parse(read('package.json'))
+  assert.equal(manifest.license, 'SEE LICENSE IN LICENSE')
+  assert.equal(JSON.parse(read('package-lock.json')).packages[''].license, manifest.license)
+  assert.ok(manifest.files.includes('LICENSE'))
+  assert.match(read('LICENSE'), /No commercial use is permitted/)
+  assert.match(read('README.md'), /\]\(LICENSE\)/)
+  assert.match(read('docs/license.md'), /https:\/\/tinydept\.dev\/license\.txt/)
+})
+
 test('guide examples have valid shell syntax, JSON and npm script names', () => {
   for (const file of files) {
     const { scripts } = JSON.parse(
@@ -77,6 +87,7 @@ test('agent setup prompts match the README and cover the shipped guide', () => {
   assert.doesNotMatch(prompts.team, /npx tinydept status/)
   for (const [mode, prompt] of Object.entries(prompts)) {
     assert.ok(read('README.md').includes('```text\n' + prompt + '\n```'))
+    assert.ok(prompt.includes('https://tinydept.dev/docs/license.md'))
     if (mode !== 'team') assert.ok(prompt.includes('npx tinydept status'))
   }
   const chapters = sections.flatMap(([, items]) => items.map(([name]) => name + '.md'))
@@ -89,7 +100,8 @@ test('agent setup prompts match the README and cover the shipped guide', () => {
 })
 
 test('copying Markdown preserves terminal examples and resolves guide links', () => {
-  const contact = '[Feedback](https://github.com/obaid/tinydept/issues/new/choose) [Dashboard](http://127.0.0.1:4173)'
+  const contact =
+    '[Feedback](https://github.com/obaid/tinydept/issues/new/choose) [Dashboard](http://127.0.0.1:4173)'
   assert.equal(portableMarkdown(contact, 'docs/feedback.md'), contact)
   assert.equal(
     portableMarkdown('![Today](images/today.webp)', 'docs/review.md'),

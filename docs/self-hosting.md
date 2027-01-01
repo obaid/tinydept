@@ -1,5 +1,7 @@
 # Self-host Tiny Dept. on a VPS
 
+You can rent a VPS for a [personal, noncommercial project](license.md). Running a factory for a business or offering Tiny Dept. as a service requires separate written permission.
+
 Set up Tiny Dept. **on the server, inside a new Git checkout**. Choose native agents for personal use or Docker workers for a shared server. Both modes require dashboard sign-in and support private browser pairing. The Linux service keeps working after you close your laptop. It uses the server’s checkout and accounts.
 
 **No Claude Code, Codex or GitHub CLI on the VPS?** You can set up the server with just SSH, a working systemd user session, Node.js 24 with npm, Git, tar and a trusted checkout. [Choose native agents](#native-agents-for-one-owner) for a personal VPS without Docker. After pairing, [install a coding tool in the browser](#install-your-first-coding-tool). One provider is enough for the whole pipeline.

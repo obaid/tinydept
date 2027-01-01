@@ -40,6 +40,7 @@ function Shell({ children }) {
       <footer className="wrap">
         <a href="/">Tiny Dept.</a>
         <a href="/playbooks">All playbooks</a>
+        <a href="/docs/license">License</a>
         <a href="/docs/quickstart">First run ↗</a>
       </footer>
     </>
@@ -57,7 +58,7 @@ export function shelf(books) {
         </div>
         <p>
           How would you run a tiny engineering department? Pick a team, read the story and try its
-          blueprint in your own repo.
+          blueprint on a <a href="/docs/license">personal, noncommercial project</a>.
         </p>
       </header>
       <section className="feature wrap">
@@ -158,6 +159,10 @@ function Starter({ book, bundle, version }) {
     <section className="starter" id="blueprint">
       <div className="eyebrow">Starter blueprint &nbsp; / &nbsp; Tiny Dept. {version}</div>
       <h2>Try it in your repo</h2>
+      <p>
+        Use this example for a <a href="/docs/license">personal, noncommercial project</a>. Business use
+        requires separate written permission.
+      </p>
       <p>
         {edits ? 'Only Patch can edit the run checkout.' : 'Every stage is read-only.'} Select a name to
         read the instructions.{' '}

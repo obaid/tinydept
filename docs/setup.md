@@ -1,5 +1,7 @@
 # Set up a project
 
+Before you start, check that this is a [personal, noncommercial project](license.md).
+
 Start in a Git project you trust. Your first milestone is a dashboard that points at the right repository and shows a connected coding account. You can get there without opening a pull request.
 
 **Starting without Claude Code or Codex?** Run `npx tinydept` in your trusted project on this computer. A missing CLI in `doctor` is expected. In **Agents**, choose **Local → Install & sign in** to [install one provider](#install-and-sign-in). If the project lives on a VPS, use the [server setup steps](self-hosting.md#native-agents-for-one-owner) instead.

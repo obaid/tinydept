@@ -21,6 +21,8 @@ function archive() {
   assert.equal(pkg.private, undefined)
   assert.deepEqual(pkg.bin, { tinydept: 'bin/tinydept.js' })
   assert.equal(pkg.version, version)
+  assert.equal(pkg.license, 'SEE LICENSE IN LICENSE')
+  assert.deepEqual(execFileSync('tar', ['-xOf', file, 'package/LICENSE']), readFileSync('LICENSE'))
   assert.equal(pkg.repository.url, 'git+https://github.com/obaid/tinydept.git')
   const integrity = digest(readFileSync(file))
   console.log(name, version, integrity)

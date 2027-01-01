@@ -1,5 +1,7 @@
 # What is a software factory?
 
+Tiny Dept. is free for [personal, noncommercial use](license.md). Work for an employer, a client or an organization requires separate written permission.
+
 A software factory is a repeatable way to turn a request into a tested change, release it, and learn whether it helped. In Tiny Dept., you set the process for your project. Agents do specific jobs within it. You decide what counts as success and where work needs your approval.
 
 Want your agent to do the setup? Copy the [local prompt](agent-setup.md#local-setup), [VPS prompt](agent-setup.md#vps-setup) or [team prompt](agent-setup.md#team-setup) into your project chat. [Compare the three modes](team.md#choose-where-to-run) if you are unsure.
