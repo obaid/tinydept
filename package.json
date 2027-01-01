@@ -93,8 +93,7 @@
     "./cli": "./bin/tinydept.js"
   },
   "bugs": {
-    "url": "https://tinydept.dev/docs/feedback",
-    "email": "obaidahmed@gmail.com"
+    "url": "https://github.com/obaid/tinydept/issues"
   },
   "homepage": "https://tinydept.dev"
 }

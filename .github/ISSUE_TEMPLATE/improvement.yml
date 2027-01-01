@@ -1,0 +1,19 @@
+name: Suggest an improvement
+description: Request a feature or flag a confusing step in the docs.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This ticket is public. Use invented examples and omit secrets, private paths and logs. [Report vulnerabilities privately](https://github.com/obaid/tinydept/security/advisories/new).
+  - type: textarea
+    id: goal
+    attributes:
+      label: What were you trying to do?
+      description: Describe the workflow or link to the page where you got stuck.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What would help?
+      description: Describe the outcome or wording you expected.

@@ -96,14 +96,11 @@ try {
         await zoom.getByRole('button', { name: 'Close screenshot' }).click()
       }
       const expected = links.map((link) => {
-        if (link.startsWith('mailto:')) {
-          assert.equal(file, 'feedback.md')
-          assert.equal(new URL(link).pathname, 'obaidahmed@gmail.com')
-          return link
-        }
+        assert.ok(!link.startsWith('mailto:'))
         if (link.startsWith('https://')) {
           assert.ok(
             [
+              'github.com',
               'docs.github.com',
               'linear.app',
               'docs.slack.dev',

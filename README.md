@@ -279,7 +279,7 @@ Run `npx tinydept` again to reopen the project, even from a linked worktree. You
 
 ## Run from source
 
-[Report a bug](https://tinydept.dev/docs/feedback) · [Report a security issue privately](https://tinydept.dev/docs/feedback#report-a-security-issue-privately) · [Manage project data and backups](https://tinydept.dev/docs/maintenance)
+[Open a GitHub issue](https://github.com/obaid/tinydept/issues/new/choose) · [Report a security issue privately](https://github.com/obaid/tinydept/security/advisories/new) · [Manage project data and backups](https://tinydept.dev/docs/maintenance)
 
 To run a development checkout, start in the Tiny Dept. source directory. Replace the project path with a repository you trust.
 

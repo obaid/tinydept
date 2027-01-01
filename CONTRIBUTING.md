@@ -2,7 +2,7 @@
 
 A reproducible bug report, a confusing setup step or a test for a missed case makes a useful first contribution. If the problem could expose someone's data or let someone act without permission, use [private security reporting](SECURITY.md).
 
-For beta feedback or if you can’t open an issue, [contact the maintainer](https://tinydept.dev/docs/feedback).
+[Search existing issues](https://github.com/obaid/tinydept/issues) or [open a GitHub issue](https://github.com/obaid/tinydept/issues/new/choose) for a bug, suggestion or documentation change. [What to include](https://tinydept.dev/docs/feedback).
 
 ## Reproduce a problem
 

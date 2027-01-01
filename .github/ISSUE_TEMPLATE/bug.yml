@@ -4,7 +4,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        For access, data exposure or approval bypasses, [report privately](https://tinydept.dev/docs/feedback#report-a-security-issue-privately). Do not post credentials, raw logs, private paths, repository content or recordings.
+        For access, data exposure or approval bypasses, [report privately](https://github.com/obaid/tinydept/security/advisories/new). Do not post credentials, raw logs, private paths, repository content or recordings.
   - type: textarea
     id: steps
     attributes:

@@ -4,13 +4,13 @@ The [first direct download](https://tinydept.dev/v0.3.0.tgz) stays available for
 
 A stable Git tag on a commit already in `main` releases **only `tinydept`**. Branch pushes and pull requests only run checks. Keep access to push version tags and edit workflows limited to release maintainers.
 
-## Before opening the repository
+## Public repository checks
 
 - Confirm the project license with the owner. Check the license file, package manifest, lockfile and release archive. See [GitHub’s licensing guide](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository). Review the [icon attribution](docs/images/LICENSE.txt), font licenses in `public/` and `launch/assets/`, and the generated `dist/THIRD-PARTY.md`.
 - Review the full Git history, branches, tags, release assets, Actions logs, recordings, issue and pull request history for private data or material that cannot be redistributed. Rotate any exposed credentials before launch.
 - Run [the documented checks](docs/reference/README.md#verification) on a fresh checkout. Test the installation and [practice exercise](docs/quickstart.md) from the packed archive. Check the README on GitHub and npm in both themes.
 - Review workflow permissions, branch and tag rules, forked PR handling, and the protected `npm` environment. Check the [contribution guide](CONTRIBUTING.md) and [security policy](SECURITY.md). Arrange a private reporting channel.
-- After the visibility change, [enable GitHub private vulnerability reporting](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/configure-for-a-repository), verify the reporting link as a non-maintainer and revisit npm provenance. A visibility change does not require a release tag.
+- Keep [GitHub private vulnerability reporting enabled](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/configure-for-a-repository) and verify the [reporting link](https://github.com/obaid/tinydept/security/advisories/new) as a non-maintainer.
 
 ## Package compatibility
 
@@ -46,4 +46,4 @@ Check the failed step and the registry before retrying. Registry updates can tak
 
 ## How authentication works
 
-Configure the [npm trusted publisher](https://docs.npmjs.com/trusted-publishers/) for `tinydept` with GitHub Actions from `obaid/tinydept`, workflow `publish.yml`, environment `npm`, for publishing only. The environment accepts tags matching `v*.*.*`. The workflow also checks the exact stable version and ancestry on `main`. No npm login or npm secret is required for routine releases. If the repo, workflow filename or environment changes, update that trusted publisher. npm provenance is disabled while the source repository is private.
+Configure the [npm trusted publisher](https://docs.npmjs.com/trusted-publishers/) for `tinydept` with GitHub Actions from `obaid/tinydept`, workflow `publish.yml`, environment `npm`, for publishing only. The environment accepts tags matching `v*.*.*`. The workflow also checks the exact stable version and ancestry on `main`. No npm login or npm secret is required for routine releases. If the repo, workflow filename or environment changes, update that trusted publisher. The publish script currently disables npm provenance.

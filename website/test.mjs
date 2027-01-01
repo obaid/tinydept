@@ -375,8 +375,13 @@ try {
           .split('\n')[0]
           .slice(2),
       )
-      if (name === 'feedback.md')
-        assert.equal(await page.locator('article a[href^="mailto:obaidahmed@gmail.com"]').count(), 2)
+      assert.equal(await page.locator('article a[href^="mailto:"]').count(), 0)
+      if (name === 'feedback.md') {
+        for (const path of ['issues/new/choose', 'issues', 'security/advisories/new']) {
+          const href = 'https://github.com/obaid/tinydept/' + path
+          assert.equal(await page.locator(`article a[href="${href}"]`).count(), 1, href)
+        }
+      }
       const hrefs = [
         ...read('README.md').matchAll(/https:\/\/tinydept\.dev(\/docs\/[a-z-]+)#([a-z0-9-]+)/g),
       ]

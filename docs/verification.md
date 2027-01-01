@@ -107,7 +107,7 @@ fit
 7. Open **Lens → Patch** to read the original findings. The editor receives the measurements. Tiny Dept. repeats the tests and the browser journey against the revised files. It retests failing widths even when the fix removes a CSS rule. In the verification report, expand the comparison and select a corrected width to inspect both revisions side by side.
 8. Check the verification report before approving. **Needs evidence** means a required check or capture is missing. Open the Inbox **Evidence** tab and review the details before choosing **Recheck this patch**. **Changes needed** means a defect or required suite still blocks approval. A team gate or exhausted retry limit can require you to request changes yourself. A passing review leaves the approval decision with you when you enabled a gate.
 
-### Test a failed save
+## Test a failed save
 
 In a stage browser check, start with one saved deal in Negotiation. Use synthetic data. Adjust the selector and path to match your application.
 
