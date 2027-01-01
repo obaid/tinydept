@@ -25,7 +25,7 @@ await writeFile(
     await readFile('dist/index.html', 'utf8'),
     '/',
     'Tiny Dept. | Run a shift with Claude Code or Codex',
-    'Take GitHub issues to draft PRs. Set a deadline, let a manager track blockers and missing checks, then review the evidence before you approve.',
+    'Turn GitHub issues into draft PRs. Assign agents, choose which tests block approval and review the code and browser recordings before you ship.',
   ),
 )
 await buildGuide(version)

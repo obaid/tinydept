@@ -1,3 +1,5 @@
+import { runSuites } from './suites.js'
+import { suiteFailures } from '../src/suites.js'
 import { verificationTarget } from './mola.js'
 import { accessFor, knowledgePrompt } from './knowledge.js'
 import { learningContext } from './learning.js'
@@ -1469,6 +1471,12 @@ export async function run(f, r, save, db, canDispatch = () => true) {
       if (!permitted()) break
       ctrl.signal.throwIfAborted()
       r.firstStarted ??= Date.now()
+      const checkSuites = () =>
+        runSuites(r, previewSnapshot, ctrl.signal, (text) => {
+          r.progress = text
+          record(r, 'test', text)
+          save()
+        })
       let blocked = false
       if (r.checkpoint !== 'joined') {
         if (v && v.writer.includes(r.step) && !r.plan) {
@@ -1481,6 +1489,8 @@ export async function run(f, r, save, db, canDispatch = () => true) {
         }
         if (v?.review.includes(r.step)) {
           await startChecks(r, v, ctrl.signal, save)
+          if (!permitted()) break
+          await checkSuites()
           if (!permitted()) break
           if (r.expand && v.browser && r.checks.at(-1).exit === 0)
             await supplement(r, v, ctrl.signal, save, db)
@@ -1543,6 +1553,17 @@ export async function run(f, r, save, db, canDispatch = () => true) {
               : 'Outstanding blockers · human review required',
           )
           r.status = 'Waiting'
+          break
+        }
+      }
+      if (!v?.review.includes(r.step)) {
+        await checkSuites()
+        ctrl.signal.throwIfAborted()
+        const [failure] = suiteFailures(r)
+        if (failure) {
+          r.suiteGate = true
+          r.status = 'Waiting'
+          record(r, 'revision', failure + ' Recheck this revision or request changes.')
           break
         }
       }

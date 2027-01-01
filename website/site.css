@@ -1377,6 +1377,24 @@ dialog a {
     max-width: none;
   }
 }
+.suiteExample #suite-outcome p {
+  margin: 6px 0;
+  min-height: 3.2em;
+  color: var(--paper);
+}
+.suiteExample b[data-result='Failed'] {
+  color: #ffad9c;
+}
+.suiteExample b[data-result='Warning'] {
+  color: #ffda83;
+}
+.suiteExample > div > button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.suiteExample > div:last-of-type {
+  margin-top: 12px;
+}
 .checkExample strong {
   margin-bottom: 24px;
   font-size: 20px;

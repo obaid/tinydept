@@ -1,3 +1,5 @@
+import { TestSuites, StageSuites } from './TestSuites'
+import { suiteBindings } from './suites'
 import { ReviewOwner } from './Ownership'
 import { ProjectRules } from './ProjectRules'
 import { BrowserReview } from './Watch'
@@ -171,8 +173,8 @@ function EnvironmentPicker({ value, set, stage = false }) {
       </label>
       <p>
         {stage
-          ? 'Applies to this stage’s browser checks. The first reviewer also runs required tests.'
-          : 'Default for required tests and browser checks on new runs. Override it per stage in Blueprint.'}
+          ? 'Runs this stage’s suites and browser checks. The first reviewer also runs the required test.'
+          : 'Default for suites, required tests and browser checks. Override it per stage in Blueprint.'}
       </p>
       {current === 'runner' ? (
         <p>Uses this runner’s Docker or native preview settings.</p>
@@ -209,7 +211,15 @@ function EnvironmentPicker({ value, set, stage = false }) {
 function useConfig(live = false) {
   const { f, perform, close } = useApp()
   const [version, setVersion] = useState(f.version || 0)
-  return (config, name = f.name, after = close, deliveryMode, projectAccess, nativePreview) => {
+  return (
+    config,
+    name = f.name,
+    after = close,
+    deliveryMode,
+    projectAccess,
+    nativePreview,
+    authorizeSuites,
+  ) => {
     const authorizeMachines = machineAccess(config).filter((id) => !f.verificationAccess?.includes(id))
     if (
       authorizeMachines.length &&
@@ -234,6 +244,7 @@ function useConfig(live = false) {
             projectAccess,
             nativePreview,
             authorizeMachines,
+            authorizeSuites,
             version: live ? f.version || 0 : version,
           },
           'PUT',
@@ -248,6 +259,7 @@ function useConfig(live = false) {
 }
 function Settings() {
   const { f, open, root } = useApp()
+  const [authorized, authorize] = useState(false)
   const [nativeChange, setNative] = useState()
   const native = nativeChange ?? root.nativePreview
   const editNative = (patch) =>
@@ -272,6 +284,7 @@ function Settings() {
         ]
       : []),
     ['runs', 'Run settings'],
+    ['suites', 'Test suites'],
     ['rules', 'Project rules'],
     ['previews', 'Previews'],
     ['provider', 'Default CLI'],
@@ -289,6 +302,7 @@ function Settings() {
           delivery,
           root.project && root.actor.owner ? access : undefined,
           nativeChange,
+          authorized,
         )
       }
     >
@@ -452,6 +466,14 @@ function Settings() {
           run can still work in parallel.
         </p>
       </section>
+      <TestSuites
+        config={c}
+        set={S}
+        owner={root.actor.owner}
+        confirm={f.suiteConfirmationNeeded}
+        authorize={authorize}
+        confirmed={authorized}
+      />
       {root.project && root.actor.owner && (
         <section className="panel pad" id="settings-mcp" tabIndex={-1}>
           <h2>Project MCP server</h2>
@@ -474,7 +496,7 @@ function Settings() {
             <p>
               Agents can read this project’s blueprint, run titles and recent stage events. To connect an
               external MCP client, configure it to run{' '}
-              <code>npx --yes tinydept@2.1.0 mcp{root.list.length > 1 ? ' --factory ' + f.id : ''}</code>{' '}
+              <code>npx --yes tinydept@2.2.0 mcp{root.list.length > 1 ? ' --factory ' + f.id : ''}</code>{' '}
               in this project while the dashboard is running.{' '}
               <a
                 className="link"
@@ -769,6 +791,15 @@ function AgentProfile({ agent }) {
     </details>
   )
 }
+function SuiteCount({ config, step }) {
+  const count = suiteBindings({ config }, step).length
+  return count > 0 ? (
+    <span className="agentRole">
+      {' '}
+      · {count} test {count === 1 ? 'suite' : 'suites'}
+    </span>
+  ) : null
+}
 function Agents({ blueprint }) {
   const { f, open, busy, root, building, go } = useApp()
   const save = useConfig(true)
@@ -837,6 +868,7 @@ function Agents({ blueprint }) {
                         · {verificationEnvironments[environmentFor(f.config, a)]}
                       </span>
                     )}
+                    <SuiteCount config={f.config} step={i} />
                     {a.visual && (
                       <span className="agentRole">
                         {' '}
@@ -1078,6 +1110,12 @@ function EditAgent({ i, preset }) {
             stage
             value={a.verificationEnvironment}
             set={(verificationEnvironment) => S({ ...a, verificationEnvironment })}
+          />
+          <StageSuites
+            config={{ ...f.config, agents: stages }}
+            step={i}
+            owner={root.actor.owner}
+            set={(suitePolicy) => S({ ...a, suitePolicy })}
           />
           <Toggle value={!!a.visual} set={(v) => S({ ...a, visual: v ? defaultCheck : undefined })}>
             Run a visual check
@@ -2321,7 +2359,7 @@ export function Run({ id, full = false }) {
   const mergeDependents = f.runs
     .filter((other) => other.blockers?.some((b) => b.id === r.id && b.until === 'merged'))
     .map((o) => '#' + o.number)
-  const hold = (r.reviewGate || beforeShip(r)) && reviewProblem(r)
+  const hold = (r.suiteGate || r.reviewGate || beforeShip(r)) && reviewProblem(r)
   const canDraft = root.actor.owner && f.github && f.deliveryMode !== 'patch' && beforeShip(r)
   const preferDraft = canDraft && mergeDependents.length > 0
   const draftButton = canDraft ? (
@@ -2492,14 +2530,14 @@ export function Run({ id, full = false }) {
               {r.intake && r.proposal ? 'Decline' : 'Cancel run'}
             </button>
           )}
-          {waiting && r.reviewGate && r.config.verification && (
+          {waiting && (r.suiteGate || (r.reviewGate && r.config.verification)) && (
             <button
               type="button"
               className="btn"
               disabled={busy || !!r.asking}
               onClick={() => action('recheck')}
             >
-              Recheck this patch
+              {r.suiteGate ? 'Recheck suites' : 'Recheck this patch'}
             </button>
           )}
           {!r.intake && (waiting || retry) && (

@@ -56,7 +56,7 @@ Open [Manager](shifts.md) to check a batch of runs before you leave. Start with 
 
 - **Just exploring?** [Run a practice project](quickstart.md) from a failing check to a working patch.
 - **Ready to use your own code?** [Set up a project](setup.md) and [create your first run](first-run.md).
-- **Already running?** [Review work in the Inbox](review.md), [verify a change in the browser](verification.md) or [ship and follow up](shipping.md).
+- **Already running?** [Review work in the Inbox](review.md), [set up test suites](verification.md#reuse-test-suites), [verify a change in the browser](verification.md#try-the-app-in-the-dashboard) or [ship and follow up](shipping.md).
 - **Connecting GitHub, Linear, Jira or Slack?** [Connect your tools](integrations.md).
 - **Want tasks to arrive automatically?** [Set up a webhook, schedule or polling rule](automations.md).
 - **Organizing a backlog?** [Connect dependent tickets](dependencies.md) and [design a team pipeline](design.md).

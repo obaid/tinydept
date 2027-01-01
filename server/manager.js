@@ -2,6 +2,7 @@
 // the runner's recorded evidence, even when a different provider is advising.
 import { z } from 'zod'
 import { clarifies, group, groups, verificationSteps } from '../src/groups.js'
+import { suiteSummary } from '../src/suites.js'
 import { currentChecks, failedTarget, latestChecks, needsVideo, reviewProblem } from '../src/delivery.js'
 import { pending } from './inbox.js'
 
@@ -53,6 +54,7 @@ function inspectProof(r) {
     test.command === r.config.verification?.command
   )
     evidence.push(test.exit === 0 ? 'Tests passed' : 'Tests did not pass')
+  evidence.push(...suiteSummary(r))
   if (checks.length) {
     const failures = checks.filter((e) => e.error).length
     const videos = checks.filter((e) => !e.error && e.plan?.video && e.plan.steps?.trim()).length

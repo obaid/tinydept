@@ -1,7 +1,7 @@
 {
   "name": "tinydept-source",
   "private": true,
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Run a software factory in your Git project with Claude Code or Codex, isolated worktrees, approvals and a local dashboard.",
   "license": "UNLICENSED",
   "keywords": [
@@ -79,6 +79,7 @@
     "docs",
     "server",
     "src/groups.js",
+    "src/suites.js",
     "src/blueprints.js",
     "src/delivery.js",
     "src/attention.js",

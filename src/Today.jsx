@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { ArrowUpRight, ClipboardText } from '@phosphor-icons/react'
 import { useApp, ago } from './common'
+import { suiteFailures, suiteSummary } from './suites.js'
 import { decisionTitle } from './attention'
 import { deliveryStatus } from './delivery'
 import AgentAvatar from './AgentAvatar'
@@ -148,6 +149,8 @@ export function Decision({ run: r, detail }) {
   const downstream = day.dependents.get(r.id) || []
   const ready = detail?.id === r.id && detail.updated === r.updated
   const test = ready && detail.checks?.at(-1)
+  const suites = ready ? suiteSummary(detail) : []
+  const failure = ready && !r.intake && !r.questions?.length && suiteFailures(detail)[0]
   const current = test && detail.previewTree && test.tree === detail.previewTree
   const reason = day.reasons.get(r.id)
   const pr = r.pr && r.pull
@@ -175,10 +178,12 @@ export function Decision({ run: r, detail }) {
       {ready && detail.hasPatch && (
         <small>
           Revision {detail.previewTree?.slice(0, 10) || 'unavailable'} · Tests{' '}
-          {current ? 'exit ' + test.exit : test ? 'from an earlier revision' : 'not run'} · Agent reports
-          are separate.
+          {current ? 'exit ' + test.exit : test ? 'from an earlier revision' : 'not run'}
+          {suites.length > 0 && ' · ' + suites.length + ' suite checks'}
+          {' · '}Agent reports are separate.
         </small>
       )}
+      {failure && <small className="warning">{failure}</small>}
       {ready && <WorkHistory run={detail} />}
       {!!downstream.length && (
         <div>

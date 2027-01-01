@@ -108,6 +108,69 @@ function ShiftExample() {
   )
 }
 
+function SuiteExample() {
+  const [mode, setMode] = useState('Required')
+  const [fixed, setFixed] = useState(false)
+  const off = mode === 'Off'
+  const status = off ? 'Skipped' : fixed ? 'Passed' : mode === 'Required' ? 'Failed' : 'Warning'
+  const outcome = {
+    Failed: 'Approval blocked. The heading still says “Customer inbox”.',
+    Warning: 'Review can continue. The heading mismatch stays in the report.',
+    Skipped: 'This stage skips the suite. Other approval rules still apply.',
+    Passed: 'Both checks passed on the new revision. Ready for your review.',
+  }[status]
+  return (
+    <section className="workflowExample" id="test-suites" aria-labelledby="suites-heading">
+      <div>
+        <small>NEW IN 2.2 &nbsp; / &nbsp; TEST SUITES</small>
+        <h2 id="suites-heading">
+          Which failures should block a run<span>?</span>
+        </h2>
+        <p>
+          Relay’s JavaScript passes, but the page heading is wrong. Switch the policy from Required to
+          Advisory to see what changes. Then try the fix.
+        </p>
+        <p>
+          Save commands once in <b>Settings → Test suites</b>. Set a factory policy and override it for
+          individual stages in <b>Blueprint</b>.
+        </p>
+        <a href="/docs/verification#reuse-test-suites">
+          Build your first suite <ArrowRight weight="bold" />
+        </a>
+      </div>
+      <div className="workflowNote checkExample suiteExample">
+        <strong>
+          <AgentAvatar name="Lens" size={34} />
+          Relay heading · Verify
+        </strong>
+        <label>
+          Suite policy
+          <select value={mode} onChange={(e) => setMode(e.target.value)}>
+            {['Required', 'Advisory', 'Off'].map((label) => (
+              <option key={label}>{label}</option>
+            ))}
+          </select>
+        </label>
+        <div aria-live="polite" aria-atomic="true" id="suite-outcome">
+          <span>
+            Heading matches “Customer feedback” <b data-result={status}>{status}</b>
+          </span>
+          <span>
+            JavaScript syntax <b>{off ? 'Skipped' : 'Passed'}</b>
+          </span>
+          <p>{outcome}</p>
+        </div>
+        <div>
+          <button disabled={off} onClick={() => setFixed(!fixed)} aria-controls="suite-outcome">
+            {fixed ? 'Show original revision' : 'Fix heading and recheck'}
+          </button>
+        </div>
+        <small>Interactive example. Policy changes in your factory apply to new runs.</small>
+      </div>
+    </section>
+  )
+}
+
 function VerificationExample() {
   const [factory, setFactory] = useState('Mola Cloud')
   const [override, setOverride] = useState('Mola Core')
@@ -892,6 +955,7 @@ function App() {
               <GuideScreen key={tab} name={tabs[tab].name} alt={tabs[tab].alt} />
             </button>
           </div>
+          <SuiteExample />
           <VerificationExample />
           <section className="workflowExample" aria-labelledby="workflow-heading">
             <div>

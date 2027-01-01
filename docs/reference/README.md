@@ -43,7 +43,7 @@ In **New run → Advanced options**, choose **Review for improvements only** to 
 
 To use the same factory from another session, keep the dashboard running and [connect Claude Code or Codex once per project](../setup.md#connect-claude-code-or-codex-to-this-factory). The guide covers `.mcp.json`, `.codex/config.toml`, project trust and a read-only test.
 
-For a local stdio MCP client, use command `npx` and arguments `["--yes", "tinydept@2.1.0", "mcp"]` in the project directory with the dashboard running. The tools are `factory_list_runs`, `factory_get_run`, `factory_get_logs`, `factory_get_blueprint`, `factory_create_run` and `factory_propose_improvement`. Supply `title`, `task`, `reason` and optionally a project run number in `dependsOn` when requesting a follow-up. See [reviewing follow-ups and choosing access](../review.md#ask-an-agent-to-find-the-next-task).
+For a local stdio MCP client, use command `npx` and arguments `["--yes", "tinydept@2.2.0", "mcp"]` in the project directory with the dashboard running. The tools are `factory_list_runs`, `factory_get_run`, `factory_get_logs`, `factory_get_blueprint`, `factory_create_run` and `factory_propose_improvement`. Supply `title`, `task`, `reason` and optionally a project run number in `dependsOn` when requesting a follow-up. See [reviewing follow-ups and choosing access](../review.md#ask-an-agent-to-find-the-next-task).
 
 ### Naming agents
 
@@ -119,7 +119,7 @@ To exercise the browser and screenshot tool against a disposable test repo, run 
 
 ### Project files and worktrees
 
-- For shared projects, review and commit `.tinydept/factory.yaml` and `.tinydept/.gitignore`. The YAML contains the project name, delivery policy, instructions, selected skill text, tool bindings, agents and gates. Treat it as trusted code. Keep credentials out of it. Dashboard edits update YAML. Restart after editing the file externally.
+- For shared projects, review and commit `.tinydept/factory.yaml` and `.tinydept/.gitignore`. The YAML contains the project name, delivery policy, instructions, selected skill text, tool bindings, agents, gates and [test suites](../verification.md#reuse-test-suites). The runner owner must review imported suite commands and policies in Settings before starting new runs. Treat it as trusted code. Keep credentials out of it. Dashboard edits update YAML. Restart after editing the file externally.
 - Each independent clone confirms setup once. Linked worktrees use the main checkout's factory when its YAML and local database exist, even if an older launcher left a separate setup in the worktree. The launcher leaves those files alone. See [worktrees and what to commit](../setup.md).
 - Never commit `.tinydept/.local/`. Local history, jobs, patches, automations and connection state live there. CLI credentials use their existing provider stores in local mode. Reconnect external MCP services and remap their IDs when sharing a configuration.
 - Each project run starts at committed HEAD or a verified dependency revision, with a detached Git worktree under `~/.codex/worktrees/factory-<run>-<suffix>/<repository>`. Independent stages use disposable worktrees. The combined patch stays staged in the retained run worktree. The dashboard shows the path. Inspect it with `git -C "<worktree>" diff --cached`. Leave it untouched while the job can resume. To keep a completed result, create a branch there and commit it. Remove a finished clean checkout from your project with `git worktree remove "<worktree>"`. Keep the checkout while you need to retry the run.

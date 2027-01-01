@@ -22,6 +22,8 @@ Expand **Profile** under an agent to check its instructions, tools, skills and r
 
 ## Teach agents what to verify
 
+Use **Settings → Test suites** to [save commands and set the factory policy](verification.md#reuse-test-suites). In **Blueprint**, open a stage and choose **Verification policy** to run different checks there. For example, require a smoke test at Verify and report a slower compatibility check as advisory during Accessibility.
+
 Open **Knowledge → Behavior checks** to [save a repeatable check](shifts.md#turn-a-correction-into-a-behavior-check) for selected stages. Owners can review suggestions from real corrections and decide what to keep. For automated enforcement, include the assertion in the test suite and require that command during verification.
 
 ## Connect repositories and knowledge

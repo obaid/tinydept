@@ -32,7 +32,7 @@ export async function buildGuide(version) {
     relay:
       'A supervised test on Relay produced ten drafts from ten GitHub issues. See what the agents checked and the keyboard bug they missed.',
     verification:
-      'Choose Runner, Mola Core or Mola Cloud for each factory or stage. Set up tests and browser checks, review recordings and try a change in Live preview.',
+      'Set required and advisory test suites for each factory or stage. Run checks on Runner, Mola Core or Mola Cloud and review recordings for the current revision.',
     changes:
       'See what changed in Tiny Dept. ' +
       version +
@@ -51,6 +51,9 @@ export async function buildGuide(version) {
     '- [Plan a shift](' +
       origin +
       '/docs/shifts.md) to track blockers and missing proof. Confirm the selected runs, deadline and permissions with the owner before coordinating work.',
+    '- [Reuse test suites](' +
+      origin +
+      '/docs/verification.md#reuse-test-suites) across stages. Review shell commands with the owner before enabling them. Required failures block approval. Advisory results stay in the report.',
     '- [Choose a verification environment](' +
       origin +
       '/docs/verification.md#run-checks-on-mola) for a factory or stage. Get owner approval before uploading code to Mola Cloud. Live preview stays on the runner.',

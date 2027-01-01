@@ -18,7 +18,7 @@ export const sections = [
       ['review', 'Today and the Inbox'],
       ['shifts', 'Manager and shifts'],
       ['team', 'Teams and factories'],
-      ['verification', 'Browser verification'],
+      ['verification', 'Tests and browser checks'],
       ['dependencies', 'Dependent tickets'],
       ['shipping', 'Ship and follow up'],
     ],

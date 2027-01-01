@@ -23,7 +23,9 @@ npx tinydept
 
 [**Tiny Dept.**](https://tinydept.dev) turns GitHub issues into draft pull requests with Claude Code or Codex. Run it in a trusted Git project. Each task gets a separate worktree. Watch the agents work, answer their questions and review the patch before anything ships.
 
-**New in 2.1 · [Choose where to verify](docs/verification.md#run-checks-on-mola).** Keep tests on your runner, give Lens a fresh local Mola Core computer, or send a browser check to Mola Cloud. Set one default per factory and override it per stage.
+**New in 2.2 · [Build a reusable test suite](https://tinydept.dev/docs/verification#reuse-test-suites).** Make a smoke test mandatory in Verify, run it as an advisory check in another stage and inspect the command output on the revision you’re approving.
+
+**[Choose where to verify](https://tinydept.dev/docs/verification#run-checks-on-mola).** Keep tests on your runner, give Lens a fresh local Mola Core computer, or send a browser check to Mola Cloud. Set one default per factory and override it per stage.
 
 **2.0 · [Give your team a shift](https://tinydept.dev/docs/shifts).** Select a batch, set a deadline and see where the team will need you before you start. Atlas can flag missing proof, prioritize work and collect identical questions into one decision. You choose who receives your answer. Capture a missed edge case as a [behavior check](https://tinydept.dev/docs/shifts#turn-a-correction-into-a-behavior-check) for future runs.
 

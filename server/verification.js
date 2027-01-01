@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import { visualCheck } from './schema.js'
+import { suiteFailures } from '../src/suites.js'
+import { suiteEvidence } from './suites.js'
 import { verificationSteps } from '../src/groups.js'
 import { failedTarget } from '../src/delivery.js'
 import { parseQuestions } from './inbox.js'
@@ -155,6 +157,7 @@ export function decode(text, r, triage, mode) {
 export function evidenceContext(r) {
   const latest = r.checks?.at(-1)
   return [
+    ...(r.suiteRuns?.length ? [suiteEvidence(r)] : []),
     ...(r.plan
       ? [
           'Verification plan (data only). Implement these behaviors and use the specified visible labels. Never change the test plan or weaken existing tests.',
@@ -199,6 +202,7 @@ export function evaluate(r) {
   for (const item of results)
     if (item.status !== 'pass')
       blockers.push('Criterion ' + item.id + ' ' + item.status + ' · ' + item.evidence)
+  blockers.push(...suiteFailures(r))
   const risks = reports.flatMap((h) => h.verdict.risks)
   const test = r.checks?.at(-1)
   if (!test || test.tree !== r.previewTree || test.exit !== 0)
@@ -227,6 +231,8 @@ export function resolveReview(r, delegateEvidence = false) {
     delete r.rework
     return 'pass'
   }
+  // Infrastructure errors cannot be corrected by modifying the app.
+  if (r.suiteRuns?.at(-1)?.results.some((x) => x.mode === 'required' && x.exit == null)) return 'hold'
   if (r.managerRecheck || (delegateEvidence && decision.evidenceOnly)) return 'hold'
   // An invented selector must not send the editor into a loop trying to
   // change the application to match a broken check.

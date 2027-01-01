@@ -1,0 +1,114 @@
+.suiteCard,
+.suiteStage,
+.suiteDefault {
+  border: 1px solid var(--edge);
+  background: var(--field);
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.suiteStage,
+.suiteDefault,
+.suiteEdit:not([hidden]) {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 15px;
+}
+.suiteDefault {
+  grid-template-columns: auto 1fr;
+  background: var(--control);
+  gap: 8px;
+  align-items: center;
+}
+.suiteDefault span {
+  color: var(--lime);
+  text-align: right;
+  font:
+    500 13px Mono,
+    monospace;
+}
+.suiteDefault p {
+  margin: 0;
+  grid-column: 1/-1;
+}
+.suitePanel h2 {
+  margin: 0;
+}
+.suiteHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 148px;
+  align-items: center;
+  gap: 12px;
+}
+.suiteCard > .suiteHead {
+  padding: 10px 15px;
+}
+.suiteHead > button {
+  padding: 4px 0;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 20px minmax(0, 1fr) 14px;
+  align-items: center;
+  text-align: left;
+  color: var(--ink);
+}
+.suiteHead > button svg:first-child {
+  color: var(--lime);
+}
+.suiteHead button[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.suiteHead small {
+  display: block;
+  margin-top: 4px;
+}
+.suiteEdit {
+  border-top: 1px solid var(--edge);
+}
+.suiteField {
+  display: grid;
+  gap: 6px;
+}
+.suiteCommand {
+  display: flex;
+  gap: 8px;
+}
+.suiteCommand input {
+  flex: 1;
+  min-width: 0;
+  font:
+    13px Mono,
+    monospace;
+}
+.suitePanel .suiteConsent {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.suiteConsent input[type='checkbox'] {
+  width: 18px;
+  flex-shrink: 0;
+}
+.suiteResults .proofFlag[data-state='fail'] {
+  color: var(--negative);
+  background: var(--error-bg);
+}
+.proofFlag[data-state='warning'] {
+  color: var(--amber);
+  background: var(--amber-bg);
+}
+.suiteResults pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 540px) {
+  .suiteHead,
+  .suiteDefault {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .suiteDefault span {
+    text-align: left;
+  }
+}

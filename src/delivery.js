@@ -1,3 +1,4 @@
+import { suiteFailures, suiteSummary } from './suites.js'
 import { groups } from './groups.js'
 
 export function beforeShip(r) {
@@ -182,7 +183,7 @@ export function sourceIssue(r, github) {
   return repo?.toLowerCase() === github?.toLowerCase() && /^[1-9]\d*$/.test(number) ? '#' + number : ''
 }
 export function draftText(r) {
-  const checks = proofLines(r)
+  const checks = [...suiteSummary(r).map((line) => '- ' + line), ...proofLines(r)]
   const test = r.checks?.at(-1)
   if (test && test.tree === r.previewTree)
     checks.unshift(
@@ -230,6 +231,8 @@ export function draftText(r) {
 
 // A failed, incomplete or superseded verification never authorizes delivery.
 export function reviewProblem(r) {
+  const [failure] = suiteFailures(r, r.status === 'Completed' ? Infinity : r.step)
+  if (failure) return failure
   if (!r.config?.verification || r.benchmark || r.reviewOnly || !r.hasPatch) return ''
   const tests = r.checks?.at(-1)
   if (

@@ -219,7 +219,47 @@ reply('Done')
   assert.equal(retry.checks.at(-1).exit, 0)
   assert.equal(retry.history.filter((h) => h.step === 0).length, 1)
   console.log('PASS subscription limit expired automatically and resumed, no approval bypass')
+  // Exercise suite-only gates at an editing stage. Checkpoints can repeat
+  // tests without replaying the editing agent or picking up later settings.
+  const snapshot = await api(id)
+  const suites = structuredClone(snapshot.config)
+  delete suites.verification
+  const suiteId = '49ad1a42-920a-4543-82b5-6f456366563c'
+  suites.testSuites = [
+    { id: suiteId, name: 'Clean file', commands: ['grep clean result', 'test -f result'] },
+  ]
+  suites.agents[2].suitePolicy = [{ id: suiteId, mode: 'required' }]
+  await api(id + '/config', { ...snapshot, config: suites }, 200, 'PUT')
+  const suitePath = await add('Suites')
+  const first = await until(suitePath, (r) => r.status === 'Waiting')
+  assert.equal(first.suiteGate, true)
+  assert.deepEqual(
+    first.suiteRuns[0].results.map((x) => x.exit),
+    [1, 0],
+  )
+  await api(suitePath, { action: 'approve', expected: first.updated }, 400)
+  const current = await api(id)
+  current.config.agents[2].suitePolicy[0].mode = 'advisory'
+  await api(id + '/config', current, 200, 'PUT')
+  await stop()
+  await start()
+  await api(suitePath, { action: 'recheck', expected: first.updated })
+  const repeated = await until(suitePath, (r) => r.status === 'Waiting')
+  assert.equal(repeated.suiteGate, true)
+  assert.equal(repeated.suiteRuns.length, 2)
+  assert.equal(repeated.previewTree, first.previewTree)
+  assert.equal(repeated.history.filter((h) => h.step === 2).length, 1)
+  await api(suitePath, { action: 'cancel' })
+  const warnPath = await add('Suites')
+  const warn = await until(warnPath, (r) => r.status === 'Waiting')
+  assert.equal(warn.step, 3)
+  assert.equal(warn.suiteRuns[0].results[0].exit, 1)
+  assert.equal(warn.suiteRuns[0].results[0].mode, 'advisory')
+  await api(warnPath, { action: 'approve', expected: warn.updated })
+  await until(warnPath, (r) => r.status === 'Completed')
+  console.log('PASS suite-only gate, restart, pinned recheck without edits and advisory completion')
   const factory = await api(id)
+  factory.config = snapshot.config
   factory.config.preview = { command: 'node preview.cjs', port: 3550 }
   factory.config.verification = { command: 'npm test', cycles: 0, browser: true }
   await api(id + '/config', factory, 200, 'PUT')

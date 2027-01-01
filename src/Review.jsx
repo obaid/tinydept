@@ -1,3 +1,4 @@
+import { SuiteResults } from './TestSuites'
 import { verificationEnvironments } from './groups.js'
 import React, { useEffect, useState, useMemo } from 'react'
 import { Code, DownloadSimple, ArrowLeft, ArrowRight } from '@phosphor-icons/react'
@@ -216,16 +217,21 @@ export function VerificationReport({ run: r }) {
   const tests = r.checks?.at(-1)
   const tested = tests && tests.tree === r.previewTree
   const checks = latestChecks(r)
-  if (!plan && !tests && !checks.length) return null
+  if (!plan && !tests && !checks.length && !r.suiteRuns?.length) return null
   const failed =
-    !!current?.blockers.length || (tested && tests.exit !== 0) || checks.some((item) => item.error)
+    !!r.suiteGate ||
+    !!current?.blockers.length ||
+    (tested && tests.exit !== 0) ||
+    checks.some((item) => item.error)
   const phase = failed
     ? 'Changes needed'
     : current
       ? 'Review complete'
       : tested
         ? 'Review in progress'
-        : 'Verification plan'
+        : r.suiteRuns?.length
+          ? 'Verification results'
+          : 'Verification plan'
   return (
     <section className="proofBoard" aria-label="Verification summary">
       <div className="between wrap">
@@ -270,6 +276,7 @@ export function VerificationReport({ run: r }) {
           )
         })}
       </div>
+      <SuiteResults run={r} />
       <div className="proofList">
         {tests ? (
           <details open={tested && tests.exit !== 0 ? true : undefined}>
@@ -292,7 +299,9 @@ export function VerificationReport({ run: r }) {
           <p>
             {r.config.verification?.command
               ? 'Required test · ' + r.config.verification.command
-              : 'No required test run'}
+              : r.suiteRuns?.length
+                ? null
+                : 'No required test run'}
           </p>
         )}
         {checks.length ? (

@@ -103,6 +103,26 @@ export const visualCheck = z.object({
   mobile: z.boolean().default(false),
 })
 const verificationEnvironment = z.enum(['runner', 'mola-core', 'mola-cloud']).optional()
+const suitePolicy = z
+  .array(
+    z
+      .object({
+        id: z.uuid(),
+        mode: z.enum(['required', 'advisory']),
+      })
+      .strict(),
+  )
+  .max(8)
+const suite = z
+  .object({
+    id: z.uuid(),
+    name: nonempty.max(60).regex(/^[^\r\n]+$/),
+    commands: z
+      .array(nonempty.max(512).regex(/^[^\r\n\0]+$/, 'Use one line per test command.'))
+      .min(1)
+      .max(6),
+  })
+  .strict()
 export const config = z.preprocess(
   upgrade,
   z
@@ -110,6 +130,8 @@ export const config = z.preprocess(
       maxConcurrentRuns: z.number().int().min(1).max(4),
       holdForReview: z.boolean(),
       verificationEnvironment,
+      testSuites: z.array(suite).max(12).optional(),
+      suitePolicy: suitePolicy.optional(),
       requireVideo: z.boolean().optional(),
       verification: z
         .object({
@@ -166,6 +188,7 @@ export const config = z.preprocess(
             write: z.boolean().default(false),
             clarify: z.boolean().optional(),
             verificationEnvironment,
+            suitePolicy: z.union([suitePolicy, z.literal('factory')]).optional(),
             visual: visualCheck.optional(),
             parallel: z.boolean().optional(),
             optional: z.boolean().default(false),
@@ -197,6 +220,24 @@ export const config = z.preprocess(
       context: z.string().max(10000),
     })
     .superRefine((c, ctx) => {
+      const suites = c.testSuites ?? []
+      const ids = new Set(suites.map((s) => s.id))
+      if (
+        ids.size !== suites.length ||
+        new Set(suites.map((s) => s.name.toLowerCase())).size !== suites.length
+      )
+        ctx.addIssue({ code: 'custom', message: 'Give each test suite a unique name and ID.' })
+      for (const { suitePolicy: selected } of [c, ...c.agents]) {
+        if (!Array.isArray(selected)) continue
+        if (
+          selected.some((s) => !ids.has(s.id)) ||
+          new Set(selected.map((s) => s.id)).size !== selected.length
+        )
+          ctx.addIssue({
+            code: 'custom',
+            message: 'Choose existing suites only once per policy. Detach a suite before deleting it.',
+          })
+      }
       for (const items of [c.skills, c.tools]) {
         if (new Set(items.map((item) => item.name.toLowerCase())).size !== items.length)
           ctx.addIssue({ code: 'custom', message: 'Use unique skill and tool names.' })

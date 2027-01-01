@@ -1,4 +1,4 @@
-# Verify a change in the browser
+# Test suites and browser verification
 
 A successful build can still leave a broken button. For a user-facing change, decide what you expect to see **before** you approve the patch. Use a live preview to explore, then capture a repeatable check for the next reviewer.
 
@@ -7,6 +7,40 @@ For [multi-repo runs](design.md#connect-repositories-and-knowledge), browser pre
 Use **Settings → Run settings → Verification environment** to choose where this factory runs checks. **Runner** is the default. Choose [Mola Core or Mola Cloud](#run-checks-on-mola) for fresh Linux computers.
 
 For Runner, choose the runtime on the machine running Tiny Dept. For a trusted personal Linux project, follow [Native previews without Docker](#native-previews-without-docker). For shared workers, macOS or a project with a prebuilt image, follow [Prepare an offline test image](#prepare-an-offline-test-image) and [Prepare the preview](#prepare-the-preview).
+
+## Reuse test suites
+
+A suite is a named list of shell commands. Use it for a smoke test, a regression pack or a project-specific check. A factory owns its library. Two factories on the same checkout can use different commands and policies.
+
+### Set the factory policy
+
+1. Open the target factory as the runner owner. In **Settings → Run settings**, choose the verification environment. Make sure that environment has the tools and dependencies your checks need.
+2. Open **Test suites → Add suite**. Give the suite a unique name, such as `Board smoke`.
+3. Enter one command per field. For a Node project with a board script, try `node --check public/board.js`. Choose **Add command** and enter another check, such as `test -f public/index.html`. Substitute paths that exist in your repository.
+4. In the suite row, choose **Required** to stop on failure, **Advisory** to report a warning and continue, or **Off** to save it for specific stages. Click **Save changes**.
+5. Create a new run. In **Runs** or **Inbox**, expand each item under **Test suites** for the command, exit status, environment, duration and output. A later passing command cannot erase a required failure.
+
+The factory policy runs once on the lead reviewer after the last editing group. Without a review group, it runs on the lead of the last editing group. A read-only pipeline uses its final group. The effective default can change when a stage is skipped. The Settings panel names the default for the full blueprint.
+
+### Override a stage
+
+Open **Blueprint**, select the stage and find **Verification policy**. Choose **Automatic** for the normal assignment, **Always use factory policy** to follow the factory even at another stage, or **Customize for this stage** to select an independent set and severity. Turning every suite off in a custom policy skips suites here. Choose **Save changes**. A stage’s **Verification environment** applies to all its suites.
+
+For example, save a regression suite as **Required** at Verify and choose **Advisory** on Accessibility. A failing assertion blocks Verify and appears as a warning on Accessibility. These are separate executions, even in one parallel group. To run an expensive suite just once, leave the other stages on Automatic.
+
+### Review a failure
+
+- A nonzero exit or unavailable environment blocks a required suite. At a structured review, the existing automatic revision limit applies to failed tests. An unavailable test environment needs human attention. Select **Recheck this patch** to repeat verification or **Request changes** to send feedback to the editor.
+- At other stages, suites run after the group finishes, against the combined staged files. A required failure pauses even without a configured approval. **Recheck suites** repeats the group’s checks without replaying the editing agent. Earlier attempts stay under **Earlier suite checks**.
+- Advisory failures alone never block an approval. The existing **Require verified changes** command, criteria, visual checks, approval gates and video requirement stay separate. Avoid duplicating the required command in a suite. Benchmarks and improvement-only scans skip suites.
+
+### Maintain suites safely
+
+Owners can save up to 12 suites with six commands each and assign up to eight per policy. Commands run in order, each in a fresh primary-repository snapshot. Put setup and the test on one line, such as `npm ci --ignore-scripts && npm test`, only where dependency access is available. Offline Docker needs dependencies in the image. Each Mola command starts a separate computer and may incur charges.
+
+Review commands as trusted code. Keep secrets out of commands, output and tracked files. Names, commands and assignments are stored in the blueprint. On this runner, imported suites and external policy edits need owner confirmation under **Settings → Test suites** before new runs can start. Open each suite, inspect the commands, review the assignments, confirm and save.
+
+Rename or edit a suite in Settings to update every reference for future runs. To delete it, turn it off in the factory policy and each custom stage that uses it first. Existing runs, including retries, keep their original settings. Start a new run to use a changed command.
 
 ## Run checks on Mola
 

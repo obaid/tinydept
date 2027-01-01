@@ -1,3 +1,5 @@
+import { requireSuiteGrant, suiteGrant } from './suites.js'
+import { suiteFailures } from '../src/suites.js'
 import { machineAccess, environmentFor } from '../src/groups.js'
 import { probeMachine } from './mola.js'
 import { ownershipRoutes, routing, reviewFor } from './ownership.js'
@@ -123,6 +125,7 @@ function enqueue(f, input, source = 'Manual', trial) {
   if (f.runs.filter((r) => ['Queued', 'Blocked'].includes(r.status)).length >= 50)
     throw Error('Queue full')
   const { prompt, skipSpec } = task.parse(input)
+  requireSuiteGrant(f)
   const c = structuredClone(f.config)
   const reviewOnly = source === 'Manual' && input.reviewOnly === true
   if (reviewOnly) {
@@ -571,6 +574,7 @@ app.get('/api/:fid', (req, res) => {
   if (f.revision && req.query.revision === f.revision) return res.json({ unchanged: true })
   res.json({
     ...f,
+    suiteConfirmationNeeded: suiteGrant(f.config) !== f.suiteGrant,
     learning: undefined,
     shifts: req.actor.owner && !req.actor.control ? f.shifts : undefined,
     reviewRouting: routing(db, f.workspace, f.reviewOwner, req.actor),
@@ -593,6 +597,7 @@ app.get('/api/:fid', (req, res) => {
         actions,
         publishFolder,
         checks,
+        suiteRuns,
         reviews,
         plan,
         review,
@@ -656,6 +661,13 @@ app.put('/api/:fid/config', (req, res) => {
     JSON.stringify(next.agents) !== JSON.stringify(f.config.agents)
   )
     throw Error('The owner manages agents with knowledge or repository grants.')
+  const nextGrant = suiteGrant(next)
+  if (nextGrant !== f.suiteGrant || nextGrant !== suiteGrant(f.config)) {
+    if (!req.actor.owner || req.actor.control || localControl(req))
+      throw Error('Only the runner owner can change test suites and their policies.')
+    if (nextGrant && suiteGrant(f.config) !== f.suiteGrant && req.body.authorizeSuites !== true)
+      throw Error('Review and confirm the imported test suites in Settings first.')
+  }
   const requested = machineAccess(next)
   const granted = f.verificationAccess || []
   if (requested.length || granted.length || machineAccess(f.config).length) {
@@ -692,6 +704,7 @@ app.put('/api/:fid/config', (req, res) => {
   reconcileKnowledge(f, next)
   reconcileLearning(f, next)
   if (requested.length || granted.length) f.verificationAccess = requested
+  f.suiteGrant = nextGrant
   f.config = next
   f.name = name
   save(f)
@@ -1056,6 +1069,21 @@ async function runAction(f, r, actor, body, guard = () => {}) {
       r.paused = true
     } else if (action === 'resume' && r.paused) {
       delete r.paused
+    } else if (action === 'recheck' && r.suiteGate) {
+      if (
+        r.status !== 'Waiting' ||
+        r.intake ||
+        r.questions?.length ||
+        actor.managerShift ||
+        body.target ||
+        r.updated !== body.expected ||
+        previewBusy(r.id)
+      )
+        throw Error('Only a current, paused suite can be rechecked.')
+      // The editor has already committed its delta to the staged snapshot.
+      r.checkpoint = 'joined'
+      r.status = 'Queued'
+      delete r.suiteGate
     } else if (action === 'recheck') {
       if (
         !['Waiting', 'Failed'].includes(r.status) ||
@@ -1152,6 +1180,11 @@ async function runAction(f, r, actor, body, guard = () => {}) {
         delete r.blockers
       }
     } else if (action === 'approve' && r.status === 'Waiting') {
+      if (!r.intake) {
+        const [failure] = suiteFailures(r)
+        if (failure || r.suiteGate)
+          throw Error(failure || 'Recheck the required suites before approval.')
+      }
       if (!r.intake && (r.reviewGate || beforeShip(r)) && reviewProblem(r)) throw Error(reviewProblem(r))
       if (beforeShip(r)) validateEvidence(r, body)
       if (r.intake && body.shipDraft) throw Error('Approve intake separately from publishing.')
@@ -1218,6 +1251,7 @@ async function runAction(f, r, actor, body, guard = () => {}) {
         reviewer: actor.member,
         text: 'Approved',
       })
+      delete r.reviewGate
       if (r.intake) {
         r.intake = false
         r.status = 'Queued'
@@ -1234,6 +1268,7 @@ async function runAction(f, r, actor, body, guard = () => {}) {
       if (r.intake) throw Error('Approve or cancel the incoming request.')
       const originTurn = feedbackOrigin(r, body)
       if (feedback) nonempty.max(8000).parse(feedback)
+      delete r.suiteGate
       if (r.status === 'Waiting' || (r.reviewGate && feedback?.trim())) {
         revise(r)
         delete r.reviewGate

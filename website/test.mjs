@@ -38,6 +38,7 @@ try {
     return response.text()
   }
   const index = await checkText('/llms.txt', 'text/plain')
+  assert.match(index, /verification\.md#reuse-test-suites/)
   assert.match(index, /verification\.md#run-checks-on-mola/)
   assert.equal(await (await get('/examples/factory-loop.yaml')).text(), read('server/factory-loop.yaml'))
   assert.ok(index.startsWith('# Tiny Dept. ' + JSON.parse(read('package.json')).version))
@@ -246,6 +247,21 @@ try {
     assert.match(await page.locator('#shift-outcome').innerText(), /Atlas held this task/)
     await fits()
     await click('Observe')
+    const suite = page.locator('#test-suites')
+    const mode = suite.getByRole('combobox', { name: 'Suite policy' })
+    const fix = suite.getByRole('button', { name: 'Fix heading and recheck' })
+    const outcome = suite.locator('#suite-outcome')
+    assert.match(await outcome.innerText(), /Approval blocked/)
+    await mode.selectOption('Advisory')
+    assert.match(await outcome.innerText(), /Review can continue/)
+    await mode.selectOption('Off')
+    assert.ok(await fix.isDisabled())
+    await mode.selectOption('Required')
+    await fix.click()
+    assert.match(await outcome.innerText(), /Both checks passed/)
+    await fits()
+    await suite.getByRole('button', { name: 'Show original revision' }).click()
+    assert.match(await outcome.innerText(), /Approval blocked/)
     const verificationDemo = page.locator('#verification')
     const locations = verificationDemo.locator('[aria-live] b')
     assert.deepEqual(await locations.allTextContents(), ['Mola Cloud', 'Mola Core'])
@@ -292,6 +308,7 @@ try {
     assert.ok(destinations.has('/docs/design#connect-repositories-and-knowledge'))
     assert.ok(destinations.has('/docs/design#assign-knowledge-to-stages'))
     assert.ok(destinations.has('/docs/verification#try-the-app-in-the-dashboard'))
+    destinations.add('/docs/verification#reuse-test-suites')
     destinations.add('/docs/verification#run-checks-on-mola')
     for (const target of shiftLinks) destinations.add(target)
     await click('Copy example')
@@ -303,6 +320,7 @@ try {
         .locator('.workflowExample a')
         .evaluateAll((links) => links.map((a) => a.getAttribute('href'))),
       [
+        '/docs/verification#reuse-test-suites',
         '/docs/verification#run-checks-on-mola',
         '/docs/team#add-a-factory-to-an-existing-project',
         '/docs/setup#try-a-read-only-documentation-factory',

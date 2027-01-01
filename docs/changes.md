@@ -2,6 +2,11 @@
 
 Tiny Dept. is in public beta. Check the sidebar for the running version. To try the latest release, finish active runs, back up [local project data](maintenance.md) and use the dashboard update action when available. For a single local project, stop the existing process and run `npx tinydept@latest` in the project. For a [team server](team.md#return-to-the-same-dashboard), restart with `npx tinydept@latest team` using the same data directory. For a [managed VPS](self-hosting.md#update-or-stop-the-service), use the service upgrade steps.
 
+## 2.2.0
+
+- Owners can [create reusable test suites](verification.md#reuse-test-suites) in **Settings → Test suites**. Choose required or advisory checks for the factory, then customize each stage in **Blueprint**.
+- Inspect the command, environment, duration, output and revision for each check in Runs and Inbox. Recheck a blocked revision or request changes. Existing runs keep the policy they started with.
+
 ## 2.1.0
 
 - [Choose a verification environment](verification.md#run-checks-on-mola) in **Settings → Run settings**. Use Runner, Mola Core or Mola Cloud. In **Blueprint**, override one stage or follow the factory default.

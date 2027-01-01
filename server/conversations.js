@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID, createHash } from 'node:crypto'
 import { pending } from './inbox.js'
 import { group } from './stages.js'
+import { suiteSummary } from '../src/suites.js'
 import { beforeShip, issueDependencies, reviewProblem, needsVideo } from '../src/delivery.js'
 import { linkedGitHub, githubThread, githubComments } from './github-conversation.js'
 import { linkedLinear, linearThread } from './linear-conversation.js'
@@ -172,6 +173,9 @@ function gateText(f, r, g) {
         '`' +
         (checks?.tree === r.previewTree ? ' · Required tests exited ' + checks.exit : '')
       : '',
+    ...suiteSummary(r)
+      .slice(0, 12)
+      .map((line) => excerpt(line)),
     problem ||
       (g.patch
         ? approve +
