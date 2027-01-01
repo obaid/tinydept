@@ -14,7 +14,7 @@ export async function buildPlaybooks(version) {
   await mkdir('dist/playbooks', { recursive: true })
   await mkdir('dist/examples', { recursive: true })
   const origin = 'https://tinydept.dev'
-  const license = 'For [personal, noncommercial use only](' + origin + '/docs/license.md).'
+  const license = '[License and contributions](' + origin + '/docs/license.md)'
   const index = ['', '## [Factory Playbooks](' + origin + '/playbooks)', '', license, '']
   const page = (path, title, summary, body, card) => {
     const html = metadata(shell, path, title + ' · Tiny Dept.', summary, {

@@ -48,11 +48,13 @@ npx tinydept
 
 *In this test project, Lens and Echo review two runs in parallel. Select a desk to see what the agent is doing on each run.*
 
+## Contribute
+
+Found a confusing setup step? [Tell us where you got stuck](https://github.com/obaid/tinydept/issues/new/choose). Built a useful check or fixed a bug? [Fork Tiny Dept.](https://github.com/obaid/tinydept/fork) and [send a pull request](CONTRIBUTING.md#submit-a-pull-request). A small example that shows the problem makes a great first contribution.
+
 ## License
 
-Tiny Dept. is free to run, study and modify for **personal, noncommercial projects** under the [Tiny Dept. Personal Use License](LICENSE). You can learn on your laptop, self-host a hobby project or collaborate with friends. You need separate written permission to use Tiny Dept. for an employer, a client, an organization or a product you plan to sell.
-
-[See examples of permitted use](https://tinydept.dev/docs/license) · [Read the full license](https://tinydept.dev/license.txt)
+You can use, modify and share Tiny Dept. for **noncommercial purposes** at no charge. Keep the [Community License](LICENSE) and notices with copies you share. [Learn about forks and contributions](https://tinydept.dev/docs/license).
 
 ## How did it do on a real project?
 
@@ -67,8 +69,6 @@ Open your project in Claude Code, Codex or another coding agent. Choose a local 
 
 ```text
 Set up Tiny Dept. locally for this Git project.
-Check https://tinydept.dev/docs/license.md before setup.
-Tiny Dept. is for personal, noncommercial use only.
 Use https://tinydept.dev/docs/setup.md for guidance.
 
 Check the trusted repo, branch, commit and local edits.
@@ -102,8 +102,6 @@ enable triggers or publish.
 
 ```text
 Install Tiny Dept. on my existing Linux VPS for this project.
-Check https://tinydept.dev/docs/license.md before setup.
-Tiny Dept. is for personal, noncommercial use only.
 Read https://tinydept.dev/docs/self-hosting.md first.
 Ask for the SSH alias, repo and path if missing. Use my
 authorized non-root SSH connection. Check the remote Git
@@ -153,8 +151,6 @@ Don't start tasks, enable triggers or publish.
 
 ```text
 Help me start a Tiny Dept. team dashboard on this machine.
-Check https://tinydept.dev/docs/license.md before setup.
-Tiny Dept. is for personal, noncommercial use only.
 Read https://tinydept.dev/docs/team.md first. Confirm that
 I want a separate dashboard for independent projects.
 If I need one factory to work across multiple repositories,

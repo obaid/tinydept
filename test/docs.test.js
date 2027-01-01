@@ -42,12 +42,16 @@ test('documentation files, links, section anchors and README assets resolve', ()
   }
 })
 
-test('the package and user guides point to the personal use license', () => {
+test('the package and user guides point to the Community License', () => {
   const manifest = JSON.parse(read('package.json'))
   assert.equal(manifest.license, 'SEE LICENSE IN LICENSE')
   assert.equal(JSON.parse(read('package-lock.json')).packages[''].license, manifest.license)
   assert.ok(manifest.files.includes('LICENSE'))
-  assert.match(read('LICENSE'), /No commercial use is permitted/)
+  const terms = read('LICENSE').replace(/\s+/g, ' ')
+  assert.match(terms, /share Tiny Dept\. for noncommercial purposes/)
+  assert.match(terms, /distribute original or modified copies/)
+  assert.match(terms, /retain your rights in your contributions/)
+  assert.match(read('README.md'), /CONTRIBUTING\.md#submit-a-pull-request/)
   assert.match(read('README.md'), /\]\(LICENSE\)/)
   assert.match(read('docs/license.md'), /https:\/\/tinydept\.dev\/license\.txt/)
 })
@@ -87,7 +91,6 @@ test('agent setup prompts match the README and cover the shipped guide', () => {
   assert.doesNotMatch(prompts.team, /npx tinydept status/)
   for (const [mode, prompt] of Object.entries(prompts)) {
     assert.ok(read('README.md').includes('```text\n' + prompt + '\n```'))
-    assert.ok(prompt.includes('https://tinydept.dev/docs/license.md'))
     if (mode !== 'team') assert.ok(prompt.includes('npx tinydept status'))
   }
   const chapters = sections.flatMap(([, items]) => items.map(([name]) => name + '.md'))

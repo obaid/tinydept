@@ -1,6 +1,6 @@
 # Contributing to Tiny Dept.
 
-The [personal use license](LICENSE) allows personal forks and contributions. Keep copyright and third-party notices intact. See [usage examples](docs/license.md) before running Tiny Dept. on a project.
+You can [fork Tiny Dept.](https://github.com/obaid/tinydept/fork), try a change and share it. You keep your rights to your work. Contributions are offered under the same [Community License](LICENSE) as the project. Keep the license and applicable notices with copies you share.
 
 A reproducible bug report, a confusing setup step or a test for a missed case makes a useful first contribution. If the problem could expose someone's data or let someone act without permission, use [private security reporting](SECURITY.md).
 
@@ -61,12 +61,14 @@ The [CI workflow](https://github.com/obaid/tinydept/blob/main/.github/workflows/
 
 ## Edit the guide
 
-The dashboard reads chapters from `docs/*.md` at build time. Give each chapter a single top-level heading, use second-level headings for sections, and register new chapters in `src/Guide.jsx`. Link to another guide page with a relative filename such as `shipping.md`. For section links, use a short heading that works in both GitHub and the dashboard.
+The dashboard reads chapters from `docs/*.md` at build time. Give each chapter a single top-level heading, use second-level headings for sections, and register new chapters in `src/guideContent.js`. Link to another guide page with a relative filename such as `shipping.md`. For section links, use a short heading that works in both GitHub and the dashboard.
 
 `npm run test:docs` checks internal destinations and code examples, opens every chapter at two widths, and exercises the practice run. The tutorial test runs shell blocks from `docs/quickstart.md` in a temporary project. Keep the commands safe for a reader to copy. Check external links separately. The [operator reference](docs/reference/README.md) is for deployment and administration.
 
 ## Submit a pull request
 
+Push your branch to your fork, then [open a pull request](https://github.com/obaid/tinydept/compare) against `obaid/tinydept` on `main`. Start with what changed for the person using Tiny Dept. Link the issue if there is one.
+
 Keep the change focused. Include a regression test for a bug and update the relevant guide when a user-facing step changes. Mention how to reproduce the result, which checks you ran and any checks you skipped. For interface changes, include redacted evidence at desktop and mobile widths.
 
-Inspect `git diff --cached` before committing. Leave credentials, local factory data, screenshots of private projects, package archives and generated builds out of the PR. Target `main`. Version bumps and release tags belong to the [release process](https://github.com/obaid/tinydept/blob/main/RELEASING.md).
+Inspect `git diff --cached` before committing. Leave credentials, local factory data, screenshots of private projects, package archives and generated builds out of the PR. Version bumps and release tags belong to the [release process](https://github.com/obaid/tinydept/blob/main/RELEASING.md).

@@ -1,36 +1,21 @@
-# Personal use license
+# License and contributions
 
-You can run, study and modify Tiny Dept. for free for your own **personal, noncommercial projects**. Commercial use requires separate written permission. The [full license](https://tinydept.dev/license.txt) is the authoritative text. You can also [read it on GitHub](https://github.com/obaid/tinydept/blob/main/LICENSE).
+You can use, study, modify and share Tiny Dept. for **noncommercial purposes** at no charge. That includes publishing a fork or sharing a version you’ve built with friends. Read the [full license](https://tinydept.dev/license.txt) or [view it on GitHub](https://github.com/obaid/tinydept/blob/main/LICENSE).
 
-## Which projects qualify?
+## Share a fork
 
-| Project | Covered by this license? |
-| --- | --- |
-| Learning how to build a software factory on your laptop | Yes |
-| Running an unpaid hobby app on a VPS you rent | Yes |
-| Building a personal project with friends, each using Tiny Dept. on the same terms | Yes |
-| Reviewing pull requests for your employer, even on a personal laptop | No |
-| Doing client work or running an agency | No |
-| Building a product you plan to sell, even before it has customers | No |
-| Operating a factory for a company, school or nonprofit | No |
-| Offering Tiny Dept. as a hosted service | No |
+Keep the `LICENSE` file and the applicable copyright and attribution notices with your copy. If you package a modified version, include those files in the download too. People who receive your copy have the same rights to build on it.
 
-The purpose of the work matters. Paying for a VPS or a coding subscription is fine for a hobby project. A private repository or a free trial does not turn business use into personal use.
+## Contribute a change
 
-## Can I try team workflows?
+You can start small. If a setup step tripped you up, [open an issue](https://github.com/obaid/tinydept/issues/new/choose) with the step and what you expected. If you’ve already fixed it, [send a pull request](https://github.com/obaid/tinydept/blob/main/CONTRIBUTING.md#submit-a-pull-request) with a way to check the result.
 
-Yes. You can use [team mode](team.md) to coordinate personal projects or try a [playbook](https://tinydept.dev/playbooks) with friends. The team examples explain how the features work. Using them for an organization requires separate written permission.
+You keep your rights to your contributions. Submit work you can share under the same license as Tiny Dept.
 
-## What about the code I build?
+## What about my own projects?
 
-Tiny Dept. claims no ownership of your projects. Independent output does not inherit this license. If you decide to sell a hobby project later, stop using Tiny Dept. for that project unless you have separate written permission. Any Tiny Dept. code you copied into it remains subject to its license. Check the terms of third-party tools and dependencies separately.
+Your own code and independent output do not inherit this license just because you used Tiny Dept. If you copy part of Tiny Dept. into your project, keep the applicable license and notices with that part.
 
-## Can I fork Tiny Dept.?
+## Where can I find the license?
 
-Yes. You can inspect the public source, make personal modifications and submit fixes upstream. The license does not grant general redistribution rights. Keep the license and notices with your copies.
-
-## Which version does this cover?
-
-Version 2.4.1 is the first npm release to include the full `LICENSE` file. You can find it next to `package.json` in the installed package.
-
-The license also explicitly covers the official npm package `tinydept@2.4.0`. That archive predates the license, so its package metadata still says `UNLICENSED`. See the [license text](https://tinydept.dev/license.txt) for the exact scope and exceptions.
+Look for `LICENSE` in the repository or next to `package.json` in npm packages starting with 2.4.1. The [Community License](https://tinydept.dev/license.txt) also covers the original Tiny Dept. material in the 2.4.0 and 2.4.1 npm releases, even though their archives predate these terms.

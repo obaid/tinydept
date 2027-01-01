@@ -294,7 +294,7 @@ function AgentSetup() {
     <>
       <small>SETUP &nbsp; / &nbsp; V{__VERSION__}</small>
       <h2>Set up with your agent</h2>
-      <p>Choose a setup for your personal project, then paste the prompt into Claude Code or Codex.</p>
+      <p>Choose a setup for your project, then paste the prompt into Claude Code or Codex.</p>
       <div className="setupTargets" role="group" aria-label="Where to run Tiny Dept.">
         <button aria-pressed={local} onClick={() => setTarget('local')}>
           <Desktop /> Local
@@ -1168,6 +1168,7 @@ function App() {
         <a href="/docs/cli">CLI</a>
         <a href="/docs/team">Teams</a>
         <a href="/docs/changes">Release notes</a>
+        <a href="https://github.com/obaid/tinydept/blob/main/CONTRIBUTING.md">Contribute</a>
         <a href="/docs/license">License</a>
         <a href="/docs/feedback">Feedback</a>
         <a href="/docs/feedback#report-a-security-issue-privately">Security</a>
@@ -1223,11 +1224,10 @@ function App() {
                 <p>
                   Open a terminal in a Git repo with a commit. Use macOS or Linux with Node.js 24+, npm,
                   Git and tar. The setup wizard can install Claude Code, Codex and GitHub CLI for you.
-                  Use Tiny Dept. for personal, noncommercial projects only.
                 </p>
                 <code>{__CLI__}</code>
                 <a href="/docs/license">
-                  Personal use license <ArrowRight />
+                  License and contributions <ArrowRight />
                 </a>
                 <a href="/docs/agent-setup">
                   Set up with your agent <ArrowRight />

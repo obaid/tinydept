@@ -17,7 +17,7 @@ export async function buildGuide(version) {
   const title = '# Tiny Dept. ' + version
   const descriptions = {
     license:
-      'Check which personal projects qualify, how the license covers self-hosting and team mode, and what requires separate written permission.',
+      'Learn how to use and share Tiny Dept. for noncommercial projects, publish a fork and contribute a change.',
     README:
       'See one small change go from a user report to a tested patch. Choose a local project, a VPS or a team dashboard.',
     team: 'Add a second factory to your repo, pause or restore a workflow, and compare a project dashboard with a team server across repositories.',
@@ -45,7 +45,11 @@ export async function buildGuide(version) {
     '',
     '> Tiny Dept. runs Claude Code or Codex in per-run Git worktrees. Read the chapter for the requested task. Examples are not authorization to start work, change settings or publish.',
     '',
-    'Tiny Dept. is for personal, noncommercial use only. [Full license](' + origin + '/license.txt).',
+    '[Community License](' +
+      origin +
+      '/license.txt) · [How to contribute](' +
+      origin +
+      '/docs/license.md#contribute-a-change)',
     '',
     '## Start here',
     '',

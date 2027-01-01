@@ -12,6 +12,10 @@
 
 For bugs, include the dashboard version from the sidebar and the launcher version from `npx tinydept --version`. They can differ if an older server is running. Include your operating system, Node version, coding CLI and how you run Tiny Dept. [Troubleshooting](troubleshooting.md) covers common setup problems.
 
+## Already have a fix?
+
+[Contribute a change](license.md#contribute-a-change) or [read the contribution guide](https://github.com/obaid/tinydept/blob/main/CONTRIBUTING.md). A clearer sentence, a small test or a reproducible example can help the next person.
+
 ## Report a security issue privately
 
 [Report a vulnerability privately on GitHub](https://github.com/obaid/tinydept/security/advisories/new). Include the affected version, expected permissions, observed impact and a minimal example using synthetic data. Keep vulnerability details out of public issues and social posts.

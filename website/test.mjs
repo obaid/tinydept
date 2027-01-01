@@ -164,6 +164,12 @@ try {
     const license = page.locator('footer').getByRole('link', { name: 'License', exact: true })
     assert.equal(await license.getAttribute('href'), '/docs/license')
     assert.ok(await license.isVisible())
+    const contribute = page.locator('footer').getByRole('link', { name: 'Contribute', exact: true })
+    assert.equal(
+      await contribute.getAttribute('href'),
+      'https://github.com/obaid/tinydept/blob/main/CONTRIBUTING.md',
+    )
+    assert.ok(await contribute.isVisible())
     const film = button('See how it works')
     await expectVisible(film)
     const bounds = await film.boundingBox()
@@ -389,6 +395,10 @@ try {
       if (name === 'license.md') {
         assert.ok(await page.getByRole('link', { name: 'full license', exact: true }).isVisible())
         assert.equal(await page.locator('article a[href="https://tinydept.dev/license.txt"]').count(), 2)
+        assert.equal(
+          await page.locator('article a[href$="CONTRIBUTING.md#submit-a-pull-request"]').count(),
+          1,
+        )
       }
       if (name === 'feedback.md') {
         for (const path of ['issues/new/choose', 'issues', 'security/advisories/new']) {

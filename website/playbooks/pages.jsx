@@ -58,7 +58,7 @@ export function shelf(books) {
         </div>
         <p>
           How would you run a tiny engineering department? Pick a team, read the story and try its
-          blueprint on a <a href="/docs/license">personal, noncommercial project</a>.
+          blueprint in your own repo.
         </p>
       </header>
       <section className="feature wrap">
@@ -159,10 +159,6 @@ function Starter({ book, bundle, version }) {
     <section className="starter" id="blueprint">
       <div className="eyebrow">Starter blueprint &nbsp; / &nbsp; Tiny Dept. {version}</div>
       <h2>Try it in your repo</h2>
-      <p>
-        Use this example for a <a href="/docs/license">personal, noncommercial project</a>. Business use
-        requires separate written permission.
-      </p>
       <p>
         {edits ? 'Only Patch can edit the run checkout.' : 'Every stage is read-only.'} Select a name to
         read the instructions.{' '}

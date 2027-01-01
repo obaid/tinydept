@@ -2,9 +2,14 @@
 
 Tiny Dept. is in public beta. Check the sidebar for the running version. To try the latest release, finish active runs, back up [local project data](maintenance.md) and use the dashboard update action when available. For a single local project, stop the existing process and run `npx tinydept@latest` in the project. For a [team server](team.md#return-to-the-same-dashboard), restart with `npx tinydept@latest team` using the same data directory. For a [managed VPS](self-hosting.md#update-or-stop-the-service), use the service upgrade steps.
 
+## 2.4.2
+
+- The [Community License](license.md) lets you share original and modified copies of Tiny Dept. for noncommercial purposes. Keep the license and notices with your copies.
+- Want to help? [See how to contribute](license.md#contribute-a-change), from reporting a confusing step to sharing a fix.
+
 ## 2.4.1
 
-- The npm package now includes the [Tiny Dept. Personal Use License](license.md). The guide explains which personal projects qualify and when you need separate written permission.
+- This was the first npm release to include a `LICENSE` file. See [License and contributions](license.md) for current terms.
 
 ## 2.4.0
 
