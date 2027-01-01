@@ -50,6 +50,14 @@ FOUNDRY_DOCS_CLI=/path/to/old/bin/foundry.js \
   node test/tutorial.mjs
 ```
 
+## Factory Playbooks
+
+The website builds the series at `/playbooks`. Each entry in `playbooks/catalog.mjs` selects a Markdown story under `playbooks/stories`. Choose **Practical guide** for a proposed workflow. Reserve **Field report** for a supervised trial that records what was tested, how people intervened and what remained unverified.
+
+The build derives the example YAML from the same starter that ships with the CLI and validates it with the server schema. Stage grants, external connections, preview commands and credentials stay outside the examples. The static HTML, standalone Markdown and agent indexes come from the same content. Social drafts in `launch/editorial` and local recordings are outside the site build.
+
+After a title, artwork or catalog change, run `node website/playbooks/cards.mjs` from the repository root. Review the resulting 1200 × 630 images. Run `npm run build --prefix website` and `npm test --prefix website`. The browser checks cover the links, files, copy actions, filters, responsive layouts and both keyboard paths in the Relay recreation.
+
 ## Deploy
 
 Authenticate the Cloudflare CLI in the account that owns tinydept.dev. Verify the asset list and Worker configuration before sending traffic to the new release. From the repository root, run the dry run first.

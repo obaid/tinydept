@@ -31,8 +31,12 @@ export async function buildGuide(version) {
       'Copy a setup prompt for a local project, Linux VPS or team dashboard. Keep provider sign-ins and access keys private.',
     relay:
       'A supervised test on Relay produced ten drafts from ten GitHub issues. See what the agents checked and the keyboard bug they missed.',
+    verification:
+      'Choose Runner, Mola Core or Mola Cloud for each factory or stage. Set up tests and browser checks, review recordings and try a change in Live preview.',
     changes:
-      'Review an agent’s feedback in an approval thread, edit it and send it back for changes. Try the revised patch in Live preview.',
+      'See what changed in Tiny Dept. ' +
+      version +
+      ' and find upgrade instructions for local projects and servers.',
   }
   const index = [
     title,
@@ -47,6 +51,9 @@ export async function buildGuide(version) {
     '- [Plan a shift](' +
       origin +
       '/docs/shifts.md) to track blockers and missing proof. Confirm the selected runs, deadline and permissions with the owner before coordinating work.',
+    '- [Choose a verification environment](' +
+      origin +
+      '/docs/verification.md#run-checks-on-mola) for a factory or stage. Get owner approval before uploading code to Mola Cloud. Live preview stays on the runner.',
     '- [Try the app in the dashboard](' +
       origin +
       '/docs/verification.md#try-the-app-in-the-dashboard) to test a revision over the dashboard connection. Keep preview ports private.',

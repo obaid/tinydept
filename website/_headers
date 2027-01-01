@@ -23,6 +23,12 @@
   Content-Type: text/markdown; charset=utf-8
 /docs/*.md
   Content-Type: text/markdown; charset=utf-8
+/playbooks*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/playbooks.md
+  Content-Type: text/markdown; charset=utf-8
+/playbooks/*.md
+  Content-Type: text/markdown; charset=utf-8
 
 /examples/*.yaml
   Content-Type: text/plain; charset=utf-8

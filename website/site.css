@@ -1377,6 +1377,50 @@ dialog a {
     max-width: none;
   }
 }
+.checkExample strong {
+  margin-bottom: 24px;
+  font-size: 20px;
+}
+.checkExample label,
+.checkExample span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.checkExample label {
+  margin-bottom: 16px;
+  justify-content: space-between;
+}
+.checkExample select {
+  padding: 9px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  border: 0;
+  border-radius: 5px;
+  max-width: 100%;
+  width: 12em;
+}
+.checkExample b {
+  margin-left: auto;
+  color: var(--mint);
+}
+.checkExample > small {
+  display: block;
+  margin-top: 20px;
+  color: #b9c3d9;
+  font:
+    14px/1.5 Geist,
+    sans-serif;
+  letter-spacing: 0;
+}
+@media (max-width: 480px) {
+  .checkExample select {
+    width: 100%;
+  }
+}
 .fieldTest {
   background:
     radial-gradient(#8c7c4f28 1px, transparent 1.3px) 0 0/6px 6px,
@@ -1415,6 +1459,26 @@ dialog a {
 }
 .reportCopy a:hover {
   color: var(--mint);
+}
+.reportLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin-top: 24px;
+}
+.reportLinks a {
+  margin-top: 0;
+}
+.reportLinks a + a {
+  background: transparent;
+  color: var(--ink);
+  padding-inline: 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.reportLinks a + a:hover {
+  color: var(--ink);
+  text-decoration-thickness: 2px;
 }
 .behaviorExample {
   margin-top: 24px;
@@ -1597,5 +1661,11 @@ footer {
   }
   .getStarted button {
     font-size: 15px;
+  }
+}
+
+@media (max-width: 515px) {
+  .playLink {
+    display: none;
   }
 }

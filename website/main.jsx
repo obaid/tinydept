@@ -108,6 +108,61 @@ function ShiftExample() {
   )
 }
 
+function VerificationExample() {
+  const [factory, setFactory] = useState('Mola Cloud')
+  const [override, setOverride] = useState('Mola Core')
+  const choices = ['Runner', 'Mola Core', 'Mola Cloud'].map((name) => <option key={name}>{name}</option>)
+  return (
+    <section className="workflowExample" id="verification" aria-labelledby="verification-heading">
+      <div>
+        <small>VERIFICATION &nbsp; / &nbsp; RELAY EXAMPLE</small>
+        <h2 id="verification-heading">
+          Where should tests run<span>?</span>
+        </h2>
+        <p>
+          Try the setup we used on Relay. Lens submits feedback on a fresh Mola Cloud computer. Echo
+          checks the same change with a keyboard on a local Mola Core VM. Both recordings come back to
+          one review.
+        </p>
+        <p>
+          Set a factory default, then override a single stage in Blueprint. Existing factories keep using
+          their runner. Cloud checks upload a filtered copy of the code and may incur charges.
+        </p>
+        <a href="/docs/verification#run-checks-on-mola">
+          Set up verification <ArrowRight weight="bold" />
+        </a>
+      </div>
+      <div className="workflowNote checkExample">
+        <strong>
+          <Desktop size={25} /> Try a configuration
+        </strong>
+        <label>
+          Factory default
+          <select value={factory} onChange={(e) => setFactory(e.target.value)}>
+            {choices}
+          </select>
+        </label>
+        <label>
+          Accessibility
+          <select value={override} onChange={(e) => setOverride(e.target.value)}>
+            <option value="">Factory default</option>
+            {choices}
+          </select>
+        </label>
+        <div aria-live="polite" aria-atomic="true">
+          <span>
+            <AgentAvatar name="Lens" size={34} /> Lens · Desktop <b>{factory}</b>
+          </span>
+          <span>
+            <AgentAvatar name="Echo" size={34} /> Echo · Keyboard <b>{override || factory}</b>
+          </span>
+        </div>
+        <small>Example only. No computers start here.</small>
+      </div>
+    </section>
+  )
+}
+
 function AgentSetup() {
   const [target, setTarget] = useState('local')
   const local = target === 'local'
@@ -677,6 +732,9 @@ function App() {
             <a href="#inside" className="tourLink">
               Product tour
             </a>
+            <a href="/playbooks" className="playLink">
+              Playbooks
+            </a>
             <a href="/docs">
               Docs <ArrowUpRight weight="bold" />
             </a>
@@ -825,6 +883,7 @@ function App() {
               <GuideScreen key={tab} name={tabs[tab].name} alt={tabs[tab].alt} />
             </button>
           </div>
+          <VerificationExample />
           <section className="workflowExample" aria-labelledby="workflow-heading">
             <div>
               <small>BLUEPRINT DESIGNER &nbsp; / &nbsp; RELAY EXAMPLE</small>
@@ -868,9 +927,14 @@ function App() {
               We supervised up to three runs at once. The combined changes passed 98 tests. A manual
               check caught a keyboard bug that two agents missed.
             </p>
-            <a href="/docs/relay">
-              Read the field test <ArrowRight weight="bold" />
-            </a>
+            <div className="reportLinks">
+              <a href="/docs/relay">
+                Read the field test <ArrowRight weight="bold" />
+              </a>
+              <a href="/playbooks/solo-founder#queue">
+                Try the keyboard bug <ArrowRight weight="bold" />
+              </a>
+            </div>
             <details className="behaviorExample">
               <summary>How to keep this bug from coming back</summary>
               <p>
@@ -964,6 +1028,7 @@ function App() {
           <img src="/mark.svg" width="36" alt="" />
           Tiny Dept.
         </a>
+        <a href="/playbooks">Playbooks</a>
         <a href="/docs/setup">Setup</a>
         <a href="/docs/cli">CLI</a>
         <a href="/docs/team">Teams</a>

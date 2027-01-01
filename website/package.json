@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "cards": "node social.mjs",
+    "cards": "node social.mjs && node playbooks/cards.mjs",
     "build": "node build.mjs",
     "predeploy": "node preserve.mjs",
     "deploy": "cf deploy dist",

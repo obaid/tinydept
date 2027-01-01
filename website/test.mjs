@@ -5,6 +5,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright'
 import express from 'express'
+import { checkPlaybooks } from './playbooks/test.mjs'
 import { portableMarkdown, setupPrompts } from '../src/guideContent.js'
 
 process.chdir(import.meta.dirname)
@@ -15,6 +16,7 @@ try {
   if (!site) {
     const app = express()
     app.get('/docs', (_req, res) => res.sendFile(resolve('dist/docs.html')))
+    app.get('/playbooks', (_req, res) => res.sendFile(resolve('dist/playbooks.html')))
     app.use(express.static('dist', { extensions: ['html'] }))
     app.use((_req, res) => res.status(404).sendFile(resolve('dist/404.html')))
     server = app.listen(0, '127.0.0.1')
@@ -36,6 +38,7 @@ try {
     return response.text()
   }
   const index = await checkText('/llms.txt', 'text/plain')
+  assert.match(index, /verification\.md#run-checks-on-mola/)
   assert.equal(await (await get('/examples/factory-loop.yaml')).text(), read('server/factory-loop.yaml'))
   assert.ok(index.startsWith('# Tiny Dept. ' + JSON.parse(read('package.json')).version))
   const full = await checkText('/llms-full.txt', 'text/plain')
@@ -90,6 +93,7 @@ try {
     channel:
       process.env.CHROME_CHANNEL || (existsSync(chromium.executablePath()) ? undefined : 'chrome'),
   })
+  await checkPlaybooks(browser, site)
   const crawler = await browser.newPage({ javaScriptEnabled: false })
   for (const path of [
     '/',
@@ -242,6 +246,16 @@ try {
     assert.match(await page.locator('#shift-outcome').innerText(), /Atlas held this task/)
     await fits()
     await click('Observe')
+    const verificationDemo = page.locator('#verification')
+    const locations = verificationDemo.locator('[aria-live] b')
+    assert.deepEqual(await locations.allTextContents(), ['Mola Cloud', 'Mola Core'])
+    await verificationDemo
+      .getByRole('combobox', { name: 'Factory default', exact: true })
+      .selectOption('Runner')
+    assert.deepEqual(await locations.allTextContents(), ['Runner', 'Mola Core'])
+    await verificationDemo.getByRole('combobox', { name: 'Accessibility', exact: true }).selectOption('')
+    assert.deepEqual(await locations.allTextContents(), ['Runner', 'Runner'])
+    await fits()
     await page.locator('.behaviorExample summary').click()
     await page.getByText(/focus assertion at each end/).waitFor()
     await fits()
@@ -278,6 +292,7 @@ try {
     assert.ok(destinations.has('/docs/design#connect-repositories-and-knowledge'))
     assert.ok(destinations.has('/docs/design#assign-knowledge-to-stages'))
     assert.ok(destinations.has('/docs/verification#try-the-app-in-the-dashboard'))
+    destinations.add('/docs/verification#run-checks-on-mola')
     for (const target of shiftLinks) destinations.add(target)
     await click('Copy example')
     const example = await page.evaluate(() => navigator.clipboard.readText())
@@ -288,6 +303,7 @@ try {
         .locator('.workflowExample a')
         .evaluateAll((links) => links.map((a) => a.getAttribute('href'))),
       [
+        '/docs/verification#run-checks-on-mola',
         '/docs/team#add-a-factory-to-an-existing-project',
         '/docs/setup#try-a-read-only-documentation-factory',
       ],

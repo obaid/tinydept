@@ -1,6 +1,7 @@
 import { metadata } from './metadata.mjs'
 import { build } from 'vite'
 import { buildGuide } from './guide-build.mjs'
+import { buildPlaybooks } from './playbooks/build.mjs'
 import react from '@vitejs/plugin-react'
 import { cp, readdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
@@ -13,7 +14,9 @@ await build({
   publicDir: false,
   plugins: [react()],
   define: { __CLI__: JSON.stringify('npx tinydept'), __VERSION__: JSON.stringify(version) },
-  build: { rolldownOptions: { input: [resolve('index.html'), resolve('docs.html')] } },
+  build: {
+    rolldownOptions: { input: [resolve('index.html'), resolve('docs.html'), resolve('playbook.html')] },
+  },
 })
 const copy = (from, to) => cp(from, 'dist/' + to, { recursive: true })
 await writeFile(
@@ -26,6 +29,7 @@ await writeFile(
   ),
 )
 await buildGuide(version)
+await buildPlaybooks(version)
 for (const file of ['favicon.svg', 'mark.svg']) await copy('../public/' + file, file)
 for (const file of (await readdir('../launch/assets')).filter((x) => x.endsWith('LICENSE.txt')))
   await copy('../launch/assets/' + file, file)
